@@ -14,24 +14,35 @@ datasource db {
   url      = "postgresql://monuser:monpassword@localhost:5432/mystorydb?schema=public"
 }
 
-
 model User {
   id        Int      @id @default(autoincrement())
   email     String   @unique
   password  String
-  name      String?
+  isPremium Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  profil    Profil?  @relation(fields: [profilId], references: [id])
+  profilId  Int?     @unique
+}
+
+model Profil {
+  id        Int      @id @default(autoincrement())
+  name      String
+  imageUrl  String
+  storyCoin Int
   stories   Story[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  user      User?
 }
 
 model Story {
   id        Int      @id @default(autoincrement())
   title     String
   content   String
-  userId    Int
-  user      User     @relation(fields: [userId], references: [id])
-  pages     Page[]   // Relation One-to-Many avec Page
+  profilId  Int
+  profil    Profil   @relation(fields: [profilId], references: [id])
+  pages     Page[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -39,11 +50,10 @@ model Story {
 model Page {
   id        Int      @id @default(autoincrement())
   imageUrl  String
-  text      String?  // texte optionnel
+  pageIndex Int
+  text      String?
   storyId   Int
   story     Story    @relation(fields: [storyId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
-
-

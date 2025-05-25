@@ -7,25 +7,55 @@ export class OpenAiService {
     apiKey: process.env.OPENAI_API_KEY,
   });
 
-  async generateText(prompt: string): Promise<string> {
-    const response = await this.openai.chat.completions.create({
-      model: 'gpt-3.5-turbo',
-      messages: [
-        { role: 'system', content: 'Tu es un auteur de histoires pour enfants de 5 à 8 ans, avec un vocabulaire simple et un ton positif.' },
-        { role: 'user', content: prompt }
-      ], temperature: 0.7,
-    });
-    console.log('Tokens used:', response.usage?.total_tokens);
+async generateStoryWithPages(prompt: string, numberOfPages: number): Promise<
+  { page: number; text: string; imagePrompt: string; imageUrl?: string }[]
+> {
+  const fullPrompt = `
+Tu es un auteur d'histoires pour enfants âgés de 5 à 8 ans. Crée une histoire en ${numberOfPages} pages sur le thème : "${prompt}".
 
+Pour chaque page, fournis :
+- Un court texte narratif (max 80 mots)
+- Une brève description d’image pour illustrer cette page (sans style artistique ou termes techniques)
 
-    const content = response.choices[0].message.content;
+Réponds uniquement au format JSON :
+[
+  {
+    "page": 1,
+    "text": "Texte de la page 1...",
+    "imagePrompt": "Description d’image page 1"
+  },
+  ...
+]`;
 
-    if (!content) {
-      throw new Error('No content returned from OpenAI');
+  const response = await this.openai.chat.completions.create({
+    model: 'gpt-3.5-turbo',
+    messages: [
+      { role: 'system', content: 'Tu es un auteur de contes pour enfants.' },
+      { role: 'user', content: fullPrompt }
+    ],
+    temperature: 0.8,
+  });
+
+  const content = response.choices[0].message.content;
+  if (!content) {
+    throw new Error('No story content returned from OpenAI');
+  }
+
+  try {
+    const pages = JSON.parse(content);
+
+    for (const page of pages) {
+      const imageUrl = await this.generateImage(page.imagePrompt);
+      page.imageUrl = imageUrl;
     }
 
-    return content;
+    return pages;
+  } catch (e) {
+    console.error('Erreur de parsing JSON depuis OpenAI :', content);
+    throw new Error('Erreur lors de la génération de l’histoire.');
   }
+}
+
 
 
   async generateImage(prompt: string): Promise<string> {
