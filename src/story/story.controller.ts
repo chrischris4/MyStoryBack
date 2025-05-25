@@ -4,16 +4,28 @@ import { Prisma } from '../../generated/prisma';
 
 @Controller('story')
 export class StoryController {
-  constructor(private readonly storyService: StoryService) {}
+  constructor(private readonly storyService: StoryService) { }
 
-  @Post()
-  create(@Body() body: any) {
-    return this.storyService.createStory(body);
+  // @Post()
+  // create(@Body() body: any) {
+  //   return this.storyService.createStory(body);
+  // }
+
+  // story.controller.ts
+  @Post('create')
+  async createStory(@Body() body: { profilId: number; title: string; prompt: string; numberOfPages: number }) {
+    return this.storyService.createStoryWithPages(
+      body.profilId,
+      body.title,
+      body.prompt,
+      body.numberOfPages
+    );
   }
 
-  @Get()
-  findAll() {
-    return this.storyService.findAll();
-  }
+
+@Get('/:profilId')
+findAllByProfil(@Param('profilId') profilId: string) {
+  return this.storyService.findAllByProfil(Number(profilId));
+}
 
 }

@@ -5,5 +5,6 @@ import { OpenAiController } from './openai.controller';
 @Module({
   controllers: [OpenAiController],
   providers: [OpenAiService],
+  exports: [OpenAiService],
 })
-export class OpenaiModule {}
+export class OpenAiModule {}

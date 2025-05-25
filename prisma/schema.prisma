@@ -39,7 +39,6 @@ model Profil {
 model Story {
   id        Int      @id @default(autoincrement())
   title     String
-  content   String
   profilId  Int
   profil    Profil   @relation(fields: [profilId], references: [id])
   pages     Page[]

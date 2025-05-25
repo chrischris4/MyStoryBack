@@ -30,7 +30,7 @@ export class StoryService {
           storyId: story.id,
           pageIndex: page.page,
           text: page.text,
-          imageUrl: page.imageUrl,
+          imageUrl: page.imageUrl?? ''
         },
       })
     );
@@ -45,11 +45,13 @@ export class StoryService {
   }
 
 
-  async findAll(): Promise<Story[]> {
-    return this.prisma.story.findMany({
-      include: { pages: true, profil: true },
-    });
-  }
+async findAllByProfil(profilId: number): Promise<Story[]> {
+  return this.prisma.story.findMany({
+    where: { profilId },
+    include: { pages: true, profil: true },
+  });
+}
+
 
   async findOne(id: number): Promise<Story | null> {
     return this.prisma.story.findUnique({

@@ -14,7 +14,7 @@ async generateStoryWithPages(prompt: string, numberOfPages: number): Promise<
 Tu es un auteur d'histoires pour enfants âgés de 5 à 8 ans. Crée une histoire en ${numberOfPages} pages sur le thème : "${prompt}".
 
 Pour chaque page, fournis :
-- Un court texte narratif (max 80 mots)
+- Un court texte narratif (max 30 mots)
 - Une brève description d’image pour illustrer cette page (sans style artistique ou termes techniques)
 
 Réponds uniquement au format JSON :
@@ -42,7 +42,13 @@ Réponds uniquement au format JSON :
   }
 
   try {
-    const pages = JSON.parse(content);
+    // 👉 Extraction sécurisée du tableau JSON avec regex
+    const match = content.match(/\[\s*{[\s\S]*?}\s*\]/);
+    if (!match) {
+      throw new Error('Aucun tableau JSON trouvé dans la réponse OpenAI');
+    }
+
+    const pages = JSON.parse(match[0]);
 
     for (const page of pages) {
       const imageUrl = await this.generateImage(page.imagePrompt);
@@ -55,6 +61,7 @@ Réponds uniquement au format JSON :
     throw new Error('Erreur lors de la génération de l’histoire.');
   }
 }
+
 
 
 
