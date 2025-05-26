@@ -28,4 +28,10 @@ findAllByProfil(@Param('profilId') profilId: string) {
   return this.storyService.findAllByProfil(Number(profilId));
 }
 
+@Get('/detail/:id')
+findOne(@Param('id') id: string) {
+  return this.storyService.findOne(Number(id));
+}
+
+
 }
