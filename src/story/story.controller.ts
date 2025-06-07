@@ -1,7 +1,5 @@
-import { Controller, Get, Post, Body, Param, Patch, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Patch, Delete, ParseIntPipe } from '@nestjs/common';
 import { StoryService } from './story.service';
-import { Prisma } from '../../generated/prisma';
-import { CreateStoryDto } from './dto/create-story.dto';
 
 @Controller('story')
 export class StoryController {
@@ -27,7 +25,7 @@ export class StoryController {
     return this.storyService.findOne(Number(id));
   }
 
- @Post()
+  @Post()
   async createStory2(@Body() body: { profilId: number; title: string; prompt: string; numberOfPages: number }) {
     return this.storyService.createStory(
       body.profilId,
@@ -36,4 +34,10 @@ export class StoryController {
       body.numberOfPages
     );
   }
+
+  @Delete(':id')
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    return this.storyService.remove(id);
+  }
+
 }

@@ -52,7 +52,7 @@ model Page {
   pageIndex Int
   text      String?
   storyId   Int
-  story     Story    @relation(fields: [storyId], references: [id])
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
