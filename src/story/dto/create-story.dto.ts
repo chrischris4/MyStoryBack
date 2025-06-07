@@ -1,5 +1,4 @@
-// create-story.dto.ts
-import { IsInt, IsNotEmpty, IsString, IsOptional, IsArray } from 'class-validator';
+import { IsInt, IsNotEmpty, IsString, IsOptional } from 'class-validator';
 
 export class CreateStoryDto {
   @IsNotEmpty()
@@ -8,8 +7,11 @@ export class CreateStoryDto {
 
   @IsNotEmpty()
   @IsString()
-  content: string;
+  content: string; // Le prompt ou thème de l'histoire
 
   @IsInt()
-  userId: number;
+  profilId: number; // obligatoire, lié à la table Profil
+
+  @IsInt()
+  numberOfPages: number; // combien de pages tu veux générer
 }

@@ -11,12 +11,6 @@ export class OpenAiController {
   //   return { content };
   // }
 
-  @Post('/image')
-  async generateImage(@Body('prompt') prompt: string) {
-    const imageUrl = await this.openAiService.generateImage(prompt);
-    return { imageUrl };
-  }
-
     @Post('generate')
   async generateStory(@Body() body: { prompt: string; numberOfPages: number }) {
     const { prompt, numberOfPages } = body;

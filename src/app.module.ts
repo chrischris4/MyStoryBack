@@ -6,9 +6,11 @@ import { AuthModule } from './auth/auth.module';
 import { PageModule } from './page/page.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { OpenAiModule } from './openai/openai.module';
+import { ComfyModule } from './comfy/comfy.module';
+import { StabilityModule } from './stability/stability.module';
 
 @Module({
-  imports: [StoryModule, AuthModule, PageModule, PrismaModule, OpenAiModule],
+  imports: [StoryModule, AuthModule, PageModule, PrismaModule, OpenAiModule, ComfyModule, StabilityModule],
   controllers: [AppController],
   providers: [AppService],
 })
