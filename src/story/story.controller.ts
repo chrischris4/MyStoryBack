@@ -1,5 +1,6 @@
 import { Controller, Get, Post, Body, Param, Patch, Delete, ParseIntPipe } from '@nestjs/common';
 import { StoryService } from './story.service';
+import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 
 @Controller('story')
 export class StoryController {
@@ -15,10 +16,11 @@ export class StoryController {
     );
   }
 
-  @Get('/:profilId')
-  findAllByProfil(@Param('profilId') profilId: string) {
-    return this.storyService.findAllByProfil(Number(profilId));
+  @Get()
+  findAllByCurrentUser(@CurrentUser() user: any) {
+    return this.storyService.findAllByProfil(user.profilId);
   }
+
 
   @Get('/detail/:id')
   findOne(@Param('id') id: string) {

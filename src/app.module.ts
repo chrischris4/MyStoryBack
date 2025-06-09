@@ -8,9 +8,10 @@ import { PrismaModule } from './prisma/prisma.module';
 import { OpenAiModule } from './openai/openai.module';
 import { ComfyModule } from './comfy/comfy.module';
 import { StabilityModule } from './stability/stability.module';
+import { ProfilModule } from './profil/profil.module';
 
 @Module({
-  imports: [StoryModule, AuthModule, PageModule, PrismaModule, OpenAiModule, ComfyModule, StabilityModule],
+  imports: [StoryModule, AuthModule, PageModule, PrismaModule, OpenAiModule, ComfyModule, StabilityModule, ProfilModule],
   controllers: [AppController],
   providers: [AppService],
 })
