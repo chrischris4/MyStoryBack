@@ -98,6 +98,6 @@ Maintenant, génère une histoire complète en ${numberOfPages} pages selon ce f
     fs.writeFileSync(filePath, response.data);
 
     // Adapter l’URL à ton serveur/domaine si besoin
-    return `http://localhost:3000/images/${fileName}`;
+    return `http://192.168.1.95:3000/images/${fileName}`;
   }
 }

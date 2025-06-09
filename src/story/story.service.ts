@@ -15,7 +15,6 @@ export class StoryService {
     private stabilityAiService: StabilityAiService,
   ) { }
 
-  //////////OPENAI
   async createStoryWithPages(profilId: number, title: string, prompt: string, numberOfPages: number) {
     const pages = await this.openAi.generateStoryWithPages(prompt, numberOfPages);
 
@@ -32,7 +31,7 @@ export class StoryService {
           storyId: story.id,
           pageIndex: page.page,
           text: page.text,
-          imageUrl: page.imageUrl ?? ''
+          imageUrl: page.imageUrl ?? '',
         },
       })
     );
@@ -46,6 +45,7 @@ export class StoryService {
   }
 
 
+
   async findAllByProfil(profilId: number): Promise<Story[]> {
     return this.prisma.story.findMany({
       where: { profilId },
@@ -53,8 +53,23 @@ export class StoryService {
     });
   }
 
+  async findAllByUserId(userId: number): Promise<Story[]> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { profil: true },
+    });
+
+    if (!user || !user.profil) {
+      throw new Error('Profil introuvable pour cet utilisateur');
+    }
+
+    return this.findAllByProfil(user.profil.id);
+  }
+
+
 
   async findOne(id: number): Promise<Story | null> {
+      console.log('🔍 Recherche story ID:', id);
     return this.prisma.story.findUnique({
       where: { id },
       include: { pages: true, profil: true },
@@ -75,48 +90,48 @@ export class StoryService {
   }
 
 
- ///////////////STABILITY
-async createStory(profilId: number, title: string, prompt: string, numberOfPages: number) {
-  const story = await this.prisma.story.create({
-    data: { title, profilId },
-  });
+  ///////////////STABILITY
+  async createStory(profilId: number, title: string, prompt: string, numberOfPages: number) {
+    const story = await this.prisma.story.create({
+      data: { title, profilId },
+    });
 
-  const pages = await this.openAi.generateStoryWithPages(prompt, numberOfPages);
+    const pages = await this.openAi.generateStoryWithPages(prompt, numberOfPages);
 
-  const pagesWithUrls = await Promise.all(
-    pages.map(async (page) => {
-      const imageBuffer = await this.stabilityAiService.generateImage(page.imagePrompt);
+    const pagesWithUrls = await Promise.all(
+      pages.map(async (page) => {
+        const imageBuffer = await this.stabilityAiService.generateImage(page.imagePrompt);
 
-      const imagesDir = path.resolve('./images');
-      if (!fs.existsSync(imagesDir)) fs.mkdirSync(imagesDir);
+        const imagesDir = path.resolve('./images');
+        if (!fs.existsSync(imagesDir)) fs.mkdirSync(imagesDir);
 
-      const fileName = `story_${story.id}_page_${page.page}.png`;
-      const filePath = path.join(imagesDir, fileName);
-      fs.writeFileSync(filePath, imageBuffer);
+        const fileName = `story_${story.id}_page_${page.page}.png`;
+        const filePath = path.join(imagesDir, fileName);
+        fs.writeFileSync(filePath, imageBuffer);
 
-      const imageUrl = `http://192.168.1.95:3000/images/${fileName}`;
+        const imageUrl = `http://192.168.1.95:3000/images/${fileName}`;
 
-      return {
-        pageIndex: page.page,
+        return {
+          pageIndex: page.page,
+          text: page.text,
+          imageUrl,
+        };
+      }),
+    );
+
+    await this.prisma.page.createMany({
+      data: pagesWithUrls.map((page) => ({
+        storyId: story.id,
+        pageIndex: page.pageIndex,
         text: page.text,
-        imageUrl,
-      };
-    }),
-  );
+        imageUrl: page.imageUrl,
+      })),
+    });
 
-  await this.prisma.page.createMany({
-    data: pagesWithUrls.map((page) => ({
-      storyId: story.id,
-      pageIndex: page.pageIndex,
-      text: page.text,
-      imageUrl: page.imageUrl,
-    })),
-  });
-
-  return this.prisma.story.findUnique({
-    where: { id: story.id },
-    include: { pages: { orderBy: { pageIndex: 'asc' } } },
-  });
-}
+    return this.prisma.story.findUnique({
+      where: { id: story.id },
+      include: { pages: { orderBy: { pageIndex: 'asc' } } },
+    });
+  }
 
 }

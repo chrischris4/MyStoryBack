@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Patch, Delete, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Patch, Delete, ParseIntPipe, UnauthorizedException } from '@nestjs/common';
 import { StoryService } from './story.service';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 
@@ -7,23 +7,32 @@ export class StoryController {
   constructor(private readonly storyService: StoryService) { }
 
   @Post('create')
-  async createStory(@Body() body: { profilId: number; title: string; prompt: string; numberOfPages: number }) {
+  async createStory(
+    @CurrentUser() user: any,
+    @Body() body: { title: string; prompt: string; numberOfPages: number }
+  ) {
+    if (!user.profilId) throw new UnauthorizedException('Profil introuvable');
+
     return this.storyService.createStoryWithPages(
-      body.profilId,
+      user.profilId,
       body.title,
       body.prompt,
       body.numberOfPages
     );
   }
 
+
   @Get()
   findAllByCurrentUser(@CurrentUser() user: any) {
-    return this.storyService.findAllByProfil(user.profilId);
+    console.log(user)
+    return this.storyService.findAllByUserId(user.userId);
   }
 
 
   @Get('/detail/:id')
   findOne(@Param('id') id: string) {
+      console.log('🎯 ID reçu par l’API :', id);
+
     return this.storyService.findOne(Number(id));
   }
 

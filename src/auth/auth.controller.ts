@@ -21,14 +21,14 @@ export class AuthController {
   }
 
   @IsPublic()
-@Post('refresh')
-refresh(@Body('refreshToken') token: string, @CurrentUser() user: any) {
-  return this.authService.refreshTokens(user.userId, token);
-}
+  @Post('refresh')
+  refresh(@Body('refreshToken') token: string, @CurrentUser() user: any) {
+    return this.authService.refreshTokens(user.userId, token);
+  }
 
-@Post('logout')
-logout(@CurrentUser() user: any) {
-  return this.authService.logout(user.userId);
-}
+  @Post('logout')
+  logout(@CurrentUser() user: any) {
+    return this.authService.logout(user.userId);
+  }
 
 }
