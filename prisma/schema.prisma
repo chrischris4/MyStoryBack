@@ -27,26 +27,39 @@ model User {
 }
 
 model Profil {
-  id        Int      @id @default(autoincrement())
-  name      String
-  imageUrl  String?
-  storyCoin Int      @default(0)
-  stories   Story[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User?
+  id              Int             @id @default(autoincrement())
+  name            String
+  imageUrl        String?
+  storyCoin       Int             @default(0)
+  stories         Story[]
+  favoriteStories FavoriteStory[] // ⇦ relation vers la table de liaison
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  user            User?
 }
-
 
 model Story {
-  id        Int      @id @default(autoincrement())
-  title     String
-  profilId  Int
-  profil    Profil   @relation(fields: [profilId], references: [id])
-  pages     Page[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              Int             @id @default(autoincrement())
+  title           String
+  profilId        Int
+  profil          Profil          @relation(fields: [profilId], references: [id])
+  pages           Page[]
+  favoriteBy      FavoriteStory[] // ⇦ inverse de la relation
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 }
+
+model FavoriteStory {
+  id        Int      @id @default(autoincrement())
+  profil    Profil   @relation(fields: [profilId], references: [id])
+  profilId  Int
+  story     Story    @relation(fields: [storyId], references: [id])
+  storyId   Int
+  createdAt DateTime @default(now())
+
+  @@unique([profilId, storyId]) // Un même profil ne peut liker une story qu'une fois
+}
+
 
 model Page {
   id        Int      @id @default(autoincrement())
