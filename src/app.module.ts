@@ -10,9 +10,10 @@ import { ComfyModule } from './comfy/comfy.module';
 import { StabilityModule } from './stability/stability.module';
 import { ProfilModule } from './profil/profil.module';
 import { FavoriteStoryModule } from './favorite-story/favorite-story.module';
+import { StripeModule } from './stripe/stripe.module';
 
 @Module({
-  imports: [StoryModule, AuthModule, PageModule, PrismaModule, OpenAiModule, ComfyModule, StabilityModule, ProfilModule, FavoriteStoryModule],
+  imports: [StoryModule, AuthModule, PageModule, PrismaModule, OpenAiModule, ComfyModule, StabilityModule, ProfilModule, FavoriteStoryModule, StripeModule],
   controllers: [AppController],
   providers: [AppService],
 })
