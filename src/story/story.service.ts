@@ -44,6 +44,14 @@ export class StoryService {
     });
   }
 
+  async findAllShared(): Promise<Story[]> {
+  return this.prisma.story.findMany({
+    where: { isShared: true },
+    include: { pages: true, profil: true },
+  });
+}
+
+
 
 
   async findAllByProfil(profilId: number): Promise<Story[]> {

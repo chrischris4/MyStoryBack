@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, Param, Patch, Delete, ParseIntPipe, UnauthorizedException } from '@nestjs/common';
 import { StoryService } from './story.service';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { Story } from 'generated/prisma/client';
 
 @Controller('story')
 export class StoryController {
@@ -26,6 +27,11 @@ export class StoryController {
   findAllByCurrentUser(@CurrentUser() user: any) {
     console.log(user)
     return this.storyService.findAllByUserId(user.userId);
+  }
+
+  @Get('shared')
+  async findAllShared(): Promise<Story[]> {
+    return this.storyService.findAllShared();
   }
 
 

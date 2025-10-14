@@ -32,7 +32,7 @@ model Profil {
   imageUrl        String?
   storyCoin       Int             @default(0)
   stories         Story[]
-  favoriteStories FavoriteStory[] // ⇦ relation vers la table de liaison
+  favoriteStories FavoriteStory[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
   user            User?
@@ -44,11 +44,19 @@ model Story {
   profilId        Int
   profil          Profil          @relation(fields: [profilId], references: [id])
   pages           Page[]
-  favoriteBy      FavoriteStory[] // ⇦ inverse de la relation
+  favoriteBy      FavoriteStory[]
+  style           StoryStyles     @default(UNDEFINED)
+  isShared        Boolean         @default(false)
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 }
 
+enum StoryStyles {
+  DRAW
+  REALIST
+  SEMIREALIST
+  UNDEFINED
+}
 model FavoriteStory {
   id        Int      @id @default(autoincrement())
   profil    Profil   @relation(fields: [profilId], references: [id])
