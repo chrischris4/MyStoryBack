@@ -14,7 +14,7 @@ export class StoryController {
   ) {
     if (!user.profilId) throw new UnauthorizedException('Profil introuvable');
 
-    return this.storyService.createStoryWithPages(
+    return this.storyService.createStory(
       user.profilId,
       body.title,
       body.prompt,

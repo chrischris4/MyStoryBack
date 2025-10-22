@@ -2,11 +2,10 @@ import { Module } from '@nestjs/common';
 import { StoryService } from './story.service';
 import { StoryController } from './story.controller';
 import { PrismaModule } from 'src/prisma/prisma.module';
-import { OpenAiModule } from 'src/openai/openai.module';
-import { StabilityModule } from 'src/stability/stability.module';
+import { GeminiService } from 'src/gemini/gemini.service';
 @Module({
-    imports: [PrismaModule, OpenAiModule, StabilityModule],
+    imports: [PrismaModule],
   controllers: [StoryController],
-  providers: [StoryService],
+  providers: [StoryService, GeminiService],
 })
 export class StoryModule {}

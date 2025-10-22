@@ -5,8 +5,14 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { join } from 'path';
 import * as express from 'express';
 import * as bodyParser from 'body-parser';
+import * as dotenv from 'dotenv';
+
 
 async function bootstrap() {
+  
+  dotenv.config(); 
+    console.log('🔑 GEMINI_API_KEY:', process.env.GEMINI_API_KEY ? '✅ Présente' : '❌ Manquante');
+
   const app = await NestFactory.create(AppModule);
   const reflector = app.get(Reflector);
 
