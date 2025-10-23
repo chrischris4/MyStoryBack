@@ -29,7 +29,7 @@ export class StoryService {
         storyId: story.id,
         pageIndex: page.page,
         text: page.text,
-        imageUrl: page.imageUrl,
+        imageUrl: page.imageUrl || "",
       })),
     });
 
