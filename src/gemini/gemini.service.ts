@@ -1,299 +1,5 @@
-// import { Injectable, HttpException } from '@nestjs/common';
-// import { PredictionServiceClient } from '@google-cloud/aiplatform';
-// import { VertexAI } from '@google-cloud/vertexai';
-
-// import * as fs from 'fs';
-// import * as path from 'path';
-// import axios from 'axios';
-
-// type StoryPage = {
-//   page: number;
-//   text: string;
-//   imagePrompt: string;
-//   imageUrl?: string;
-// };
-
-// @Injectable()
-// export class GeminiService {
-//   private imageClient: PredictionServiceClient;
-//   private geminiApiKey: string;
-
-//   constructor() {
-//     const keyFilePath = path.resolve(__dirname, '../../config/google-vertex.json');
-//     console.log('✅ Gemini Service initialisé avec API Key');
-//     this.geminiApiKey = 'AIzaSyD3tCkhcjvcIit8Gc90aABktCDnIqlBYp8';
-
-//     console.log('🔑 Clé API chargée:', this.geminiApiKey.substring(0, 10) + '...');
-
-//     // Debug: liste les modèles disponibles
-//     // this.listAvailableModels();
-
-//     if (!fs.existsSync(keyFilePath)) {
-//       throw new Error(`Credentials introuvables: ${keyFilePath}`);
-//     }
-
-//     this.imageClient = new PredictionServiceClient({
-//       keyFilename: keyFilePath,
-//     });
-
-//     // ✅ Charge la clé API depuis les variables d'environnement
-//     this.geminiApiKey = process.env.GEMINI_API_KEY || '';
-
-//     if (!this.geminiApiKey) {
-//       throw new Error('GEMINI_API_KEY manquante dans .env');
-//     }
-
-//     console.log('✅ Gemini Service initialisé avec API Key');
-//   }
-
-//   /**
-//    * Génère une histoire avec plusieurs pages, texte + images
-//    */
-//   async generateStoryWithPages(prompt: string, numberOfPages: number): Promise<StoryPage[]> {
-//     const pages: StoryPage[] = [];
-
-//     // 🎯 Étape 1 : Génère le plan complet de l'histoire
-//     const fullStoryPrompt = `
-// Tu es un auteur expert en livres pour enfants. Crée une histoire complète et cohérente basée sur cette demande :
-// "${prompt}"
-
-// L'histoire doit avoir exactement ${numberOfPages} pages.
-
-// Instructions :
-// - Histoire adaptée aux enfants de 4-8 ans
-// - Personnages attachants et mémorables
-// - Message positif ou leçon de vie simple
-// - Structure claire : début, développement, fin
-// - Chaque page doit avoir 2-4 phrases maximum
-
-// Réponds au format JSON strict :
-// {
-//   "title": "Titre de l'histoire",
-//   "characters": ["personnage 1", "personnage 2"],
-//   "setting": "lieu de l'histoire",
-//   "pages": [
-//     {
-//       "pageNumber": 1,
-//       "text": "Texte de la page 1...",
-//       "sceneDescription": "Description visuelle de la scène"
-//     },
-//     ...
-//   ]
-// }
-//   `.trim();
-
-//     console.log('📖 Génération de l\'histoire complète...');
-//     const fullStoryJson = await this.generateTextForPage(fullStoryPrompt);
-
-//     let storyData;
-//     try {
-//       // Essaye de parser le JSON
-//       storyData = JSON.parse(fullStoryJson);
-//     } catch (error) {
-//       console.error('Erreur parsing JSON, fallback sur méthode simple');
-//       // Fallback sur l'ancienne méthode si le JSON échoue
-//       return this.generateStoryWithPagesSimple(prompt, numberOfPages);
-//     }
-
-//     console.log('✅ Histoire générée:', storyData.title);
-
-//     // 🎨 Étape 2 : Génère les images pour chaque page
-//     for (let i = 0; i < storyData.pages.length && i < numberOfPages; i++) {
-//       const pageData = storyData.pages[i];
-
-//       // Prompt image cohérent avec les personnages et le style
-//       const imagePrompt = `
-// Children's book illustration: ${pageData.sceneDescription}
-
-// Characters: ${storyData.characters.join(', ')}
-// Setting: ${storyData.setting}
-// Style: soft watercolor, pastel colors, warm lighting, gentle lines, professional children's book illustration, page ${i + 1} of ${numberOfPages}
-// High quality, detailed, consistent character design
-//     `.trim();
-
-//       console.log(`🎨 Génération image page ${i + 1}/${numberOfPages}...`);
-
-//       const base64Image = await this.generateImage(imagePrompt);
-//       const fileName = `story_${Date.now()}_page_${i + 1}.png`;
-//       const imageUrl = await this.downloadAndSaveImage(base64Image, fileName);
-
-//       pages.push({
-//         page: i + 1,
-//         text: pageData.text,
-//         imagePrompt,
-//         imageUrl,
-//       });
-
-//       // Pause pour éviter le rate limiting
-//       if (i < numberOfPages - 1) {
-//         await new Promise(resolve => setTimeout(resolve, 1500));
-//       }
-//     }
-
-//     return pages;
-//   }
-
-//   /**
-//    * Méthode simple de fallback
-//    */
-//   private async generateStoryWithPagesSimple(prompt: string, numberOfPages: number): Promise<StoryPage[]> {
-//     const pages: StoryPage[] = [];
-
-//     for (let i = 1; i <= numberOfPages; i++) {
-//       const pagePrompt = `
-// Écris la page ${i} sur ${numberOfPages} d'une histoire pour enfants basée sur : "${prompt}"
-// ${i === 1 ? 'Commence l\'histoire.' : i === numberOfPages ? 'Termine l\'histoire.' : 'Continue l\'histoire.'}
-// 2-3 phrases maximum, style simple et engageant.
-//     `.trim();
-
-//       const text = await this.generateTextForPage(pagePrompt);
-
-//       const imagePrompt = `Children's book illustration, page ${i}: ${text.substring(0, 150)}, watercolor style, pastel colors, cute characters`;
-
-//       const base64Image = await this.generateImage(imagePrompt);
-//       const fileName = `story_${Date.now()}_page_${i}.png`;
-//       const imageUrl = await this.downloadAndSaveImage(base64Image, fileName);
-
-//       pages.push({ page: i, text, imagePrompt, imageUrl });
-
-//       await new Promise(resolve => setTimeout(resolve, 1000));
-//     }
-
-//     return pages;
-//   }
-//   /**
-//    * Génère le texte d'une page avec Gemini
-//    */
-
-//   // async listAvailableModels(): Promise<void> {
-//   //   try {
-//   //     const url = `https://generativelanguage.googleapis.com/v1/models?key=${this.geminiApiKey}`;
-//   //     const response = await axios.get(url);
-
-//   //     console.log('📋 Modèles disponibles:');
-//   //     response.data.models?.forEach((model: any) => {
-//   //       console.log(`  - ${model.name} (${model.supportedGenerationMethods?.join(', ')})`);
-//   //     });
-//   //   } catch (err) {
-//   //     console.error('Erreur listage modèles:', err.response?.data || err.message);
-//   //   }
-//   // }
-
-//   private async generateTextForPage(prompt: string): Promise<string> {
-//     try {
-//       const url = `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${this.geminiApiKey}`;
-
-//       const response = await axios.post(url, {
-//         contents: [
-//           {
-//             parts: [{ text: prompt }],
-//           },
-//         ],
-//         generationConfig: {
-//           maxOutputTokens: 1024,
-//           temperature: 0.7,
-//         },
-//       });
-
-//       const text = response.data.candidates?.[0]?.content?.parts?.[0]?.text || 'Texte non généré';
-//       return text;
-//     } catch (err) {
-//       console.error('Erreur API Gemini:', err.response?.data || err.message);
-//       throw new HttpException('Erreur génération texte', 500);
-//     }
-//   }
-
-//   /**
-//    * Génération d'une image avec Imagen
-//    */
-// async generateImage(prompt: string, referenceImageBase64?: string): Promise<string> {
-//   try {
-//     const projectId = 'flun-475902';
-//     const location = 'us-central1';
-//     const model = 'imagegeneration@006';
-    
-//     const endpoint = `projects/${projectId}/locations/${location}/publishers/google/models/${model}`;
-
-//     // ✅ Structure exacte pour Imagen selon la doc Google
-//     const request: any = {
-//       endpoint: endpoint,
-//       instances: [
-//         {
-//           prompt: prompt,
-//         }
-//       ],
-//       parameters: {
-//         sampleCount: 1,
-//       }
-//     };
-
-//     console.log('📤 Envoi requête Imagen vers:', endpoint);
-//     console.log('📝 Prompt:', prompt.substring(0, 100));
-
-//     const [response] = await this.imageClient.predict(request);
-
-//     console.log('📥 Réponse reçue, predictions:', response.predictions?.length);
-
-//     if (!response.predictions || response.predictions.length === 0) {
-//       console.error('❌ Pas de predictions dans la réponse');
-//       throw new Error('Aucune prédiction retournée');
-//     }
-
-//     const prediction = response.predictions[0] as any;
-//     console.log('🔍 Clés de prediction:', Object.keys(prediction));
-
-//     // Imagen peut retourner l'image sous différentes clés
-//     const base64Image = 
-//       prediction.bytesBase64Encoded || 
-//       prediction.image?.bytesBase64Encoded ||
-//       prediction.b64_json;
-
-//     if (!base64Image) {
-//       console.error('❌ Structure complète:', JSON.stringify(prediction, null, 2));
-//       throw new Error('Image non trouvée dans la réponse');
-//     }
-
-//     console.log('✅ Image générée');
-//     return base64Image;
-//   } catch (err: any) {
-//     console.error('❌ Erreur complète:', err);
-    
-//     // Si Imagen ne marche vraiment pas, utilise un placeholder
-//     console.log('⚠️ Utilisation d\'un placeholder à la place');
-//     return await this.generatePlaceholderImage(prompt);
-//   }
-// }
-
-// /**
-//  * Génère une image placeholder en attendant que Imagen fonctionne
-//  */
-// private async generatePlaceholderImage(prompt: string): Promise<string> {
-//   try {
-//     const text = encodeURIComponent('Story Image');
-//     const url = `https://placehold.co/512x512/e3d5ca/6b4423?text=${text}`;
-    
-//     const response = await axios.get(url, { responseType: 'arraybuffer' });
-//     return Buffer.from(response.data).toString('base64');
-//   } catch {
-//     // Image 1x1 pixel transparente en dernier recours
-//     return 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-//   }
-// }
-//   /**
-//    * Sauvegarde l'image localement et retourne l'URL pour le frontend
-//    */
-//   private async downloadAndSaveImage(base64Image: string, fileName: string): Promise<string> {
-//     const imagesDir = path.resolve('./images');
-//     if (!fs.existsSync(imagesDir)) fs.mkdirSync(imagesDir);
-
-//     const filePath = path.join(imagesDir, fileName);
-//     fs.writeFileSync(filePath, Buffer.from(base64Image, 'base64'));
-
-//     return `http://localhost:3000/images/${fileName}`;
-//   }
-// }
-
 import { Injectable, HttpException } from '@nestjs/common';
+import { PredictionServiceClient, protos } from '@google-cloud/aiplatform';
 import * as fs from 'fs';
 import * as path from 'path';
 import axios from 'axios';
@@ -307,130 +13,342 @@ type StoryPage = {
 
 @Injectable()
 export class GeminiService {
+  private imageClient: PredictionServiceClient;
   private geminiApiKey: string;
+  private baseUrl: string;
 
   constructor() {
+    const keyFilePath = path.resolve(__dirname, '../../config/google-vertex.json');
+    if (!fs.existsSync(keyFilePath)) {
+      throw new Error(`❌ Credentials introuvables: ${keyFilePath}`);
+    }
+
+    this.imageClient = new PredictionServiceClient({
+      keyFilename: keyFilePath,
+    });
+
     this.geminiApiKey = process.env.GEMINI_API_KEY || '';
-    
     if (!this.geminiApiKey) {
-      throw new Error('GEMINI_API_KEY manquante dans .env');
+      throw new Error('❌ GEMINI_API_KEY manquante dans .env');
     }
 
-    console.log('✅ Gemini Service initialisé (texte uniquement)');
+    this.baseUrl = process.env.BASE_URL || 'http://192.168.1.95:3000';
+
+    console.log('✅ Gemini Service prêt');
+    console.log(`📍 Base URL: ${this.baseUrl}`);
   }
 
-  /**
-   * Génère une histoire avec plusieurs pages
-   */
-  async generateStoryWithPages(prompt: string, numberOfPages: number): Promise<StoryPage[]> {
-    const pages: StoryPage[] = [];
-
-    console.log('📖 Génération de l\'histoire...');
-
-    for (let i = 1; i <= numberOfPages; i++) {
-      const pagePrompt = `
-Tu es un auteur de livres pour enfants. Voici le contexte de l'histoire :
-"${prompt}"
-
-Écris le texte de la page ${i} sur ${numberOfPages}.
-${i === 1 ? 'Commence l\'histoire en introduisant les personnages.' : ''}
-${i === numberOfPages ? 'Termine l\'histoire avec une conclusion positive.' : ''}
-${i > 1 && i < numberOfPages ? 'Continue l\'histoire de manière captivante.' : ''}
-
-Règles :
-- Adapté aux enfants de 4-8 ans
-- 2-4 phrases courtes et simples
-- Vocabulaire simple et engageant
-- Pas de dialogue complexe
-
-Réponds UNIQUEMENT avec le texte de l'histoire, sans titre ni numéro de page.
-      `.trim();
-
-      console.log(`📝 Page ${i}/${numberOfPages}...`);
-      const text = await this.generateTextForPage(pagePrompt);
-
-      // Génère un placeholder coloré
-      const imageUrl = await this.generateColorfulPlaceholder(i, numberOfPages);
-
-      pages.push({
-        page: i,
-        text: text.trim(),
-        imagePrompt: `Illustration pour: ${text.substring(0, 100)}`,
-        imageUrl,
-      });
-
-      // Petite pause entre les pages
-      if (i < numberOfPages) {
-        await new Promise(resolve => setTimeout(resolve, 500));
-      }
-    }
-
-    console.log('✅ Histoire complète !');
-    return pages;
-  }
-
-  /**
-   * Génère du texte avec l'API Gemini
-   */
-  private async generateTextForPage(prompt: string): Promise<string> {
+  // ======================================================
+  // 🧠 1️⃣ Génère du texte avec Gemini
+  // ======================================================
+  async generateText(prompt: string): Promise<string> {
     try {
-      const url = `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${this.geminiApiKey}`;
-
+      const url = `https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash:generateContent?key=${this.geminiApiKey}`;
       const response = await axios.post(url, {
-        contents: [
-          {
-            parts: [{ text: prompt }],
-          },
-        ],
-        generationConfig: {
-          maxOutputTokens: 1024,
-          temperature: 0.7,
-        },
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 1024, temperature: 0.7 },
       });
 
-      const text = response.data.candidates?.[0]?.content?.parts?.[0]?.text || 'Texte non généré';
-      return text;
-    } catch (err: any) {
+      return (
+        response.data.candidates?.[0]?.content?.parts?.[0]?.text ||
+        'Texte non généré'
+      );
+    } catch (err) {
       console.error('❌ Erreur Gemini:', err.response?.data || err.message);
       throw new HttpException('Erreur génération texte', 500);
     }
   }
 
-  /**
-   * Génère un placeholder coloré et joli
-   */
-  private async generateColorfulPlaceholder(pageNumber: number, totalPages: number): Promise<string> {
-    try {
-      // Couleurs pastel pour livre d'enfants
-      const colors = [
-        'FFB6C1/FF69B4', // Rose
-        'B0E0E6/4682B4', // Bleu ciel
-        'F0E68C/FFD700', // Jaune
-        '98FB98/90EE90', // Vert clair
-        'DDA0DD/BA55D3', // Violet
-        'FFDAB9/FFA07A', // Pêche
-      ];
+  // ======================================================
+  // ⏱️ Délai entre les requêtes
+  // ======================================================
+  private delay(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
 
-      const colorPair = colors[(pageNumber - 1) % colors.length];
-      const text = encodeURIComponent(`Page ${pageNumber}`);
-      const url = `https://placehold.co/512x512/${colorPair}?text=${text}&font=raleway`;
+  // ======================================================
+  // 🎨 2️⃣ Génère une image avec Imagen (avec retry)
+  // ======================================================
+  async generateImage(prompt: string, retries = 3): Promise<string> {
+    for (let attempt = 1; attempt <= retries; attempt++) {
+      try {
+        // ✅ Nettoie le prompt pour éviter les rejets
+        const cleanPrompt = prompt
+          .replace(/[éèê]/g, 'e')
+          .replace(/[à]/g, 'a')
+          .substring(0, 500); // Limite à 500 caractères
 
-      const response = await axios.get(url, { responseType: 'arraybuffer' });
-      const base64Image = Buffer.from(response.data).toString('base64');
+        const projectId = 'flun-475902';
+        const location = 'us-central1';
+        const model = 'imagegeneration@006';
+        const endpoint = `projects/${projectId}/locations/${location}/publishers/google/models/${model}`;
 
-      // Sauvegarde l'image
-      const fileName = `story_${Date.now()}_page_${pageNumber}.png`;
-      const imagesDir = path.resolve('./images');
-      if (!fs.existsSync(imagesDir)) fs.mkdirSync(imagesDir);
+        const request: protos.google.cloud.aiplatform.v1.IPredictRequest = {
+          endpoint,
+          instances: [
+            {
+              structValue: {
+                fields: {
+                  prompt: { stringValue: cleanPrompt },
+                },
+              },
+            },
+          ],
+          parameters: {
+            structValue: {
+              fields: {
+                sampleCount: { numberValue: 1 },
+              },
+            },
+          },
+        };
 
-      const filePath = path.join(imagesDir, fileName);
-      fs.writeFileSync(filePath, Buffer.from(base64Image, 'base64'));
+        console.log(`📤 [Tentative ${attempt}/${retries}] Envoi requête Imagen`);
+        console.log(`📝 Prompt nettoyé: ${cleanPrompt.substring(0, 100)}...`);
 
-      return `http://localhost:3000/images/${fileName}`;
-    } catch (err) {
-      console.error('⚠️ Erreur placeholder:', err.message);
-      // Retourne une data URL simple en cas d'erreur
-      return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+        const [response] = await this.imageClient.predict(request);
+
+        // ✅ Vérifie si des prédictions ont été retournées
+        if (!response.predictions || response.predictions.length === 0) {
+          console.warn(`⚠️ Tentative ${attempt}/${retries}: Aucune prédiction retournée`);
+          
+          if (attempt < retries) {
+            console.log(`⏳ Attente de ${attempt * 2} secondes avant retry...`);
+            await this.delay(attempt * 2000); // Délai croissant : 2s, 4s, 6s
+            continue;
+          }
+          
+          throw new Error('Aucune prédiction retournée après plusieurs tentatives');
+        }
+
+        const prediction = response.predictions[0] as any;
+        let base64Image: string | undefined;
+
+        if (prediction.structValue?.fields) {
+          const fields = prediction.structValue.fields;
+
+          if (fields.bytesBase64Encoded?.stringValue) {
+            base64Image = fields.bytesBase64Encoded.stringValue;
+          } else if (fields.b64_json?.stringValue) {
+            base64Image = fields.b64_json.stringValue;
+          } else if (fields.image?.structValue?.fields?.bytesBase64Encoded?.stringValue) {
+            base64Image = fields.image.structValue.fields.bytesBase64Encoded.stringValue;
+          } else {
+            for (const key of Object.keys(fields)) {
+              if (fields[key]?.stringValue && this.isBase64(fields[key].stringValue)) {
+                console.log(`✅ Image trouvée dans le champ: ${key}`);
+                base64Image = fields[key].stringValue;
+                break;
+              }
+            }
+          }
+        }
+
+        if (!base64Image) {
+          console.error('❌ Structure non reconnue. Clés:', Object.keys(prediction));
+          if (prediction.structValue?.fields) {
+            console.error('📋 Champs:', Object.keys(prediction.structValue.fields));
+          }
+          
+          if (attempt < retries) {
+            console.log(`⏳ Attente de ${attempt * 2} secondes avant retry...`);
+            await this.delay(attempt * 2000);
+            continue;
+          }
+          
+          throw new Error('Image non trouvée dans la réponse');
+        }
+
+        console.log('✅ Image générée avec succès');
+        return base64Image;
+
+      } catch (err) {
+        console.error(`❌ Erreur tentative ${attempt}/${retries}:`, err.message);
+        
+        if (attempt < retries) {
+          console.log(`⏳ Attente de ${attempt * 2} secondes avant retry...`);
+          await this.delay(attempt * 2000);
+        } else {
+          throw new HttpException('Erreur génération image après plusieurs tentatives', 500);
+        }
+      }
     }
+
+    throw new HttpException('Échec génération image', 500);
+  }
+
+  // ======================================================
+  // 🔍 Vérifie si une chaîne est du Base64 valide
+  // ======================================================
+  private isBase64(str: string): boolean {
+    if (!str || str.length < 100) return false;
+    try {
+      return Buffer.from(str, 'base64').toString('base64') === str;
+    } catch {
+      return false;
+    }
+  }
+
+  // ======================================================
+  // 📚 3️⃣ Génère une histoire complète (texte + images)
+  // ======================================================
+  async generateStory(prompt: string, numberOfPages: number): Promise<StoryPage[]> {
+    console.log('📖 Génération de l\'histoire complète...');
+    
+    // ✅ Étape 1 : Définir le personnage principal et son apparence
+    const characterPrompt = `
+Tu es un illustrateur de livres pour enfants. Basé sur ce thème : "${prompt}"
+
+Définis le personnage principal de l'histoire avec ces détails PRÉCIS :
+- Nom du personnage
+- Espèce/type (animal, enfant, créature, etc.)
+- Apparence physique détaillée (couleurs, traits distinctifs, vêtements)
+- Âge apparent
+- Taille
+
+Retourne UNIQUEMENT un JSON :
+{
+  "name": "Nom",
+  "description": "Description physique complète en anglais, très détaillée"
+}
+`.trim();
+
+    const characterJson = await this.generateText(characterPrompt);
+    let characterData: any;
+    
+    try {
+      const cleanJson = characterJson.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      characterData = JSON.parse(cleanJson);
+      console.log('👤 Personnage créé:', characterData.name);
+      console.log('🎨 Description:', characterData.description);
+    } catch (err) {
+      console.warn('⚠️ Erreur parsing character. Utilisation description par défaut.');
+      characterData = {
+        name: "Main character",
+        description: "a friendly cartoon character with big expressive eyes, warm smile"
+      };
+    }
+
+    // ✅ Étape 2 : Générer l'histoire avec ce personnage
+    const storyPrompt = `
+Tu es un auteur de livres pour enfants. Crée une histoire en ${numberOfPages} pages avec ce personnage :
+Nom : ${characterData.name}
+Description : ${characterData.description}
+
+Thème de l'histoire : "${prompt}"
+
+Chaque page doit contenir 2 à 3 phrases simples mentionnant le personnage par son nom.
+Retourne UNIQUEMENT un JSON valide (pas de markdown) avec cette structure exacte :
+{
+  "title": "Titre de l'histoire",
+  "pages": [
+    { 
+      "pageNumber": 1, 
+      "text": "Texte de la page 1 (mentionner ${characterData.name})", 
+      "sceneDescription": "Description de la scène et de l'action de ${characterData.name} en anglais, courte"
+    }
+  ]
+}
+`.trim();
+
+    const storyJson = await this.generateText(storyPrompt);
+
+    let storyData: any;
+    try {
+      const cleanJson = storyJson.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      storyData = JSON.parse(cleanJson);
+    } catch (err) {
+      console.warn('⚠️ Erreur parsing JSON. Génération page par page.');
+      console.warn('Réponse reçue:', storyJson.substring(0, 200));
+      return this.generateSimpleStory(prompt, numberOfPages, characterData);
+    }
+
+    const pages: StoryPage[] = [];
+    
+    // ✅ Étape 3 : Générer les images avec le personnage cohérent
+    for (const page of storyData.pages.slice(0, numberOfPages)) {
+      // 🎯 PROMPT COHÉRENT : Inclure TOUJOURS la description complète du personnage
+      const imagePrompt = `Children's book illustration, watercolor style, bright pastel colors. 
+Main character: ${characterData.description}, consistent design across all pages.
+Scene: ${page.sceneDescription}.
+Style: soft edges, friendly, whimsical, storybook art.`;
+      
+      console.log(`🖼️ Génération image page ${page.pageNumber}`);
+      console.log(`📝 Prompt: ${imagePrompt.substring(0, 150)}...`);
+
+      // ✅ Délai de 8 secondes entre chaque image (quota: 10 req/min)
+      if (page.pageNumber > 1) {
+        console.log('⏳ Attente de 8 secondes pour respecter le quota...');
+        await this.delay(8000);
+      }
+
+      const base64 = await this.generateImage(imagePrompt);
+      const imageUrl = await this.saveImage(base64, `page_${page.pageNumber}.png`);
+
+      pages.push({
+        page: page.pageNumber,
+        text: page.text,
+        imagePrompt,
+        imageUrl
+      });
+
+      console.log(`✅ Image sauvegardée: ${imageUrl}`);
+    }
+
+    return pages;
+  }
+
+  // ======================================================
+  // 🔁 Fallback: génération simple page par page
+  // ======================================================
+  private async generateSimpleStory(
+    prompt: string, 
+    numberOfPages: number,
+    characterData?: any
+  ): Promise<StoryPage[]> {
+    // Si pas de personnage défini, en créer un par défaut
+    if (!characterData) {
+      characterData = {
+        name: "Main character",
+        description: "a friendly cartoon character with big expressive eyes, warm smile, bright colors"
+      };
+    }
+
+    const pages: StoryPage[] = [];
+    for (let i = 1; i <= numberOfPages; i++) {
+      const textPrompt = `Écris la page ${i} sur ${numberOfPages} d'une histoire pour enfants avec le personnage ${characterData.name}. Thème: "${prompt}". Réponds avec seulement le texte, 2-3 phrases maximum.`;
+      const text = await this.generateText(textPrompt);
+      
+      const imgPrompt = `Children's book illustration, watercolor style, bright pastel colors.
+Main character: ${characterData.description}, consistent design.
+Simple scene, friendly, whimsical storybook art.`;
+
+      console.log(`🖼️ Génération image page ${i}`);
+
+      // ✅ Délai entre chaque requête (quota: 10 req/min)
+      if (i > 1) {
+        console.log('⏳ Attente de 8 secondes pour respecter le quota...');
+        await this.delay(8000);
+      }
+
+      const base64 = await this.generateImage(imgPrompt);
+      const imageUrl = await this.saveImage(base64, `page_${i}.png`);
+
+      pages.push({ page: i, text, imagePrompt: imgPrompt, imageUrl });
+
+      console.log(`✅ Page ${i}/${numberOfPages} terminée`);
+    }
+    return pages;
+  }
+
+  // ======================================================
+  // 🖼️ Sauvegarde locale
+  // ======================================================
+  private async saveImage(base64: string, fileName: string): Promise<string> {
+    const dir = path.resolve('./images');
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir);
+    const filePath = path.join(dir, fileName);
+    fs.writeFileSync(filePath, Buffer.from(base64, 'base64'));
+    return `${this.baseUrl}/images/${fileName}`;
   }
 }

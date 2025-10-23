@@ -10,10 +10,11 @@ import { FavoriteStoryModule } from './favorite-story/favorite-story.module';
 import { StripeModule } from './stripe/stripe.module';
 import { GeminiModule } from './gemini/gemini.module';
 import { SubscriptionModule } from './subscription/subscription.module';
-import { NotificationModule } from './notification/notification.module';
+// import { NotificationModule } from './notification/notification.module';
+import { ReplicateModule } from './replicate/replicate.module';
 
 @Module({
-  imports: [StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, StripeModule, GeminiModule, SubscriptionModule, NotificationModule],
+  imports: [StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, StripeModule, GeminiModule, SubscriptionModule, ReplicateModule],
   controllers: [AppController],
   providers: [AppService],
 })

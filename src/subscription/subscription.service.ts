@@ -3,14 +3,14 @@ import { Subscription } from '../../generated/prisma';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { NotificationService } from 'src/notification/notification.service';
+// import { NotificationService } from 'src/notification/notification.service';
 
 
 @Injectable()
 export class SubscriptionService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly notification: NotificationService,
+    // private readonly notification: NotificationService,
 
   ) { }
 
@@ -53,12 +53,14 @@ export class SubscriptionService {
             data: { storyCoin: { increment: 10 } },
           });
 
-          await this.notification.notifyUser(
-            sub.user.id,
-            'StoryCoin crédité 🎉',
-            'Vous avez reçu 10 StoryCoins pour votre abonnement actif.',
-            sub.user.fcmToken,
-          );
+          // if (sub.user.fcmToken) {
+          //   await this.notification.notifyUser(
+          //     sub.user.id,
+          //     'StoryCoin crédité 🎉',
+          //     'Vous avez reçu 10 StoryCoins pour votre abonnement actif.',
+          //     sub.user.fcmToken, // maintenant c'est bien un string
+          //   );
+          // }
 
           // Mettre à jour startDate ou lastCoinAdded pour la prochaine période
           await this.prisma.subscription.update({

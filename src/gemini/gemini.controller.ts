@@ -8,6 +8,6 @@ export class GeminiController {
   @Post('generate')
   async generateStory(@Body() body: { prompt: string; numberOfPages: number }) {
     const { prompt, numberOfPages } = body;
-    return this.geminiService.generateStoryWithPages(prompt, numberOfPages);
+    return this.geminiService.generateStory(prompt, numberOfPages);
   }
 }
