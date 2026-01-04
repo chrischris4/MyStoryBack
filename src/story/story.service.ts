@@ -66,30 +66,40 @@ export class StoryService {
     console.log(`📝 Prompt: ${prompt}`);
     console.log(`🎨 Service utilisé: ${useReplicate ? 'Replicate (SDXL)' : 'Imagen (Vertex AI)'}`);
 
-    // ✅ Choix du service d'images
-    const imageService = useReplicate ? this.replicateService : this.geminiService;
-
-    // Génère l'histoire avec le service choisi
-    const pages = await imageService.generateStory(prompt, numberOfPages);
-
-    // Sauvegarde en BDD
+    // 🆔 Créer l'histoire AVANT de générer les images pour avoir un ID unique
     const story = await this.prisma.story.create({
       data: {
         title,
         profilId,
-        pages: {
-          create: pages.map((page) => ({
-            imageUrl: page.imageUrl || '',
-            pageIndex: page.page,
-            text: page.text,
-          })),
-        },
       },
-      include: { pages: true },
     });
 
-    console.log('✅ Story créée avec ID:', story.id);
-    return story;
+    console.log(`🆔 Histoire créée avec ID: ${story.id}`);
+
+    // ✅ Choix du service d'images
+    const imageService = useReplicate ? this.replicateService : this.geminiService;
+
+    // Génère l'histoire avec le service choisi (passe le storyId pour les noms de fichiers)
+    const pages = await imageService.generateStory(prompt, numberOfPages, story.id);
+
+    // Sauvegarde les pages en BDD
+    await this.prisma.page.createMany({
+      data: pages.map((page) => ({
+        storyId: story.id,
+        imageUrl: page.imageUrl || '',
+        pageIndex: page.page,
+        text: page.text,
+      })),
+    });
+
+    // Retourne la story complète avec les pages
+    const completeStory = await this.prisma.story.findUnique({
+      where: { id: story.id },
+      include: { pages: { orderBy: { pageIndex: 'asc' } } },
+    });
+
+    console.log('✅ Story complète créée avec ID:', story.id);
+    return completeStory;
   }
 
   async findOne(storyId: number): Promise<Story | null> {
@@ -152,6 +162,41 @@ export class StoryService {
         profil: true,
       },
       orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /**
+   * Bascule le statut isShared d'une histoire (true ↔ false)
+   */
+  async toggleShared(storyId: number, userId: number): Promise<Story> {
+    // Vérifier que l'histoire appartient à l'utilisateur
+    const story = await this.prisma.story.findUnique({
+      where: { id: storyId },
+      include: { profil: true },
+    });
+
+    if (!story) {
+      throw new Error('Histoire introuvable');
+    }
+
+    // Vérifier que le profil appartient bien à l'utilisateur
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { profil: true },
+    });
+
+    if (!user || !user.profil || user.profil.id !== story.profilId) {
+      throw new Error('Non autorisé à modifier cette histoire');
+    }
+
+    // Basculer isShared
+    return this.prisma.story.update({
+      where: { id: storyId },
+      data: { isShared: !story.isShared },
+      include: {
+        pages: { orderBy: { pageIndex: 'asc' } },
+        profil: true,
+      },
     });
   }
 }

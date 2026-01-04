@@ -63,54 +63,94 @@ export class ReplicateService {
   // 🎨 Génère une image avec Stable Diffusion (Replicate)
   // ======================================================
   async generateImage(prompt: string, baseSeed?: number, pageVariation?: number): Promise<string> {
-    try {
-      console.log('📤 Envoi requête à Replicate...');
-      console.log(`📝 Prompt: ${prompt.substring(0, 100)}...`);
+    const maxRetries = 3; // 3 tentatives en cas d'erreur NSFW
+    let retryCount = 0;
 
-      // 🎲 Si on a un baseSeed, on ajoute une variation par page pour éviter les doublons
-      // Mais on garde une base commune pour la cohérence du personnage
-      const finalSeed = baseSeed 
-        ? baseSeed + (pageVariation || 0) * 100 // Variation de 100 entre chaque page
-        : Math.floor(Math.random() * 1000000);
+    while (retryCount < maxRetries) {
+      try {
+        console.log('📤 Envoi requête à Replicate...');
+        console.log(`📝 Prompt: ${prompt.substring(0, 100)}...`);
 
-      console.log(`🎲 Seed utilisé: ${finalSeed} (base: ${baseSeed}, variation: ${pageVariation})`);
+        // 🎲 Si on a un baseSeed, on ajoute une variation par page pour éviter les doublons
+        // En cas de retry NSFW, on ajoute un offset aléatoire
+        const retryOffset = retryCount > 0 ? Math.floor(Math.random() * 100000) : 0;
+        const finalSeed = baseSeed
+          ? baseSeed + (pageVariation || 0) * 100 + retryOffset
+          : Math.floor(Math.random() * 1000000);
 
-      // 🎨 Modèle SDXL - Excellente qualité pour les illustrations
-      const output = await this.replicate.run(
-        "stability-ai/sdxl:39ed52f2a78e934b3ba6e2a89f5b1c712de7dfea535525255b1aa35c5565e08b",
-        {
-          input: {
-            prompt: prompt,
-            negative_prompt: "ugly, blurry, poor quality, distorted, deformed, duplicate, watermark, signature, text, words, low resolution, pixelated, multiple characters, copy, clone",
-            width: 1024,
-            height: 1024,
-            num_outputs: 1,
-            scheduler: "DPMSolverMultistep",
-            num_inference_steps: 30,
-            guidance_scale: 7.5,
-            seed: finalSeed,
-          },
+        console.log(`🎲 Seed utilisé: ${finalSeed} (base: ${baseSeed}, variation: ${pageVariation}, retry: ${retryCount})`);
+
+        // 🎨 Modèle SDXL - Excellente qualité pour les illustrations
+        const output = await this.replicate.run(
+          "stability-ai/sdxl:39ed52f2a78e934b3ba6e2a89f5b1c712de7dfea535525255b1aa35c5565e08b",
+          {
+            input: {
+              prompt: prompt,
+              negative_prompt: "ugly, blurry, poor quality, distorted, deformed, duplicate, watermark, signature, text, words, low resolution, pixelated, multiple characters, copy, clone, nsfw, adult content, inappropriate",
+              width: 1024,
+              height: 1024,
+              num_outputs: 1,
+              scheduler: "DPMSolverMultistep",
+              num_inference_steps: 30,
+              guidance_scale: 7.5,
+              seed: finalSeed,
+            },
+          }
+        );
+
+        const imageUrl = Array.isArray(output) ? output[0] : output;
+
+        if (!imageUrl) {
+          throw new Error('Aucune image retournée par Replicate');
         }
-      );
 
-      const imageUrl = Array.isArray(output) ? output[0] : output;
+        console.log('✅ Image générée:', imageUrl);
 
-      if (!imageUrl) {
-        throw new Error('Aucune image retournée par Replicate');
+        // Télécharger l'image depuis l'URL Replicate
+        const response = await axios.get(imageUrl, { responseType: 'arraybuffer' });
+        const base64 = Buffer.from(response.data).toString('base64');
+
+        return base64;
+
+      } catch (err: any) {
+        const errorMessage = err.message || '';
+        const errorStatus = err.response?.status || err.status;
+
+        // 🔄 Gérer erreur 429 (Rate Limit)
+        if (errorStatus === 429) {
+          const retryAfter = err.response?.headers?.['retry-after'] ||
+                            err.response?.headers?.['ratelimit-reset'] ||
+                            12;
+          const waitTime = Math.max(parseInt(retryAfter) * 1000, 12000); // Min 12s
+
+          console.log(`⏳ Rate limit atteint. Attente de ${waitTime / 1000}s avant retry...`);
+          await this.delay(waitTime);
+          // Ne pas incrémenter retryCount pour rate limit, on réessaie juste
+          continue;
+        }
+
+        // 🔄 Si erreur NSFW, réessayer avec un seed différent
+        if (errorMessage.includes('NSFW content detected')) {
+          retryCount++;
+          console.log(`⚠️ Contenu NSFW détecté. Tentative ${retryCount}/${maxRetries} avec un nouveau seed...`);
+
+          if (retryCount >= maxRetries) {
+            console.error('❌ Impossible de générer l\'image après plusieurs tentatives (filtre NSFW)');
+            throw new HttpException('Impossible de générer cette image. Le filtre de contenu a bloqué la génération.', 400);
+          }
+
+          // ⏱️ Attendre 12s avant retry pour respecter rate limit
+          await this.delay(12000);
+          continue; // Réessayer
+        }
+
+        // Autres erreurs
+        console.error('❌ Erreur Replicate:', err);
+        throw new HttpException('Erreur génération image', 500);
       }
-
-      console.log('✅ Image générée:', imageUrl);
-
-      // Télécharger l'image depuis l'URL Replicate
-      const response = await axios.get(imageUrl, { responseType: 'arraybuffer' });
-      const base64 = Buffer.from(response.data).toString('base64');
-
-      return base64;
-
-    } catch (err) {
-      console.error('❌ Erreur Replicate:', err);
-      throw new HttpException('Erreur génération image', 500);
     }
+
+    throw new HttpException('Erreur génération image après plusieurs tentatives', 500);
   }
 
   // ======================================================
@@ -123,7 +163,7 @@ export class ReplicateService {
   // ======================================================
   // 📚 Génère une histoire complète avec cohérence visuelle
   // ======================================================
-  async generateStory(prompt: string, numberOfPages: number): Promise<StoryPage[]> {
+  async generateStory(prompt: string, numberOfPages: number, storyId?: number): Promise<StoryPage[]> {
     console.log('📖 Génération de l\'histoire complète...');
     
     // ✅ Étape 1 : Définir le personnage principal
@@ -172,14 +212,16 @@ Description : ${characterData.description}
 Thème de l'histoire : "${prompt}"
 
 Chaque page doit contenir 2 à 3 phrases simples mentionnant le personnage.
+IMPORTANT : La sceneDescription doit décrire en détail CE QUI SE PASSE sur la page (actions, objets, environnement), pas juste le personnage.
+
 Retourne UNIQUEMENT un JSON valide (pas de markdown) :
 {
   "title": "Titre de l'histoire",
   "pages": [
-    { 
-      "pageNumber": 1, 
-      "text": "Texte en français", 
-      "sceneDescription": "Description de la scène en anglais, courte et précise"
+    {
+      "pageNumber": 1,
+      "text": "Texte en français",
+      "sceneDescription": "Detailed scene description in English: what the character is doing, what objects are present, the environment, specific details about the action happening"
     }
   ]
 }
@@ -193,7 +235,7 @@ Retourne UNIQUEMENT un JSON valide (pas de markdown) :
       storyData = JSON.parse(cleanJson);
     } catch (err) {
       console.warn('⚠️ Erreur parsing JSON. Génération page par page.');
-      return this.generateSimpleStory(prompt, numberOfPages, characterData, characterSeed);
+      return this.generateSimpleStory(prompt, numberOfPages, characterData, characterSeed, storyId);
     }
 
     const pages: StoryPage[] = [];
@@ -201,16 +243,16 @@ Retourne UNIQUEMENT un JSON valide (pas de markdown) :
     // ✅ Étape 3 : Générer les images avec cohérence (seed varié par page)
     for (const page of storyData.pages.slice(0, numberOfPages)) {
       // 🎯 Prompt optimisé pour SDXL avec description de la scène
-      const imagePrompt = `Storybook illustration, children's book art style, watercolor and digital painting. 
-Main character: ${characterData.description}, CONSISTENT character design.
+      const imagePrompt = `Children's storybook illustration, family-friendly, wholesome kids book art style, watercolor and digital painting.
 Scene: ${page.sceneDescription}.
-Soft lighting, warm pastel colors, whimsical, highly detailed, professional children's book illustration, trending on artstation.`;
+Character: ${characterData.description}, consistent design throughout the series.
+Soft lighting, warm pastel colors, whimsical, innocent, cute, highly detailed, professional children's book illustration for ages 3-8, trending on artstation, G-rated content.`;
       
       console.log(`🖼️ Génération image page ${page.pageNumber}`);
 
       // ✅ Passe le numéro de page comme variation
       const base64 = await this.generateImage(imagePrompt, characterSeed, page.pageNumber);
-      const imageUrl = await this.saveImage(base64, `page_${page.pageNumber}.png`);
+      const imageUrl = await this.saveImage(base64, `page_${page.pageNumber}.png`, storyId);
 
       pages.push({
         page: page.pageNumber,
@@ -220,10 +262,11 @@ Soft lighting, warm pastel colors, whimsical, highly detailed, professional chil
       });
 
       console.log(`✅ Image page ${page.pageNumber} sauvegardée: ${imageUrl}`);
-      
-      // Petit délai pour éviter rate limit (mais Replicate est bien plus permissif)
+
+      // ⏱️ Délai de 12s pour respecter la limite de 6 requêtes/minute de Replicate
       if (page.pageNumber < numberOfPages) {
-        await this.delay(1000);
+        console.log(`⏳ Attente de 12 secondes avant la prochaine image...`);
+        await this.delay(12000);
       }
     }
 
@@ -234,31 +277,34 @@ Soft lighting, warm pastel colors, whimsical, highly detailed, professional chil
   // 🔁 Fallback simple
   // ======================================================
   private async generateSimpleStory(
-    prompt: string, 
+    prompt: string,
     numberOfPages: number,
     characterData: any,
-    characterSeed: number
+    characterSeed: number,
+    storyId?: number
   ): Promise<StoryPage[]> {
     const pages: StoryPage[] = [];
     
     for (let i = 1; i <= numberOfPages; i++) {
       const textPrompt = `Écris la page ${i} sur ${numberOfPages} d'une histoire pour enfants avec ${characterData.name}. Thème: "${prompt}". 2-3 phrases max.`;
       const text = await this.generateText(textPrompt);
-      
-      const imgPrompt = `Storybook illustration, children's book art. Main character: ${characterData.description}, consistent design. Watercolor style, warm colors, whimsical, professional children's book art.`;
+
+      const imgPrompt = `Children's storybook illustration, family-friendly, wholesome kids book art. Character: ${characterData.description}, consistent design. Watercolor style, warm pastel colors, innocent, cute, whimsical, professional children's book art for ages 3-8, G-rated content.`;
 
       console.log(`🖼️ Génération image page ${i}`);
 
       // ✅ Variation par page
       const base64 = await this.generateImage(imgPrompt, characterSeed, i);
-      const imageUrl = await this.saveImage(base64, `page_${i}.png`);
+      const imageUrl = await this.saveImage(base64, `page_${i}.png`, storyId);
 
       pages.push({ page: i, text, imagePrompt: imgPrompt, imageUrl });
 
       console.log(`✅ Page ${i}/${numberOfPages} terminée`);
-      
+
+      // ⏱️ Délai de 12s pour respecter la limite de 6 requêtes/minute de Replicate
       if (i < numberOfPages) {
-        await this.delay(1000);
+        console.log(`⏳ Attente de 12 secondes avant la prochaine image...`);
+        await this.delay(12000);
       }
     }
     
@@ -268,11 +314,19 @@ Soft lighting, warm pastel colors, whimsical, highly detailed, professional chil
   // ======================================================
   // 🖼️ Sauvegarde locale
   // ======================================================
-  private async saveImage(base64: string, fileName: string): Promise<string> {
-    const dir = path.resolve('./images');
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir);
+  private async saveImage(base64: string, fileName: string, storyId?: number): Promise<string> {
+    // 📁 Si on a un storyId, créer un sous-dossier pour cette histoire
+    const baseDir = path.resolve('./images');
+    const dir = storyId ? path.join(baseDir, `story_${storyId}`) : baseDir;
+
+    if (!fs.existsSync(baseDir)) fs.mkdirSync(baseDir);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
     const filePath = path.join(dir, fileName);
     fs.writeFileSync(filePath, Buffer.from(base64, 'base64'));
-    return `${this.baseUrl}/images/${fileName}`;
+
+    // 🌐 URL retournée
+    const urlPath = storyId ? `story_${storyId}/${fileName}` : fileName;
+    return `${this.baseUrl}/images/${urlPath}`;
   }
 }

@@ -192,7 +192,7 @@ export class GeminiService {
   // ======================================================
   // 📚 3️⃣ Génère une histoire complète (texte + images)
   // ======================================================
-  async generateStory(prompt: string, numberOfPages: number): Promise<StoryPage[]> {
+  async generateStory(prompt: string, numberOfPages: number, storyId?: number): Promise<StoryPage[]> {
     console.log('📖 Génération de l\'histoire complète...');
     
     // ✅ Étape 1 : Définir le personnage principal et son apparence
@@ -260,7 +260,7 @@ Retourne UNIQUEMENT un JSON valide (pas de markdown) avec cette structure exacte
     } catch (err) {
       console.warn('⚠️ Erreur parsing JSON. Génération page par page.');
       console.warn('Réponse reçue:', storyJson.substring(0, 200));
-      return this.generateSimpleStory(prompt, numberOfPages, characterData);
+      return this.generateSimpleStory(prompt, numberOfPages, characterData, storyId);
     }
 
     const pages: StoryPage[] = [];
@@ -283,7 +283,7 @@ Style: soft edges, friendly, whimsical, storybook art.`;
       }
 
       const base64 = await this.generateImage(imagePrompt);
-      const imageUrl = await this.saveImage(base64, `page_${page.pageNumber}.png`);
+      const imageUrl = await this.saveImage(base64, `page_${page.pageNumber}.png`, storyId);
 
       pages.push({
         page: page.pageNumber,
@@ -302,9 +302,10 @@ Style: soft edges, friendly, whimsical, storybook art.`;
   // 🔁 Fallback: génération simple page par page
   // ======================================================
   private async generateSimpleStory(
-    prompt: string, 
+    prompt: string,
     numberOfPages: number,
-    characterData?: any
+    characterData?: any,
+    storyId?: number
   ): Promise<StoryPage[]> {
     // Si pas de personnage défini, en créer un par défaut
     if (!characterData) {
@@ -332,7 +333,7 @@ Simple scene, friendly, whimsical storybook art.`;
       }
 
       const base64 = await this.generateImage(imgPrompt);
-      const imageUrl = await this.saveImage(base64, `page_${i}.png`);
+      const imageUrl = await this.saveImage(base64, `page_${i}.png`, storyId);
 
       pages.push({ page: i, text, imagePrompt: imgPrompt, imageUrl });
 
@@ -344,11 +345,19 @@ Simple scene, friendly, whimsical storybook art.`;
   // ======================================================
   // 🖼️ Sauvegarde locale
   // ======================================================
-  private async saveImage(base64: string, fileName: string): Promise<string> {
-    const dir = path.resolve('./images');
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir);
+  private async saveImage(base64: string, fileName: string, storyId?: number): Promise<string> {
+    // 📁 Si on a un storyId, créer un sous-dossier pour cette histoire
+    const baseDir = path.resolve('./images');
+    const dir = storyId ? path.join(baseDir, `story_${storyId}`) : baseDir;
+
+    if (!fs.existsSync(baseDir)) fs.mkdirSync(baseDir);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
     const filePath = path.join(dir, fileName);
     fs.writeFileSync(filePath, Buffer.from(base64, 'base64'));
-    return `${this.baseUrl}/images/${fileName}`;
+
+    // 🌐 URL retournée
+    const urlPath = storyId ? `story_${storyId}/${fileName}` : fileName;
+    return `${this.baseUrl}/images/${urlPath}`;
   }
 }

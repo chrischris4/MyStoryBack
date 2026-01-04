@@ -1,12 +1,13 @@
-import { 
-  Controller, 
-  Get, 
-  Post, 
-  Body, 
-  Param, 
-  Delete, 
-  ParseIntPipe, 
-  UnauthorizedException 
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Delete,
+  Patch,
+  ParseIntPipe,
+  UnauthorizedException
 } from '@nestjs/common';
 import { StoryService } from './story.service';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
@@ -69,5 +70,17 @@ export class StoryController {
   @Delete(':id')
   async remove(@Param('id', ParseIntPipe) id: number) {
     return this.storyService.remove(id);
+  }
+
+  @Patch(':id/toggle-shared')
+  async toggleShared(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: any
+  ) {
+    if (!user.userId) {
+      throw new UnauthorizedException('Utilisateur non authentifié');
+    }
+
+    return this.storyService.toggleShared(id, user.userId);
   }
 }
