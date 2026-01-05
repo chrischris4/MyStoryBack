@@ -7,22 +7,22 @@ import { Story } from 'generated/prisma';
 export class FavoriteStoryService {
   constructor(private prisma: PrismaService) {}
 
-  async addFavorite(dto: CreateFavoriteStoryDto) {
+  async addFavorite(userId: number, storyId: number) {
     return this.prisma.favoriteStory.create({
       data: {
-        profilId: dto.profilId,
-        storyId: dto.storyId,
+        userId,
+        storyId,
       },
     });
   }
 
-  async removeFavorite(dto: CreateFavoriteStoryDto) {
+  async removeFavorite(userId: number, storyId: number) {
     try {
       return await this.prisma.favoriteStory.delete({
         where: {
-          profilId_storyId: {
-            profilId: dto.profilId,
-            storyId: dto.storyId,
+          userId_storyId: {
+            userId,
+            storyId,
           },
         },
       });
@@ -32,30 +32,25 @@ export class FavoriteStoryService {
   }
 
   async findFavoritesByUserId(userId: number): Promise<Story[]> {
-  const user = await this.prisma.user.findUnique({
-    where: { id: userId },
-    include: { profil: true },
-  });
+    const favorites = await this.prisma.favoriteStory.findMany({
+      where: { userId },
+      include: {
+        story: {
+          include: {
+            pages: { orderBy: { pageIndex: 'asc' } },
+            user: {
+              include: {
+                profil: true,
+              },
+            },
+          },
+        },
+      },
+    });
 
-  if (!user || !user.profil) {
-    throw new Error('Profil introuvable pour cet utilisateur');
+    // On retourne juste les objets Story
+    return favorites.map((fav) => fav.story);
   }
-
-  const favorites = await this.prisma.favoriteStory.findMany({
-    where: { profilId: user.profil.id },
-    include: {
-      story: {
-        include: {
-          pages: true, // si tu veux les pages aussi
-          profil: true // si besoin d'autres infos liées
-        }
-      }
-    }
-  });
-
-  // On retourne juste les objets Story
-  return favorites.map((fav) => fav.story);
-}
 
 }
 

@@ -237,14 +237,14 @@ Description : ${characterData.description}
 
 Thème de l'histoire : "${prompt}"
 
-Chaque page doit contenir 2 à 3 phrases simples mentionnant le personnage par son nom.
+IMPORTANT : Chaque page doit contenir 1 à 2 phrases TRÈS COURTES (maximum 100 caractères) mentionnant le personnage par son nom.
 Retourne UNIQUEMENT un JSON valide (pas de markdown) avec cette structure exacte :
 {
   "title": "Titre de l'histoire",
   "pages": [
-    { 
-      "pageNumber": 1, 
-      "text": "Texte de la page 1 (mentionner ${characterData.name})", 
+    {
+      "pageNumber": 1,
+      "text": "Texte de la page 1 (MAX 100 caractères, mentionner ${characterData.name})",
       "sceneDescription": "Description de la scène et de l'action de ${characterData.name} en anglais, courte"
     }
   ]
@@ -317,7 +317,7 @@ Style: soft edges, friendly, whimsical, storybook art.`;
 
     const pages: StoryPage[] = [];
     for (let i = 1; i <= numberOfPages; i++) {
-      const textPrompt = `Écris la page ${i} sur ${numberOfPages} d'une histoire pour enfants avec le personnage ${characterData.name}. Thème: "${prompt}". Réponds avec seulement le texte, 2-3 phrases maximum.`;
+      const textPrompt = `Écris la page ${i} sur ${numberOfPages} d'une histoire pour enfants avec le personnage ${characterData.name}. Thème: "${prompt}". Réponds avec seulement le texte, TRÈS COURT (maximum 100 caractères).`;
       const text = await this.generateText(textPrompt);
       
       const imgPrompt = `Children's book illustration, watercolor style, bright pastel colors.

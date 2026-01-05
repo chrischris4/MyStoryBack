@@ -55,7 +55,7 @@ export class StoryService {
   ) {}
 
   async createStory(
-    profilId: number,
+    userId: number,
     title: string,
     prompt: string,
     numberOfPages: number,
@@ -66,40 +66,71 @@ export class StoryService {
     console.log(`📝 Prompt: ${prompt}`);
     console.log(`🎨 Service utilisé: ${useReplicate ? 'Replicate (SDXL)' : 'Imagen (Vertex AI)'}`);
 
+    // ✅ Vérifier que l'utilisateur a au moins 1 storyCoin
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { storyCoin: true },
+    });
+
+    if (!user) {
+      throw new Error('Utilisateur introuvable');
+    }
+
+    if (user.storyCoin < 1) {
+      throw new Error('Solde insuffisant. Vous devez avoir au moins 1 StoryCoin pour créer une histoire.');
+    }
+
+    console.log(`💰 StoryCoin disponibles: ${user.storyCoin}`);
+
     // 🆔 Créer l'histoire AVANT de générer les images pour avoir un ID unique
     const story = await this.prisma.story.create({
       data: {
         title,
-        profilId,
+        userId,
       },
     });
 
     console.log(`🆔 Histoire créée avec ID: ${story.id}`);
 
-    // ✅ Choix du service d'images
-    const imageService = useReplicate ? this.replicateService : this.geminiService;
+    try {
+      // ✅ Choix du service d'images
+      const imageService = useReplicate ? this.replicateService : this.geminiService;
 
-    // Génère l'histoire avec le service choisi (passe le storyId pour les noms de fichiers)
-    const pages = await imageService.generateStory(prompt, numberOfPages, story.id);
+      // Génère l'histoire avec le service choisi (passe le storyId pour les noms de fichiers)
+      const pages = await imageService.generateStory(prompt, numberOfPages, story.id);
 
-    // Sauvegarde les pages en BDD
-    await this.prisma.page.createMany({
-      data: pages.map((page) => ({
-        storyId: story.id,
-        imageUrl: page.imageUrl || '',
-        pageIndex: page.page,
-        text: page.text,
-      })),
-    });
+      // Sauvegarde les pages en BDD
+      await this.prisma.page.createMany({
+        data: pages.map((page) => ({
+          storyId: story.id,
+          imageUrl: page.imageUrl || '',
+          pageIndex: page.page,
+          text: page.text,
+        })),
+      });
 
-    // Retourne la story complète avec les pages
-    const completeStory = await this.prisma.story.findUnique({
-      where: { id: story.id },
-      include: { pages: { orderBy: { pageIndex: 'asc' } } },
-    });
+      // 💰 Décrémenter 1 storyCoin après la génération réussie
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { storyCoin: { decrement: 1 } },
+      });
 
-    console.log('✅ Story complète créée avec ID:', story.id);
-    return completeStory;
+      console.log(`✅ 1 StoryCoin déduit. Nouveau solde: ${user.storyCoin - 1}`);
+
+      // Retourne la story complète avec les pages
+      const completeStory = await this.prisma.story.findUnique({
+        where: { id: story.id },
+        include: { pages: { orderBy: { pageIndex: 'asc' } } },
+      });
+
+      console.log('✅ Story complète créée avec ID:', story.id);
+      return completeStory;
+    } catch (error) {
+      // ❌ En cas d'erreur, supprimer l'histoire créée (rollback manuel)
+      console.error('❌ Erreur lors de la génération:', error);
+      await this.prisma.story.delete({ where: { id: story.id } }).catch(() => {});
+      throw error;
+    }
   }
 
   async findOne(storyId: number): Promise<Story | null> {
@@ -107,7 +138,11 @@ export class StoryService {
       where: { id: storyId },
       include: {
         pages: { orderBy: { pageIndex: 'asc' } },
-        profil: true,
+        user: {
+          include: {
+            profil: true,
+          },
+        },
       },
     });
 
@@ -136,7 +171,11 @@ export class StoryService {
       where: { isShared: true },
       include: {
         pages: { orderBy: { pageIndex: 'asc' } },
-        profil: true,
+        user: {
+          include: {
+            profil: true,
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -146,20 +185,15 @@ export class StoryService {
    * Récupère toutes les histoires d'un utilisateur via son userId
    */
   async findAllByUserId(userId: number): Promise<Story[]> {
-    const userWithProfil = await this.prisma.user.findUnique({
-      where: { id: userId },
-      include: { profil: true },
-    });
-
-    if (!userWithProfil || !userWithProfil.profil) {
-      throw new Error('Profil introuvable pour cet utilisateur');
-    }
-
     return this.prisma.story.findMany({
-      where: { profilId: userWithProfil.profil.id },
+      where: { userId },
       include: {
         pages: { orderBy: { pageIndex: 'asc' } },
-        profil: true,
+        user: {
+          include: {
+            profil: true,
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -172,20 +206,14 @@ export class StoryService {
     // Vérifier que l'histoire appartient à l'utilisateur
     const story = await this.prisma.story.findUnique({
       where: { id: storyId },
-      include: { profil: true },
     });
 
     if (!story) {
       throw new Error('Histoire introuvable');
     }
 
-    // Vérifier que le profil appartient bien à l'utilisateur
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      include: { profil: true },
-    });
-
-    if (!user || !user.profil || user.profil.id !== story.profilId) {
+    // Vérifier que l'histoire appartient bien à l'utilisateur
+    if (story.userId !== userId) {
       throw new Error('Non autorisé à modifier cette histoire');
     }
 
@@ -195,7 +223,11 @@ export class StoryService {
       data: { isShared: !story.isShared },
       include: {
         pages: { orderBy: { pageIndex: 'asc' } },
-        profil: true,
+        user: {
+          include: {
+            profil: true,
+          },
+        },
       },
     });
   }

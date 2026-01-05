@@ -8,11 +8,24 @@ export class ProfilService {
   async getMe(userId: number) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      include: { profil: true },
+      include: {
+        profil: true,
+        subscriptions: true,
+      },
     });
 
-    if (!user?.profil) throw new NotFoundException('Profil non trouvé');
-    return user.profil;
+    if (!user) throw new NotFoundException('Utilisateur non trouvé');
+
+    return {
+      id: user.id,
+      email: user.email,
+      isPremium: user.isPremium,
+      storyCoin: user.storyCoin,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+      profil: user.profil,
+      subscriptions: user.subscriptions,
+    };
   }
 
   async update(userId: number, data: { name?: string; imageUrl?: string }) {

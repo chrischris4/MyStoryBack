@@ -22,10 +22,10 @@ export class StoryController {
     @CurrentUser() user: any,
     @Body() body: { title: string; prompt: string; numberOfPages: number; useReplicate?: boolean }
   ) {
-    if (!user.profilId) throw new UnauthorizedException('Profil introuvable');
+    if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
 
     return this.storyService.createStory(
-      user.profilId,
+      user.userId,
       body.title,            // ✅ Titre depuis le front
       body.prompt,           // ✅ Prompt pour générer l'histoire
       body.numberOfPages,

@@ -10,7 +10,7 @@ export class CreateStoryDto {
   content: string; // Le prompt ou thème de l'histoire
 
   @IsInt()
-  profilId: number; // obligatoire, lié à la table Profil
+  userId: number; // obligatoire, lié à la table User
 
   @IsInt()
   numberOfPages: number; // combien de pages tu veux générer

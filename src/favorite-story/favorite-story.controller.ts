@@ -13,17 +13,11 @@ export class FavoriteStoryController {
 
   @Post()
   async addFavorite(@Body() dto: { storyId: number }, @CurrentUser() user: any) {
-    return this.service.addFavorite({
-      profilId: user.profilId,
-      storyId: dto.storyId,
-    });
+    return this.service.addFavorite(user.userId, dto.storyId);
   }
 
   @Delete()
   async removeFavorite(@Body() dto: { storyId: number }, @CurrentUser() user: any) {
-    return this.service.removeFavorite({
-      profilId: user.profilId,
-      storyId: dto.storyId,
-    });
+    return this.service.removeFavorite(user.userId, dto.storyId);
   }
 }

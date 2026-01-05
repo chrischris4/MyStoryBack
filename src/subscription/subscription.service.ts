@@ -47,11 +47,10 @@ export class SubscriptionService {
       const daysPassed = Math.floor((today.getTime() - lastAdded.getTime()) / (1000 * 60 * 60 * 24));
       if (daysPassed >= 30) {
         // Ajouter 10 storyCoin
-        if (sub.user.profil) {
-          await this.prisma.profil.update({
-            where: { id: sub.user.profil.id },
-            data: { storyCoin: { increment: 10 } },
-          });
+        await this.prisma.user.update({
+          where: { id: sub.user.id },
+          data: { storyCoin: { increment: 10 } },
+        });
 
           // if (sub.user.fcmToken) {
           //   await this.notification.notifyUser(
@@ -62,12 +61,11 @@ export class SubscriptionService {
           //   );
           // }
 
-          // Mettre à jour startDate ou lastCoinAdded pour la prochaine période
-          await this.prisma.subscription.update({
-            where: { id: sub.id },
-            data: { startDate: today }, // ou lastCoinAdded = today
-          });
-        }
+        // Mettre à jour startDate ou lastCoinAdded pour la prochaine période
+        await this.prisma.subscription.update({
+          where: { id: sub.id },
+          data: { startDate: today }, // ou lastCoinAdded = today
+        });
       }
     }
   }

@@ -211,7 +211,7 @@ Description : ${characterData.description}
 
 Thème de l'histoire : "${prompt}"
 
-Chaque page doit contenir 2 à 3 phrases simples mentionnant le personnage.
+IMPORTANT : Chaque page doit contenir 1 à 2 phrases TRÈS COURTES (maximum 100 caractères) mentionnant le personnage.
 IMPORTANT : La sceneDescription doit décrire en détail CE QUI SE PASSE sur la page (actions, objets, environnement), pas juste le personnage.
 
 Retourne UNIQUEMENT un JSON valide (pas de markdown) :
@@ -220,7 +220,7 @@ Retourne UNIQUEMENT un JSON valide (pas de markdown) :
   "pages": [
     {
       "pageNumber": 1,
-      "text": "Texte en français",
+      "text": "Texte en français (MAX 100 caractères)",
       "sceneDescription": "Detailed scene description in English: what the character is doing, what objects are present, the environment, specific details about the action happening"
     }
   ]
@@ -284,9 +284,9 @@ Soft lighting, warm pastel colors, whimsical, innocent, cute, highly detailed, p
     storyId?: number
   ): Promise<StoryPage[]> {
     const pages: StoryPage[] = [];
-    
+
     for (let i = 1; i <= numberOfPages; i++) {
-      const textPrompt = `Écris la page ${i} sur ${numberOfPages} d'une histoire pour enfants avec ${characterData.name}. Thème: "${prompt}". 2-3 phrases max.`;
+      const textPrompt = `Écris la page ${i} sur ${numberOfPages} d'une histoire pour enfants avec ${characterData.name}. Thème: "${prompt}". TRÈS COURT (maximum 100 caractères).`;
       const text = await this.generateText(textPrompt);
 
       const imgPrompt = `Children's storybook illustration, family-friendly, wholesome kids book art. Character: ${characterData.description}, consistent design. Watercolor style, warm pastel colors, innocent, cute, whimsical, professional children's book art for ages 3-8, G-rated content.`;

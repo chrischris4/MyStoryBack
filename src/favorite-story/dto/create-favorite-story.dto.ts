@@ -2,7 +2,7 @@ import { IsInt } from 'class-validator';
 
 export class CreateFavoriteStoryDto {
   @IsInt()
-  profilId: number;
+  userId: number;
 
   @IsInt()
   storyId: number;
