@@ -211,7 +211,7 @@ Description : ${characterData.description}
 
 Thème de l'histoire : "${prompt}"
 
-IMPORTANT : Chaque page doit contenir 1 à 2 phrases TRÈS COURTES (maximum 100 caractères) mentionnant le personnage.
+IMPORTANT : Chaque page doit contenir 2 phrases TRÈS COURTES (maximum 100 caractères), une phrase mentionnant le personnage et une phrase décrivant une action.
 IMPORTANT : La sceneDescription doit décrire en détail CE QUI SE PASSE sur la page (actions, objets, environnement), pas juste le personnage.
 
 Retourne UNIQUEMENT un JSON valide (pas de markdown) :

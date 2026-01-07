@@ -41,7 +41,7 @@ model User {
 
 model Profil {
   id        Int      @id @default(autoincrement())
-  name      String
+  name      String   @unique
   imageUrl  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

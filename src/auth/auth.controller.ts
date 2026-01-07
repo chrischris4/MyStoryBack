@@ -1,8 +1,9 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { CreateAuthDto } from './dto/create-auth.dto';
 import { IsPublic } from 'src/common/decorators/is-public.decorator';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { JwtRefreshGuard } from 'src/common/guards/jwt-refresh.guard';
 
 @Controller('auth')
 export class AuthController {
@@ -22,8 +23,10 @@ export class AuthController {
 
   @IsPublic()
   @Post('refresh')
-  refresh(@Body('refreshToken') token: string, @CurrentUser() user: any) {
-    return this.authService.refreshTokens(user.userId, token);
+  async refresh(@Body() body: { refreshToken: string }) {
+    // Vérifier et décoder le refreshToken
+    const decoded = await this.authService.verifyRefreshToken(body.refreshToken);
+    return this.authService.refreshTokens(decoded.sub, body.refreshToken);
   }
 
   @Post('logout')
