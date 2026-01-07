@@ -66,8 +66,16 @@ export class AuthService {
       throw new Error('Profil manquant pour cet utilisateur');
     }
 
-    return this.issueTokens(user.id, user.email, user.profil.id);
+    const tokens = await this.issueTokens(user.id, user.email, user.profil.id);
 
+    // Test immédiat de vérification du refresh token
+    try {
+      await this.verifyRefreshToken(tokens.refreshToken);
+    } catch (error) {
+      console.error('❌ PROBLÈME: Le refresh token généré ne peut pas être vérifié!', error.message);
+    }
+
+    return tokens;
   }
 
   async issueTokens(userId: number, email: string, profilId: number) {
@@ -88,17 +96,29 @@ export class AuthService {
       where: { id: userId },
       data: { refreshToken: hashedRT },
     });
-
     return { accessToken, refreshToken };
   }
 
 
   async refreshTokens(userId: number, refreshToken: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user || !user.refreshToken) throw new ForbiddenException('Access Denied');
+
+    if (!user) {
+      console.error('❌ Utilisateur introuvable');
+      throw new ForbiddenException('Access Denied');
+    }
+
+    if (!user.refreshToken) {
+      console.error('❌ Pas de refresh token stocké en base');
+      throw new ForbiddenException('Access Denied');
+    }
 
     const tokenMatches = await bcrypt.compare(refreshToken, user.refreshToken);
-    if (!tokenMatches) throw new ForbiddenException('Invalid refresh token');
+
+    if (!tokenMatches) {
+      console.error('❌ Les tokens ne correspondent pas');
+      throw new ForbiddenException('Invalid refresh token');
+    }
 
     if (user.profilId === null) {
       throw new Error('Profil manquant pour cet utilisateur');
@@ -109,11 +129,13 @@ export class AuthService {
 
   async verifyRefreshToken(refreshToken: string) {
     try {
-      const payload = this.jwt.verify(refreshToken, {
+      const payload = await this.jwt.verifyAsync(refreshToken, {
         secret: process.env.JWT_REFRESH_SECRET,
       });
       return payload;
     } catch (error) {
+      console.error('❌ Erreur lors de la vérification du refresh token:', error.message);
+      console.error('❌ Nom de l\'erreur:', error.name);
       throw new ForbiddenException('Invalid or expired refresh token');
     }
   }
