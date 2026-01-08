@@ -10,5 +10,6 @@ import { TransactionModule } from 'src/transaction/transaction.module';
   imports: [PrismaModule, TransactionModule],
   controllers: [SubscriptionController],
   providers: [SubscriptionService, IAPVerificationService],
+  exports: [IAPVerificationService], // Exporter pour que ProductModule puisse l'utiliser
 })
 export class SubscriptionModule { }
