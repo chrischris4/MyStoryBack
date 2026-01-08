@@ -12,7 +12,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: any) {
-    console.log('🔐 JWT Strategy - Access Token validé pour userId:', payload.sub);
+    // console.log('🔐 JWT Strategy - Access Token validé pour userId:', payload.sub);
     return { userId: payload.sub, email: payload.email, profilId: payload.profilId };
   }
 }

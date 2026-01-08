@@ -61,10 +61,10 @@ export class StoryService {
     numberOfPages: number,
     useReplicate = true // ✅ Par défaut, utilise Replicate (meilleure qualité)
   ) {
-    console.log('🚀 Génération de l\'histoire...');
-    console.log(`📖 Titre: ${title}`);
-    console.log(`📝 Prompt: ${prompt}`);
-    console.log(`🎨 Service utilisé: ${useReplicate ? 'Replicate (SDXL)' : 'Imagen (Vertex AI)'}`);
+    // console.log('🚀 Génération de l\'histoire...');
+    // console.log(`📖 Titre: ${title}`);
+    // console.log(`📝 Prompt: ${prompt}`);
+    // console.log(`🎨 Service utilisé: ${useReplicate ? 'Replicate (SDXL)' : 'Imagen (Vertex AI)'}`);
 
     // ✅ Vérifier que l'utilisateur a au moins 1 storyCoin
     const user = await this.prisma.user.findUnique({
@@ -80,7 +80,7 @@ export class StoryService {
       throw new Error('Solde insuffisant. Vous devez avoir au moins 1 StoryCoin pour créer une histoire.');
     }
 
-    console.log(`💰 StoryCoin disponibles: ${user.storyCoin}`);
+    // console.log(`💰 StoryCoin disponibles: ${user.storyCoin}`);
 
     // 🆔 Créer l'histoire AVANT de générer les images pour avoir un ID unique
     const story = await this.prisma.story.create({
@@ -90,7 +90,7 @@ export class StoryService {
       },
     });
 
-    console.log(`🆔 Histoire créée avec ID: ${story.id}`);
+    // console.log(`🆔 Histoire créée avec ID: ${story.id}`);
 
     try {
       // ✅ Choix du service d'images
@@ -115,7 +115,7 @@ export class StoryService {
         data: { storyCoin: { decrement: 1 } },
       });
 
-      console.log(`✅ 1 StoryCoin déduit. Nouveau solde: ${user.storyCoin - 1}`);
+      // console.log(`✅ 1 StoryCoin déduit. Nouveau solde: ${user.storyCoin - 1}`);
 
       // Retourne la story complète avec les pages
       const completeStory = await this.prisma.story.findUnique({
@@ -123,7 +123,7 @@ export class StoryService {
         include: { pages: { orderBy: { pageIndex: 'asc' } } },
       });
 
-      console.log('✅ Story complète créée avec ID:', story.id);
+      // console.log('✅ Story complète créée avec ID:', story.id);
       return completeStory;
     } catch (error) {
       // ❌ En cas d'erreur, supprimer l'histoire créée (rollback manuel)

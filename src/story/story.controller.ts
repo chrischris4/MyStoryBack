@@ -35,7 +35,7 @@ export class StoryController {
 
   @Get()
   findAllByCurrentUser(@CurrentUser() user: any) {
-    console.log(user);
+    // console.log(user);
     return this.storyService.findAllByUserId(user.userId);
   }
 
@@ -46,7 +46,7 @@ export class StoryController {
 
   @Get('/detail/:id')
   findOne(@Param('id') id: string) {
-    console.log('🎯 ID reçu par l\'API :', id);
+    // console.log('🎯 ID reçu par l\'API :', id);
     return this.storyService.findOne(Number(id));
   }
 
