@@ -11,12 +11,14 @@ import { FavoriteStoryModule } from './favorite-story/favorite-story.module';
 import { StripeModule } from './stripe/stripe.module';
 import { GeminiModule } from './gemini/gemini.module';
 import { SubscriptionModule } from './subscription/subscription.module';
+import { TransactionModule } from './transaction/transaction.module';
+import { ProductModule } from './product/product.module';
 // import { NotificationModule } from './notification/notification.module';
 import { ReplicateModule } from './replicate/replicate.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 
 @Module({
-  imports: [StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, StripeModule, GeminiModule, SubscriptionModule, ReplicateModule],
+  imports: [StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, StripeModule, GeminiModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule],
   controllers: [AppController],
   providers: [
     AppService,

@@ -33,6 +33,7 @@ model User {
   profilId        Int?            @unique
   refreshToken    String?
   subscriptions   Subscription[]
+  transactions    Transaction[]
   notifications   Notification[]
   fcmToken        String?
   stories         Story[]
@@ -91,7 +92,7 @@ model Page {
 }
 
 //////////////////////
-// Abonnement
+// Abonnement et Produits
 //////////////////////
 
 model SubscribePlan {
@@ -100,22 +101,91 @@ model SubscribePlan {
   price         Float
   duration      Int           // en jours
   description   String?
+  appleProductId String?      // ID du produit dans App Store
+  googleProductId String?     // ID du produit dans Google Play
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
   subscriptions Subscription[]
 }
 
+model Product {
+  id              Int           @id @default(autoincrement())
+  name            String        // ex: "Pack 5 Coins"
+  description     String?       // ex: "Obtenez 5 StoryCoins"
+  price           Float         // Prix en EUR
+  storyCoins      Int           // Nombre de coins donnés
+  appleProductId  String?       // ex: "com.mystory.coins5"
+  googleProductId String?       // ex: "coins_pack_5"
+  isActive        Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  transactions    Transaction[] // Historique des achats de ce produit
+
+  @@index([appleProductId])
+  @@index([googleProductId])
+}
+
 model Subscription {
+  id           Int            @id @default(autoincrement())
+  user         User           @relation(fields: [userId], references: [id])
+  userId       Int
+  plan         SubscribePlan  @relation(fields: [planId], references: [id])
+  planId       Int
+  startDate    DateTime
+  endDate      DateTime
+  isActive     Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  transactions Transaction[]  // Historique des transactions liées à cet abonnement
+
+  @@unique([userId, planId, startDate])
+}
+
+model Transaction {
   id          Int           @id @default(autoincrement())
   user        User          @relation(fields: [userId], references: [id])
   userId      Int
-  plan        SubscribePlan @relation(fields: [planId], references: [id])
-  planId      Int
-  startDate   DateTime
-  endDate     DateTime
-  isActive    Boolean       @default(true)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
 
-  @@unique([userId, planId, startDate])
+  // Type d'achat : soit abonnement, soit produit consommable
+  purchaseType          PurchaseType // "subscription" ou "product"
+  subscription          Subscription? @relation(fields: [subscriptionId], references: [id])
+  subscriptionId        Int?
+  product               Product?      @relation(fields: [productIdRef], references: [id])
+  productIdRef          Int?          // Référence au Product
+
+  // Informations sur la transaction
+  platform              String    // "ios" ou "android"
+  transactionId         String    @unique // ID de transaction Apple/Google
+  originalTransactionId String?   // Pour les renouvellements iOS
+  purchaseToken         String?   // Token Google Play
+  receipt               String?   @db.Text // Reçu complet (pour iOS)
+  storeProductId        String    // L'ID du produit acheté dans le store (ex: "premium_monthly", "coins_pack_5")
+
+  // Montant et statut
+  amount                Float     // Montant payé
+  currency              String    @default("EUR") // Devise
+  status                TransactionStatus @default(COMPLETED)
+  isVerified            Boolean   @default(false) // Si le reçu a été vérifié côté serveur
+
+  // Métadonnées
+  purchaseDate          DateTime  // Date de l'achat chez Apple/Google
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([transactionId])
+  @@index([purchaseToken])
+  @@index([userId])
+}
+
+enum PurchaseType {
+  SUBSCRIPTION  // Abonnement récurrent
+  PRODUCT       // Produit consommable (coins)
+}
+
+enum TransactionStatus {
+  PENDING      // En attente de vérification
+  COMPLETED    // Transaction vérifiée et complétée
+  FAILED       // Échec de la vérification
+  REFUNDED     // Remboursé
+  CANCELLED    // Annulé
 }

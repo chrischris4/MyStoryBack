@@ -2,6 +2,7 @@ import { Controller, Post, Body, Get, UnauthorizedException } from '@nestjs/comm
 import { SubscriptionService } from './subscription.service';
 import { CreateSubscriptionDto } from './dto/create-subscription.dto';
 import { CancelSubscriptionDto } from './dto/cancel-subscription.dto';
+import { VerifyPurchaseDto } from './dto/verify-purchase.dto';
 import { Subscription } from '../../generated/prisma';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 
@@ -45,5 +46,19 @@ export class SubscriptionController {
     if (!user || !user.id) throw new UnauthorizedException('Utilisateur non connecté');
 
     return this.subscriptionService.getUserSubscriptions(user.id);
+  }
+
+  /**
+   * Vérifie un achat In-App (iOS ou Android) et crée l'abonnement si valide
+   * C'est l'endpoint PRINCIPAL pour les achats in-app
+   */
+  @Post('verify-purchase')
+  async verifyPurchase(
+    @CurrentUser() user: any,
+    @Body() dto: VerifyPurchaseDto
+  ): Promise<Subscription> {
+    if (!user || !user.id) throw new UnauthorizedException('Utilisateur non connecté');
+
+    return this.subscriptionService.verifyAndCreateSubscription(user.id, dto);
   }
 }
