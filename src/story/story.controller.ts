@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { StoryService } from './story.service';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import { Story } from 'generated/prisma/client';
+import { Story, StoryStyles } from 'generated/prisma/client';
 
 @Controller('story')
 export class StoryController {
@@ -20,7 +20,13 @@ export class StoryController {
   @Post('create')
   async createStory(
     @CurrentUser() user: any,
-    @Body() body: { title: string; prompt: string; numberOfPages: number; useReplicate?: boolean }
+    @Body() body: {
+      title: string;
+      prompt: string;
+      numberOfPages: number;
+      style?: StoryStyles;
+      useReplicate?: boolean;
+    }
   ) {
     if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
 
@@ -29,6 +35,7 @@ export class StoryController {
       body.title,            // ✅ Titre depuis le front
       body.prompt,           // ✅ Prompt pour générer l'histoire
       body.numberOfPages,
+      body.style ?? StoryStyles.UNDEFINED, // ✅ Style artistique (CLASSIQUE, REALIST, MANGA, UNDEFINED)
       body.useReplicate ?? true
     );
   }

@@ -15,10 +15,11 @@ import { TransactionModule } from './transaction/transaction.module';
 import { ProductModule } from './product/product.module';
 // import { NotificationModule } from './notification/notification.module';
 import { ReplicateModule } from './replicate/replicate.module';
+import { OpenAIModule } from './openai/openai.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 
 @Module({
-  imports: [StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, StripeModule, GeminiModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule],
+  imports: [StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, StripeModule, GeminiModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule, OpenAIModule],
   controllers: [AppController],
   providers: [
     AppService,

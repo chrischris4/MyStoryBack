@@ -3,6 +3,7 @@ import Replicate from 'replicate';
 import * as fs from 'fs';
 import * as path from 'path';
 import axios from 'axios';
+import { OpenAIService } from '../openai/openai.service';
 
 type StoryPage = {
   page: number;
@@ -14,10 +15,9 @@ type StoryPage = {
 @Injectable()
 export class ReplicateService {
   private replicate: Replicate;
-  private geminiApiKey: string;
   private baseUrl: string;
 
-  constructor() {
+  constructor(private readonly openaiService: OpenAIService) {
     const replicateToken = process.env.REPLICATE_API_TOKEN;
     if (!replicateToken) {
       throw new Error('❌ REPLICATE_API_TOKEN manquante dans .env');
@@ -27,34 +27,20 @@ export class ReplicateService {
       auth: replicateToken,
     });
 
-    this.geminiApiKey = process.env.GEMINI_API_KEY || '';
-    if (!this.geminiApiKey) {
-      throw new Error('❌ GEMINI_API_KEY manquante dans .env');
-    }
-
     this.baseUrl = process.env.BASE_URL || 'http://192.168.1.95:3000';
 
-    console.log('✅ Replicate Service prêt');
+    console.log('✅ Replicate Service prêt (avec OpenAI)');
     console.log(`📍 Base URL: ${this.baseUrl}`);
   }
 
   // ======================================================
-  // 🧠 Génère du texte avec Gemini
+  // 🧠 Génère du texte avec OpenAI GPT-4o-mini
   // ======================================================
   async generateText(prompt: string): Promise<string> {
     try {
-      const url = `https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash:generateContent?key=${this.geminiApiKey}`;
-      const response = await axios.post(url, {
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 1024, temperature: 0.7 },
-      });
-
-      return (
-        response.data.candidates?.[0]?.content?.parts?.[0]?.text ||
-        'Texte non généré'
-      );
+      return await this.openaiService.generateStory(prompt, 2000);
     } catch (err) {
-      console.error('❌ Erreur Gemini:', err.response?.data || err.message);
+      console.error('❌ Erreur OpenAI:', err.message);
       throw new HttpException('Erreur génération texte', 500);
     }
   }
@@ -161,25 +147,59 @@ export class ReplicateService {
   }
 
   // ======================================================
+  // 🎨 Obtenir les instructions de style pour les prompts
+  // ======================================================
+  private getStyleInstructions(style?: string): { characterStyle: string; imageStyle: string } {
+    switch (style) {
+      case 'CLASSIQUE':
+        return {
+          characterStyle: 'classic children\'s book illustration style, soft watercolor, storybook art, warm and friendly, hand-drawn quality',
+          imageStyle: 'Classic children\'s book illustration, watercolor and gouache painting style, soft edges, warm pastel colors, storybook art, gentle and whimsical, hand-painted quality, traditional illustration technique',
+        };
+      case 'REALIST':
+        return {
+          characterStyle: 'realistic digital art style, detailed and lifelike, photorealistic rendering, natural lighting, high detail',
+          imageStyle: 'Realistic digital illustration, photorealistic style, detailed textures, natural lighting, high quality rendering, lifelike characters and environments, professional digital art',
+        };
+      case 'MANGA':
+        return {
+          characterStyle: 'manga/anime art style, clean lines, expressive eyes, Japanese comic book style, vibrant colors, dynamic composition',
+          imageStyle: 'Manga/anime illustration style, clean line art, expressive character design, Japanese comic book aesthetic, vibrant colors, dynamic angles, cel-shaded coloring, kawaii elements',
+        };
+      default: // UNDEFINED
+        return {
+          characterStyle: 'children\'s book illustration style, colorful and engaging, storybook art',
+          imageStyle: 'Children\'s book illustration, colorful and engaging style, professional storybook art, warm and inviting',
+        };
+    }
+  }
+
+  // ======================================================
   // 📚 Génère une histoire complète avec cohérence visuelle
   // ======================================================
-  async generateStory(prompt: string, numberOfPages: number, storyId?: number): Promise<StoryPage[]> {
+  async generateStory(prompt: string, numberOfPages: number, storyId?: number, style?: string): Promise<StoryPage[]> {
     console.log('📖 Génération de l\'histoire complète...');
-    
+    console.log(`🎨 Style demandé: ${style || 'UNDEFINED'}`);
+
+    // 🎨 Obtenir les instructions de style
+    const styleInstructions = this.getStyleInstructions(style);
+
     // ✅ Étape 1 : Définir le personnage principal
     const characterPrompt = `
 Tu es un illustrateur de livres pour enfants. Basé sur ce thème : "${prompt}"
+
+Style artistique demandé : ${styleInstructions.characterStyle}
 
 Définis le personnage principal avec ces détails PRÉCIS pour l'illustration :
 - Nom du personnage
 - Espèce/type (animal, enfant, créature)
 - Apparence physique ultra-détaillée (couleurs précises, traits distinctifs, vêtements, accessoires)
-- Style artistique souhaité
+- IMPORTANT : La description doit correspondre au style artistique demandé ci-dessus
 
 Retourne UNIQUEMENT un JSON :
 {
   "name": "Nom",
-  "description": "Description physique complète en anglais, très très détaillée, style storybook illustration"
+  "description": "Description physique complète en anglais, très très détaillée, adaptée au style ${style || 'storybook illustration'}"
 }
 `.trim();
 
@@ -211,8 +231,20 @@ Description : ${characterData.description}
 
 Thème de l'histoire : "${prompt}"
 
-IMPORTANT : Chaque page doit contenir 2 phrases TRÈS COURTES (maximum 100 caractères), une phrase mentionnant le personnage et une phrase décrivant une action.
-IMPORTANT : La sceneDescription doit décrire en détail CE QUI SE PASSE sur la page (actions, objets, environnement), pas juste le personnage.
+RÈGLES STRICTES :
+1. Chaque page doit contenir 2 phrases TRÈS COURTES (maximum 100 caractères total)
+2. La sceneDescription doit être RICHE et DÉTAILLÉE avec OBLIGATOIREMENT :
+   - L'ACTION PRÉCISE que fait le personnage (pas juste "est debout" ou "regarde")
+   - Le DÉCOR/ENVIRONNEMENT détaillé (forêt avec arbres, maison avec meubles, plage avec vagues, etc.)
+   - Les OBJETS spécifiques présents dans la scène (jouets, outils, nourriture, etc.)
+   - L'ATMOSPHÈRE et les détails visuels (couleurs, lumière, météo)
+   - La COMPOSITION : où est placé le personnage (pas en gros plan facial, mais dans une scène complète)
+
+❌ INTERDIT : Ne jamais écrire juste "the character in [lieu]" ou "portrait of the character"
+✅ OBLIGATOIRE : Décrire une SCÈNE COMPLÈTE avec action + décor + objets
+
+EXEMPLE DE BONNE sceneDescription :
+"The character is picking colorful flowers in a sunny meadow filled with daisies and butterflies, holding a wicker basket, surrounded by tall grass and rolling hills in the background, warm golden sunlight, wide scene showing the full landscape"
 
 Retourne UNIQUEMENT un JSON valide (pas de markdown) :
 {
@@ -221,7 +253,7 @@ Retourne UNIQUEMENT un JSON valide (pas de markdown) :
     {
       "pageNumber": 1,
       "text": "Texte en français (MAX 100 caractères)",
-      "sceneDescription": "Detailed scene description in English: what the character is doing, what objects are present, the environment, specific details about the action happening"
+      "sceneDescription": "Ultra-detailed scene in English with specific action + environment + objects + composition + atmosphere (minimum 25 words)"
     }
   ]
 }
@@ -235,18 +267,18 @@ Retourne UNIQUEMENT un JSON valide (pas de markdown) :
       storyData = JSON.parse(cleanJson);
     } catch (err) {
       console.warn('⚠️ Erreur parsing JSON. Génération page par page.');
-      return this.generateSimpleStory(prompt, numberOfPages, characterData, characterSeed, storyId);
+      return this.generateSimpleStory(prompt, numberOfPages, characterData, characterSeed, storyId, styleInstructions);
     }
 
     const pages: StoryPage[] = [];
     
     // ✅ Étape 3 : Générer les images avec cohérence (seed varié par page)
     for (const page of storyData.pages.slice(0, numberOfPages)) {
-      // 🎯 Prompt optimisé pour SDXL avec description de la scène
-      const imagePrompt = `Children's storybook illustration, family-friendly, wholesome kids book art style, watercolor and digital painting.
-Scene: ${page.sceneDescription}.
-Character: ${characterData.description}, consistent design throughout the series.
-Soft lighting, warm pastel colors, whimsical, innocent, cute, highly detailed, professional children's book illustration for ages 3-8, trending on artstation, G-rated content.`;
+      // 🎯 Prompt optimisé pour SDXL : LA SCÈNE D'ABORD, le personnage ensuite, avec le STYLE demandé
+      const imagePrompt = `${styleInstructions.imageStyle}, full scene composition, wide shot showing complete environment.
+SCENE: ${page.sceneDescription}.
+The main character (${characterData.description}) is integrated naturally in this scene, not in close-up portrait.
+Detailed background with rich environmental elements, whimsical, innocent, cute, highly detailed, family-friendly art for ages 3-8, trending on artstation, G-rated content.`;
       
       console.log(`🖼️ Génération image page ${page.pageNumber}`);
 
@@ -281,15 +313,26 @@ Soft lighting, warm pastel colors, whimsical, innocent, cute, highly detailed, p
     numberOfPages: number,
     characterData: any,
     characterSeed: number,
-    storyId?: number
+    storyId?: number,
+    styleInstructions?: { characterStyle: string; imageStyle: string }
   ): Promise<StoryPage[]> {
     const pages: StoryPage[] = [];
+
+    // 🎨 Utiliser le style par défaut si non fourni
+    const style = styleInstructions || this.getStyleInstructions();
 
     for (let i = 1; i <= numberOfPages; i++) {
       const textPrompt = `Écris la page ${i} sur ${numberOfPages} d'une histoire pour enfants avec ${characterData.name}. Thème: "${prompt}". TRÈS COURT (maximum 100 caractères).`;
       const text = await this.generateText(textPrompt);
 
-      const imgPrompt = `Children's storybook illustration, family-friendly, wholesome kids book art. Character: ${characterData.description}, consistent design. Watercolor style, warm pastel colors, innocent, cute, whimsical, professional children's book art for ages 3-8, G-rated content.`;
+      // 🎬 Demander une description de scène riche
+      const scenePrompt = `Describe in English a detailed children's book illustration scene for this page: "${text}". Include: the specific action the character is doing, the detailed environment/setting, specific objects present, the atmosphere and visual details, and the composition (not a close-up portrait). Minimum 25 words.`;
+      const sceneDescription = await this.generateText(scenePrompt);
+
+      const imgPrompt = `${style.imageStyle}, full scene composition, wide shot showing complete environment.
+SCENE: ${sceneDescription}.
+The main character (${characterData.description}) is integrated naturally in this scene, not in close-up portrait.
+Detailed background with rich environmental elements, whimsical, innocent, cute, highly detailed, family-friendly art for ages 3-8, trending on artstation, G-rated content.`;
 
       console.log(`🖼️ Génération image page ${i}`);
 

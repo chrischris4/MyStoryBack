@@ -63,9 +63,9 @@ model Story {
 }
 
 enum StoryStyles {
-  DRAW
+  CLASSIQUE
   REALIST
-  SEMIREALIST
+  MANGA
   UNDEFINED
 }
 
