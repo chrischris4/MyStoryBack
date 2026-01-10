@@ -8,8 +8,18 @@ export class FavoriteStoryService {
   constructor(private prisma: PrismaService) {}
 
   async addFavorite(userId: number, storyId: number) {
-    return this.prisma.favoriteStory.create({
-      data: {
+    // ✅ Utilise upsert pour être idempotent :
+    // Si le favori existe déjà, ne fait rien et retourne l'existant
+    // Sinon, le crée
+    return this.prisma.favoriteStory.upsert({
+      where: {
+        userId_storyId: {
+          userId,
+          storyId,
+        },
+      },
+      update: {}, // Ne rien faire si existe déjà
+      create: {
         userId,
         storyId,
       },
@@ -17,18 +27,17 @@ export class FavoriteStoryService {
   }
 
   async removeFavorite(userId: number, storyId: number) {
-    try {
-      return await this.prisma.favoriteStory.delete({
-        where: {
-          userId_storyId: {
-            userId,
-            storyId,
-          },
-        },
-      });
-    } catch {
-      throw new NotFoundException('Favori non trouvé.');
-    }
+    // ✅ Opération idempotente : supprime si existe, ne fait rien sinon
+    // Utilise deleteMany qui ne lance pas d'erreur si l'élément n'existe pas
+    const result = await this.prisma.favoriteStory.deleteMany({
+      where: {
+        userId,
+        storyId,
+      },
+    });
+
+    // Retourne le nombre d'éléments supprimés (0 ou 1)
+    return { deleted: result.count };
   }
 
   async findFavoritesByUserId(userId: number): Promise<Story[]> {
@@ -50,6 +59,22 @@ export class FavoriteStoryService {
 
     // On retourne juste les objets Story
     return favorites.map((fav) => fav.story);
+  }
+
+  /**
+   * Vérifie si une histoire est dans les favoris d'un utilisateur
+   */
+  async isFavorite(userId: number, storyId: number): Promise<boolean> {
+    const favorite = await this.prisma.favoriteStory.findUnique({
+      where: {
+        userId_storyId: {
+          userId,
+          storyId,
+        },
+      },
+    });
+
+    return !!favorite; // Retourne true si existe, false sinon
   }
 
 }

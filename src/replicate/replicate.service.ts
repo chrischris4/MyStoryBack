@@ -186,20 +186,44 @@ export class ReplicateService {
 
     // ✅ Étape 1 : Définir le personnage principal
     const characterPrompt = `
-Tu es un illustrateur de livres pour enfants. Basé sur ce thème : "${prompt}"
+Tu es un illustrateur professionnel de livres pour enfants avec une grande créativité.
 
+Thème de l'histoire : "${prompt}"
 Style artistique demandé : ${styleInstructions.characterStyle}
 
-Définis le personnage principal avec ces détails PRÉCIS pour l'illustration :
-- Nom du personnage
-- Espèce/type (animal, enfant, créature)
-- Apparence physique ultra-détaillée (couleurs précises, traits distinctifs, vêtements, accessoires)
-- IMPORTANT : La description doit correspondre au style artistique demandé ci-dessus
+🎨 MISSION : Crée un personnage MÉMORABLE et ATTACHANT
+
+RÈGLES DE CRÉATION :
+1. ENRICHISSEMENT CRÉATIF
+   - Même si le thème est simple (ex: "un chat"), TU DOIS l'enrichir
+   - Ajoute de la personnalité, des détails uniques, du charme
+   - Rends le personnage visuellement intéressant et reconnaissable
+
+2. COHÉRENCE VISUELLE
+   - Fournis une description ULTRA-PRÉCISE pour garantir qu'il reste identique sur toutes les images
+   - Couleurs EXACTES (pas juste "bleu" mais "bright blue" ou "navy blue")
+   - Traits DISTINCTIFS qui le rendent unique et reconnaissable
+   - Vêtements et accessoires SPÉCIFIQUES qui ne changeront jamais
+
+3. STYLE ARTISTIQUE
+   - La description DOIT correspondre au style : ${styleInstructions.characterStyle}
+   - Adapte les détails visuels au style demandé
+
+4. DÉTAILS À INCLURE OBLIGATOIREMENT :
+   - Nom créatif et mémorable
+   - Type/espèce précis
+   - Couleurs exactes (pelage/peau, yeux, vêtements)
+   - Vêtements spécifiques (forme, couleur, style)
+   - Accessoires distinctifs (chapeau, sac, bijou, etc.)
+   - Traits de personnalité visibles (sourire, yeux curieux, etc.)
+   - Taille approximative (petit, moyen, grand)
+
+EXEMPLE pour "un chat" → "Milo, a small orange tabby cat with bright emerald green eyes, wearing a red striped scarf around his neck and a tiny brown explorer's backpack, with distinctive white paws and a curious friendly expression, fluffy tail with orange stripes"
 
 Retourne UNIQUEMENT un JSON :
 {
-  "name": "Nom",
-  "description": "Description physique complète en anglais, très très détaillée, adaptée au style ${style || 'storybook illustration'}"
+  "name": "Nom créatif",
+  "description": "Complete English description with EXACT colors, specific clothing, distinctive accessories, personality traits, consistent visual details that will remain identical across all images, adapted to ${style || 'storybook illustration'} style (minimum 25 words)"
 }
 `.trim();
 
@@ -212,10 +236,10 @@ Retourne UNIQUEMENT un JSON :
       console.log('👤 Personnage créé:', characterData.name);
       console.log('🎨 Description:', characterData.description);
     } catch (err) {
-      console.warn('⚠️ Erreur parsing character. Utilisation description par défaut.');
+      console.warn('⚠️ Erreur parsing character. Utilisation description par défaut enrichie.');
       characterData = {
-        name: "Main character",
-        description: "a cute cartoon character with big expressive eyes and warm smile, bright vibrant colors, children's book style"
+        name: "Léo",
+        description: "a cheerful young fox with bright orange fur and white chest, wearing a green explorer's vest with multiple pockets, a yellow bandana around the neck, carrying a small brown backpack, with large curious emerald eyes and a friendly smile, medium-sized with a fluffy tail, distinctive white-tipped ears, children's book illustration style"
       };
     }
 
@@ -223,40 +247,108 @@ Retourne UNIQUEMENT un JSON :
     const characterSeed = Math.floor(Math.random() * 1000000);
     console.log(`🎲 Character seed: ${characterSeed} (pour cohérence visuelle)`);
 
-    // ✅ Étape 2 : Générer l'histoire
+    // ✅ Étape 2 : Générer l'histoire avec prompts optimisés
     const storyPrompt = `
-Tu es un auteur de livres pour enfants. Crée une histoire en ${numberOfPages} pages avec ce personnage :
+<role>Tu es un auteur professionnel de livres pour enfants récompensé, spécialisé dans la création d'histoires captivantes avec cohérence visuelle parfaite.</role>
+
+<character>
 Nom : ${characterData.name}
-Description : ${characterData.description}
+Description physique FIXE : ${characterData.description}
+⚠️ CETTE DESCRIPTION NE CHANGE JAMAIS - À répéter textuellement dans chaque sceneDescription
+</character>
 
-Thème de l'histoire : "${prompt}"
+<theme>"${prompt}"</theme>
 
-RÈGLES STRICTES :
-1. Chaque page doit contenir 2 phrases TRÈS COURTES (maximum 100 caractères total)
-2. La sceneDescription doit être RICHE et DÉTAILLÉE avec OBLIGATOIREMENT :
-   - L'ACTION PRÉCISE que fait le personnage (pas juste "est debout" ou "regarde")
-   - Le DÉCOR/ENVIRONNEMENT détaillé (forêt avec arbres, maison avec meubles, plage avec vagues, etc.)
-   - Les OBJETS spécifiques présents dans la scène (jouets, outils, nourriture, etc.)
-   - L'ATMOSPHÈRE et les détails visuels (couleurs, lumière, météo)
-   - La COMPOSITION : où est placé le personnage (pas en gros plan facial, mais dans une scène complète)
+<target>${numberOfPages} pages pour enfants 3-8 ans</target>
 
-❌ INTERDIT : Ne jamais écrire juste "the character in [lieu]" ou "portrait of the character"
-✅ OBLIGATOIRE : Décrire une SCÈNE COMPLÈTE avec action + décor + objets
+<critical_rules>
+🔴 RÈGLE #1 : COHÉRENCE VISUELLE ABSOLUE
+- ${characterData.name} a l'apparence décrite ci-dessus sur CHAQUE page
+- Dans chaque sceneDescription, INCLURE : "the character ${characterData.name} with ${characterData.description.split(',')[0]}"
+- Aucun changement de vêtements, couleurs, accessoires du début à la fin
+- Si tu changes quoi que ce soit, l'histoire sera rejetée
 
-EXEMPLE DE BONNE sceneDescription :
-"The character is picking colorful flowers in a sunny meadow filled with daisies and butterflies, holding a wicker basket, surrounded by tall grass and rolling hills in the background, warm golden sunlight, wide scene showing the full landscape"
+🔴 RÈGLE #2 : DIVERSITÉ DES ACTIONS (ZERO RÉPÉTITION)
+AVANT de créer chaque page, vérifie que l'action est UNIQUE :
+- Fais une liste mentale des actions déjà utilisées
+- Choisis une action DIFFÉRENTE pour la nouvelle page
+- Actions interdites si déjà utilisées : marcher, regarder, courir, observer, rester debout
 
-Retourne UNIQUEMENT un JSON valide (pas de markdown) :
+Liste d'actions VARIÉES (utilise-les toutes différemment) :
+• Page 1-2 : découvrir, s'éveiller, commencer, partir, préparer
+• Milieu : grimper, construire, cuisiner, nager, voler, creuser, peindre, danser, chanter, sauter, cache-cache, explorer, lire, dessiner, jardiner
+• Fin : partager, célébrer, apprendre, accomplir, rentrer, dormir
+
+🔴 RÈGLE #3 : SCÈNES CINÉMATOGRAPHIQUES (PAS DE PORTRAITS)
+Chaque illustration = FILM FREEZE-FRAME avec :
+1. ACTION dynamique du personnage (verbe précis)
+2. ENVIRONNEMENT riche (3-5 éléments de décor minimum)
+3. OBJETS spécifiques (outils, jouets, nature)
+4. COMPOSITION spatiale (où est le personnage dans la scène)
+5. ATMOSPHÈRE visuelle (lumière, météo, couleurs dominantes)
+6. DISTANCE : wide shot / medium shot (JAMAIS close-up du visage)
+
+🔴 RÈGLE #4 : STRUCTURE NARRATIVE PROGRESSIVE
+Page 1-${Math.ceil(numberOfPages/4)} : Situation initiale + présentation
+Page ${Math.ceil(numberOfPages/4)+1}-${Math.ceil(numberOfPages*3/4)} : Aventure + péripéties variées
+Page ${Math.ceil(numberOfPages*3/4)+1}-${numberOfPages} : Résolution + conclusion satisfaisante
+</critical_rules>
+
+<forbidden>
+❌ ÉCHEC AUTOMATIQUE SI :
+- Même verbe d'action répété 2 fois
+- "the character walks/looks/stands" utilisé plus d'une fois
+- Description générique type "the character in a [place]"
+- Portrait facial sans environnement
+- Personnage change d'apparence entre les pages
+- Moins de 30 mots dans une sceneDescription
+- Text > 100 caractères
+</forbidden>
+
+<examples>
+✅ EXCELLENT EXEMPLE - Page 1 :
 {
-  "title": "Titre de l'histoire",
+  "text": "Léo découvre une grotte mystérieuse.",
+  "sceneDescription": "The character Léo with bright orange fur and green explorer vest is carefully stepping into a mysterious cave entrance, holding a glowing golden lantern in his right paw, surrounded by moss-covered boulders and hanging emerald vines, with sparkling amethyst crystals embedded in the rocky cave walls, warm shafts of afternoon sunlight filtering through the entrance creating dramatic shadows, wide shot showing the small fox against the towering cave opening, atmosphere of adventure and wonder"
+}
+
+✅ EXCELLENT EXEMPLE - Page 2 :
+{
+  "text": "Il grimpe vers un trésor brillant.",
+  "sceneDescription": "The character Léo with bright orange fur and green explorer vest is climbing up ancient stone steps carved into the cave wall, reaching toward a glowing treasure chest on a high ledge, backpack bouncing on his shoulders, surrounded by underground waterfalls cascading down crystalline rocks, bioluminescent mushrooms providing blue-green ambient light, rope and climbing gear visible, medium-wide shot from below showing the vertical ascent, atmosphere of excitement and challenge"
+}
+
+❌ MAUVAIS EXEMPLE :
+{
+  "text": "Léo marche dans la forêt.",
+  "sceneDescription": "The character walking in a forest" // ❌ Trop vague, pas assez détaillé, action répétitive
+}
+</examples>
+
+<output_format>
+Retourne UNIQUEMENT un JSON valide sans markdown :
+{
+  "title": "Titre créatif et accrocheur",
   "pages": [
     {
       "pageNumber": 1,
-      "text": "Texte en français (MAX 100 caractères)",
-      "sceneDescription": "Ultra-detailed scene in English with specific action + environment + objects + composition + atmosphere (minimum 25 words)"
+      "text": "Texte français concis (MAX 100 caractères)",
+      "sceneDescription": "Detailed English scene: character identity + specific unique action verb + rich environment (minimum 3 elements) + specific objects + spatial composition + lighting/atmosphere + camera angle (30-50 words minimum)"
     }
   ]
 }
+</output_format>
+
+<verification>
+Avant de générer, vérifie mentalement :
+☑ Chaque action est-elle unique ?
+☑ Chaque sceneDescription contient-elle "${characterData.name} with ${characterData.description.split(',')[0]}" ?
+☑ Chaque scène a-t-elle un environnement riche (3+ éléments) ?
+☑ Aucun portrait facial seul ?
+☑ Progression narrative claire ?
+</verification>
+
+Génère maintenant les ${numberOfPages} pages en respectant TOUTES ces règles.
 `.trim();
 
     const storyJson = await this.generateText(storyPrompt);
@@ -322,11 +414,27 @@ Detailed background with rich environmental elements, whimsical, innocent, cute,
     const style = styleInstructions || this.getStyleInstructions();
 
     for (let i = 1; i <= numberOfPages; i++) {
-      const textPrompt = `Écris la page ${i} sur ${numberOfPages} d'une histoire pour enfants avec ${characterData.name}. Thème: "${prompt}". TRÈS COURT (maximum 100 caractères).`;
+      const textPrompt = `Écris la page ${i} sur ${numberOfPages} d'une histoire pour enfants avec ${characterData.name}.
+Thème: "${prompt}".
+RÈGLES:
+- TRÈS COURT (maximum 100 caractères)
+- Action DIFFÉRENTE de toutes les autres pages (ne répète jamais la même action)
+- Progression narrative cohérente (page ${i}/${numberOfPages})`;
       const text = await this.generateText(textPrompt);
 
-      // 🎬 Demander une description de scène riche
-      const scenePrompt = `Describe in English a detailed children's book illustration scene for this page: "${text}". Include: the specific action the character is doing, the detailed environment/setting, specific objects present, the atmosphere and visual details, and the composition (not a close-up portrait). Minimum 25 words.`;
+      // 🎬 Demander une description de scène riche et UNIQUE
+      const scenePrompt = `Describe in English a UNIQUE and DETAILED children's book illustration scene for page ${i}/${numberOfPages}: "${text}".
+
+CRITICAL: This scene MUST be DIFFERENT from all other pages. Use a UNIQUE action.
+
+Include:
+- The SPECIFIC and UNIQUE action the character (${characterData.name}) is doing
+- VARIED detailed environment/setting (different from other pages)
+- Specific objects present in this particular scene
+- Atmosphere and visual details (lighting, weather, mood)
+- Full scene composition (NOT a close-up portrait)
+
+Minimum 30 words. Make it visually interesting and distinct.`;
       const sceneDescription = await this.generateText(scenePrompt);
 
       const imgPrompt = `${style.imageStyle}, full scene composition, wide shot showing complete environment.

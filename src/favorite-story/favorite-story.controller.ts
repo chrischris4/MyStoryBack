@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Delete, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, UseGuards, Query, ParseIntPipe } from '@nestjs/common';
 import { FavoriteStoryService } from './favorite-story.service';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 
@@ -9,6 +9,15 @@ export class FavoriteStoryController {
   @Get('me')
   async getMyFavorites(@CurrentUser() user: any) {
     return this.service.findFavoritesByUserId(user.userId);
+  }
+
+  @Get('check')
+  async isFavorite(
+    @Query('storyId', ParseIntPipe) storyId: number,
+    @CurrentUser() user: any
+  ) {
+    const isFavorite = await this.service.isFavorite(user.userId, storyId);
+    return { isFavorite };
   }
 
   @Post()
