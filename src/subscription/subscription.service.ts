@@ -1,5 +1,5 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
-import { Subscription, PurchaseType } from '../../generated/prisma';
+import { Subscription, PurchaseType, PlanTypes } from '../../generated/prisma';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -217,10 +217,11 @@ export class SubscriptionService {
       isVerified: true,
     });
 
-    // Mettre à jour l'utilisateur en premium
+    // Mettre à jour le plan d'abonnement de l'utilisateur
+    const planType = plan.name.toUpperCase() as PlanTypes;
     await this.prisma.user.update({
       where: { id: userId },
-      data: { isPremium: true },
+      data: { subscriptionPlan: planType },
     });
 
     this.logger.log(`✅ Abonnement et transaction créés avec succès pour user ${userId}`);

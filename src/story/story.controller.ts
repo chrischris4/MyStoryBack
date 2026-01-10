@@ -52,9 +52,9 @@ export class StoryController {
   }
 
   @Get('/detail/:id')
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id', ParseIntPipe) id: number) {
     // console.log('🎯 ID reçu par l\'API :', id);
-    return this.storyService.findOne(Number(id));
+    return this.storyService.findOne(id);
   }
 
   // @Post('admin')

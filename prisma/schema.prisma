@@ -20,24 +20,23 @@ model Notification {
   user      User     @relation(fields: [userId], references: [id])
 }
 
-
 model User {
-  id              Int             @id @default(autoincrement())
-  email           String          @unique
-  password        String
-  isPremium       Boolean         @default(false)
-  storyCoin       Int             @default(0)
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-  profil          Profil?         @relation(fields: [profilId], references: [id])
-  profilId        Int?            @unique
-  refreshToken    String?
-  subscriptions   Subscription[]
-  transactions    Transaction[]
-  notifications   Notification[]
-  fcmToken        String?
-  stories         Story[]
-  favoriteStories FavoriteStory[]
+  id               Int             @id @default(autoincrement())
+  email            String          @unique
+  password         String
+  subscriptionPlan PlanTypes       @default(FREE)
+  storyCoin        Int             @default(0)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  profil           Profil?         @relation(fields: [profilId], references: [id])
+  profilId         Int?            @unique
+  refreshToken     String?
+  subscriptions    Subscription[]
+  transactions     Transaction[]
+  notifications    Notification[]
+  fcmToken         String?
+  stories          Story[]
+  favoriteStories  FavoriteStory[]
 }
 
 model Profil {
@@ -69,6 +68,13 @@ enum StoryStyles {
   UNDEFINED
 }
 
+enum PlanTypes {
+  EXPLOROR
+  ADVENTURER
+  LEGEND
+  FREE
+}
+
 model FavoriteStory {
   id        Int      @id @default(autoincrement())
   user      User     @relation(fields: [userId], references: [id])
@@ -96,26 +102,26 @@ model Page {
 //////////////////////
 
 model SubscribePlan {
-  id            Int           @id @default(autoincrement())
-  name          String
-  price         Float
-  duration      Int           // en jours
-  description   String?
-  appleProductId String?      // ID du produit dans App Store
-  googleProductId String?     // ID du produit dans Google Play
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  subscriptions Subscription[]
+  id              Int            @id @default(autoincrement())
+  name            String
+  price           Float
+  duration        Int // en jours
+  description     String?
+  appleProductId  String? // ID du produit dans App Store
+  googleProductId String? // ID du produit dans Google Play
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  subscriptions   Subscription[]
 }
 
 model Product {
   id              Int           @id @default(autoincrement())
-  name            String        // ex: "Pack 5 Coins"
-  description     String?       // ex: "Obtenez 5 StoryCoins"
-  price           Float         // Prix en EUR
-  storyCoins      Int           // Nombre de coins donnés
-  appleProductId  String?       // ex: "com.mystory.coins5"
-  googleProductId String?       // ex: "coins_pack_5"
+  name            String // ex: "Pack 5 Coins"
+  description     String? // ex: "Obtenez 5 StoryCoins"
+  price           Float // Prix en EUR
+  storyCoins      Int // Nombre de coins donnés
+  appleProductId  String? // ex: "com.mystory.coins5"
+  googleProductId String? // ex: "coins_pack_5"
   isActive        Boolean       @default(true)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
@@ -126,51 +132,51 @@ model Product {
 }
 
 model Subscription {
-  id           Int            @id @default(autoincrement())
-  user         User           @relation(fields: [userId], references: [id])
+  id           Int           @id @default(autoincrement())
+  user         User          @relation(fields: [userId], references: [id])
   userId       Int
-  plan         SubscribePlan  @relation(fields: [planId], references: [id])
+  plan         SubscribePlan @relation(fields: [planId], references: [id])
   planId       Int
   startDate    DateTime
   endDate      DateTime
-  isActive     Boolean        @default(true)
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  transactions Transaction[]  // Historique des transactions liées à cet abonnement
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[] // Historique des transactions liées à cet abonnement
 
   @@unique([userId, planId, startDate])
 }
 
 model Transaction {
-  id          Int           @id @default(autoincrement())
-  user        User          @relation(fields: [userId], references: [id])
-  userId      Int
+  id     Int  @id @default(autoincrement())
+  user   User @relation(fields: [userId], references: [id])
+  userId Int
 
   // Type d'achat : soit abonnement, soit produit consommable
-  purchaseType          PurchaseType // "subscription" ou "product"
-  subscription          Subscription? @relation(fields: [subscriptionId], references: [id])
-  subscriptionId        Int?
-  product               Product?      @relation(fields: [productIdRef], references: [id])
-  productIdRef          Int?          // Référence au Product
+  purchaseType   PurchaseType // "subscription" ou "product"
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+  subscriptionId Int?
+  product        Product?      @relation(fields: [productIdRef], references: [id])
+  productIdRef   Int? // Référence au Product
 
   // Informations sur la transaction
-  platform              String    // "ios" ou "android"
-  transactionId         String    @unique // ID de transaction Apple/Google
-  originalTransactionId String?   // Pour les renouvellements iOS
-  purchaseToken         String?   // Token Google Play
-  receipt               String?   @db.Text // Reçu complet (pour iOS)
-  storeProductId        String    // L'ID du produit acheté dans le store (ex: "premium_monthly", "coins_pack_5")
+  platform              String // "ios" ou "android"
+  transactionId         String  @unique // ID de transaction Apple/Google
+  originalTransactionId String? // Pour les renouvellements iOS
+  purchaseToken         String? // Token Google Play
+  receipt               String? @db.Text // Reçu complet (pour iOS)
+  storeProductId        String // L'ID du produit acheté dans le store (ex: "premium_monthly", "coins_pack_5")
 
   // Montant et statut
-  amount                Float     // Montant payé
-  currency              String    @default("EUR") // Devise
-  status                TransactionStatus @default(COMPLETED)
-  isVerified            Boolean   @default(false) // Si le reçu a été vérifié côté serveur
+  amount     Float // Montant payé
+  currency   String            @default("EUR") // Devise
+  status     TransactionStatus @default(COMPLETED)
+  isVerified Boolean           @default(false) // Si le reçu a été vérifié côté serveur
 
   // Métadonnées
-  purchaseDate          DateTime  // Date de l'achat chez Apple/Google
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
+  purchaseDate DateTime // Date de l'achat chez Apple/Google
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@index([transactionId])
   @@index([purchaseToken])
@@ -178,14 +184,14 @@ model Transaction {
 }
 
 enum PurchaseType {
-  SUBSCRIPTION  // Abonnement récurrent
-  PRODUCT       // Produit consommable (coins)
+  SUBSCRIPTION // Abonnement récurrent
+  PRODUCT // Produit consommable (coins)
 }
 
 enum TransactionStatus {
-  PENDING      // En attente de vérification
-  COMPLETED    // Transaction vérifiée et complétée
-  FAILED       // Échec de la vérification
-  REFUNDED     // Remboursé
-  CANCELLED    // Annulé
+  PENDING // En attente de vérification
+  COMPLETED // Transaction vérifiée et complétée
+  FAILED // Échec de la vérification
+  REFUNDED // Remboursé
+  CANCELLED // Annulé
 }

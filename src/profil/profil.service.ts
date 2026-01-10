@@ -19,7 +19,7 @@ export class ProfilService {
     return {
       id: user.id,
       email: user.email,
-      isPremium: user.isPremium,
+      subscriptionPlan: user.subscriptionPlan,
       storyCoin: user.storyCoin,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
