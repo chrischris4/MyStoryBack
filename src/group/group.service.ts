@@ -559,4 +559,35 @@ export class GroupService {
       throw new ForbiddenException('Vous n\'avez pas les permissions nécessaires');
     }
   }
+
+  async getMembers(groupId: number, userId: number) {
+  // Vérifier que l'utilisateur est membre du groupe
+  const membership = await this.prisma.groupMember.findFirst({
+    where: {
+      groupId,
+      userId,
+    },
+  });
+
+  if (!membership) {
+    throw new ForbiddenException('Vous devez être membre du groupe pour voir ses membres');
+  }
+
+  // Récupérer tous les membres du groupe
+  return this.prisma.groupMember.findMany({
+    where: { groupId },
+    include: {
+      user: {
+        include: {
+          profil: true,
+        },
+      },
+    },
+    orderBy: [
+      { role: 'desc' }, // OWNER en premier, puis ADMIN, puis MEMBER
+      { joinedAt: 'asc' },
+    ],
+  });
+}
+
 }

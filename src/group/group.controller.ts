@@ -18,8 +18,14 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('group')
 export class GroupController {
-  constructor(private readonly groupService: GroupService) {}
+  constructor(private readonly groupService: GroupService) { }
 
+
+  @Get(':id/members')
+  getMembers(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: any) {
+    if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
+    return this.groupService.getMembers(id, user.userId);
+  }
   /**
    * Créer un nouveau groupe
    */
@@ -77,6 +83,7 @@ export class GroupController {
     if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
     return this.groupService.remove(id, user.userId);
   }
+
 
   /**
    * Inviter un utilisateur dans le groupe
