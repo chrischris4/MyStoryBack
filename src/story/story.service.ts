@@ -56,12 +56,20 @@ export class StoryService {
       // ✅ Choix du service d'images
       const imageService = useReplicate ? this.replicateService : this.geminiService;
 
-      // Génère l'histoire avec le service choisi (passe le storyId et le style)
-      const pages = await imageService.generateStory(prompt, numberOfPages, story.id, style);
+      // Génère l'histoire avec le service choisi (passe le titre, storyId et le style)
+      const result = await imageService.generateStory(prompt, numberOfPages, story.id, style, title);
+
+      // ✅ Mettre à jour uniquement la couverture (le titre est déjà fourni par l'utilisateur)
+      await this.prisma.story.update({
+        where: { id: story.id },
+        data: {
+          coverUrl: result.coverUrl,
+        },
+      });
 
       // Sauvegarde les pages en BDD
       await this.prisma.page.createMany({
-        data: pages.map((page) => ({
+        data: result.pages.map((page) => ({
           storyId: story.id,
           imageUrl: page.imageUrl || '',
           pageIndex: page.page,

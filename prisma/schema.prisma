@@ -58,6 +58,7 @@ model Profil {
 model Story {
   id         Int             @id @default(autoincrement())
   title      String
+  coverUrl   String?         // URL de la couverture de l'histoire
   userId     Int
   user       User            @relation(fields: [userId], references: [id])
   pages      Page[]

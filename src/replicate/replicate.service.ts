@@ -12,6 +12,12 @@ type StoryPage = {
   imageUrl?: string;
 };
 
+type StoryResult = {
+  title: string;
+  coverUrl?: string;
+  pages: StoryPage[];
+};
+
 @Injectable()
 export class ReplicateService {
   private replicate: Replicate;
@@ -36,9 +42,9 @@ export class ReplicateService {
   // ======================================================
   // 🧠 Génère du texte avec OpenAI GPT-4o-mini
   // ======================================================
-  async generateText(prompt: string): Promise<string> {
+  async generateText(prompt: string, maxTokens: number = 3500): Promise<string> {
     try {
-      return await this.openaiService.generateStory(prompt, 2000);
+      return await this.openaiService.generateStory(prompt, maxTokens);
     } catch (err) {
       console.error('❌ Erreur OpenAI:', err.message);
       throw new HttpException('Erreur génération texte', 500);
@@ -175,10 +181,11 @@ export class ReplicateService {
   }
 
   // ======================================================
-  // 📚 Génère une histoire complète avec cohérence visuelle
+  // 📚 Génère une histoire complète avec cohérence visuelle + couverture
   // ======================================================
-  async generateStory(prompt: string, numberOfPages: number, storyId?: number, style?: string): Promise<StoryPage[]> {
+  async generateStory(prompt: string, numberOfPages: number, storyId?: number, style?: string, userTitle?: string): Promise<StoryResult> {
     console.log('📖 Génération de l\'histoire complète...');
+    console.log(`📕 Titre fourni: ${userTitle || 'Non spécifié'}`);
     console.log(`🎨 Style demandé: ${style || 'UNDEFINED'}`);
 
     // 🎨 Obtenir les instructions de style
@@ -218,12 +225,12 @@ RÈGLES DE CRÉATION :
    - Traits de personnalité visibles (sourire, yeux curieux, etc.)
    - Taille approximative (petit, moyen, grand)
 
-EXEMPLE pour "un chat" → "Milo, a small orange tabby cat with bright emerald green eyes, wearing a red striped scarf around his neck and a tiny brown explorer's backpack, with distinctive white paws and a curious friendly expression, fluffy tail with orange stripes"
+EXEMPLE PROFESSIONNEL pour "un chat" → "Milo, a small cheerful orange tabby cat with distinctive bright emerald green eyes and fluffy white paws, wearing a red and white striped sailor scarf tied in a bow around his neck, a tiny brown leather explorer's backpack with golden buckles on his back, and a miniature blue captain's hat with a golden anchor emblem. His tail has perfect orange and cream stripes, white whiskers, pink nose, and an eternal friendly curious smile. Medium-small size, fluffy soft fur texture"
 
 Retourne UNIQUEMENT un JSON :
 {
-  "name": "Nom créatif",
-  "description": "Complete English description with EXACT colors, specific clothing, distinctive accessories, personality traits, consistent visual details that will remain identical across all images, adapted to ${style || 'storybook illustration'} style (minimum 25 words)"
+  "name": "Nom créatif unique et mémorable",
+  "description": "Complete English description with EXACT specific colors, detailed clothing items with textures, MULTIPLE distinctive accessories, visible personality traits, consistent recognizable visual markers that will remain 100% identical across ALL images, professionally designed for ${style || 'storybook illustration'} style, commercially viable and memorable (minimum 40 words)"
 }
 `.trim();
 
@@ -272,7 +279,6 @@ Description physique FIXE : ${characterData.description}
 AVANT de créer chaque page, vérifie que l'action est UNIQUE :
 - Fais une liste mentale des actions déjà utilisées
 - Choisis une action DIFFÉRENTE pour la nouvelle page
-- Actions interdites si déjà utilisées : marcher, regarder, courir, observer, rester debout
 
 Liste d'actions VARIÉES (utilise-les toutes différemment) :
 • Page 1-2 : découvrir, s'éveiller, commencer, partir, préparer
@@ -288,21 +294,25 @@ Chaque illustration = FILM FREEZE-FRAME avec :
 5. ATMOSPHÈRE visuelle (lumière, météo, couleurs dominantes)
 6. DISTANCE : wide shot / medium shot (JAMAIS close-up du visage)
 
-🔴 RÈGLE #4 : STRUCTURE NARRATIVE PROGRESSIVE
-Page 1-${Math.ceil(numberOfPages/4)} : Situation initiale + présentation
-Page ${Math.ceil(numberOfPages/4)+1}-${Math.ceil(numberOfPages*3/4)} : Aventure + péripéties variées
-Page ${Math.ceil(numberOfPages*3/4)+1}-${numberOfPages} : Résolution + conclusion satisfaisante
+🔴 RÈGLE #4 : STRUCTURE NARRATIVE VENDABLE ET CAPTIVANTE
+Page 1-${Math.ceil(numberOfPages/4)} : Situation initiale captivante + présentation attachante du personnage
+Page ${Math.ceil(numberOfPages/4)+1}-${Math.ceil(numberOfPages*3/4)} : Aventure palpitante + péripéties variées + obstacles surmontés
+Page ${Math.ceil(numberOfPages*3/4)+1}-${numberOfPages} : Résolution satisfaisante + message positif + émotion finale mémorable
+→ Doit être une histoire complète que les parents voudront acheter et relire
 </critical_rules>
 
 <forbidden>
-❌ ÉCHEC AUTOMATIQUE SI :
+❌ ÉCHEC AUTOMATIQUE SI (histoire rejetée, non vendable) :
 - Même verbe d'action répété 2 fois
 - "the character walks/looks/stands" utilisé plus d'une fois
 - Description générique type "the character in a [place]"
 - Portrait facial sans environnement
 - Personnage change d'apparence entre les pages
-- Moins de 30 mots dans une sceneDescription
+- Moins de 35 mots dans une sceneDescription
 - Text > 100 caractères
+- Pas de progression narrative claire (début/milieu/fin)
+- Histoire banale ou clichée sans originalité
+- Personnage sans personnalité distincte
 </forbidden>
 
 <examples>
@@ -326,17 +336,25 @@ Page ${Math.ceil(numberOfPages*3/4)+1}-${numberOfPages} : Résolution + conclusi
 </examples>
 
 <output_format>
-Retourne UNIQUEMENT un JSON valide sans markdown :
+⚠️ CRITICAL: Return ONLY pure JSON, NOTHING ELSE (no text before/after, no markdown code blocks, no explanation)
+
+Strict JSON format:
 {
-  "title": "Titre créatif et accrocheur",
+  "title": "Creative catchy title",
   "pages": [
     {
       "pageNumber": 1,
-      "text": "Texte français concis (MAX 100 caractères)",
+      "text": "French text under 100 characters",
       "sceneDescription": "Detailed English scene: character identity + specific unique action verb + rich environment (minimum 3 elements) + specific objects + spatial composition + lighting/atmosphere + camera angle (30-50 words minimum)"
     }
   ]
 }
+
+⚠️ VERIFY your JSON is valid:
+- Double quotes only (no single quotes)
+- Escape quotes in text with backslash
+- No line breaks in values
+- No comma after last element
 </output_format>
 
 <verification>
@@ -359,7 +377,7 @@ Génère maintenant les ${numberOfPages} pages en respectant TOUTES ces règles.
       storyData = JSON.parse(cleanJson);
     } catch (err) {
       console.warn('⚠️ Erreur parsing JSON. Génération page par page.');
-      return this.generateSimpleStory(prompt, numberOfPages, characterData, characterSeed, storyId, styleInstructions);
+      return this.generateSimpleStory(prompt, numberOfPages, characterData, characterSeed, storyId, styleInstructions, userTitle);
     }
 
     const pages: StoryPage[] = [];
@@ -394,7 +412,40 @@ Detailed background with rich environmental elements, whimsical, innocent, cute,
       }
     }
 
-    return pages;
+    // ✅ Étape 4 : Générer la COUVERTURE professionnelle
+    console.log('🎨 Génération de la couverture...');
+    console.log(`⏳ Attente de 12 secondes avant la génération de la couverture...`);
+    await this.delay(12000);
+
+    // 📕 Prompt pour une couverture VENDABLE et ATTIRANTE
+    const finalTitle = userTitle || storyData.title; // Utiliser le titre fourni par l'utilisateur ou généré
+    const coverPrompt = `${styleInstructions.imageStyle}, professional children's book cover design, eye-catching composition, award-winning book cover art.
+
+MAIN COVER SCENE: Wide dramatic shot featuring ${characterData.name} (${characterData.description}) as the central hero in an engaging dynamic pose that captures their personality and the story's essence.
+
+STORY TITLE CONTEXT: "${finalTitle}" - the cover should reflect this theme
+
+COVER ELEMENTS:
+- ${characterData.name} in heroic/adventurous/charming pose (medium shot, showing personality)
+- Rich detailed background representing the story's main setting/theme
+- Vibrant eye-catching colors that attract children and parents
+- Professional book cover composition with visual hierarchy
+- Magical/exciting atmosphere that makes you want to read
+- Empty space at top for title text overlay
+- Commercial quality suitable for bookstore display
+
+STYLE: ${styleInstructions.imageStyle}, book cover illustration, professional publishing quality, marketable design, trending children's book covers, highly detailed, captivating and memorable, G-rated family-friendly.`;
+
+    const coverBase64 = await this.generateImage(coverPrompt, characterSeed, 999); // Seed spécial pour la cover
+    const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
+
+    console.log(`✅ Couverture sauvegardée: ${coverUrl}`);
+
+    return {
+      title: finalTitle, // Retourner le titre (utilisateur ou généré)
+      coverUrl,
+      pages
+    };
   }
 
   // ======================================================
@@ -406,8 +457,9 @@ Detailed background with rich environmental elements, whimsical, innocent, cute,
     characterData: any,
     characterSeed: number,
     storyId?: number,
-    styleInstructions?: { characterStyle: string; imageStyle: string }
-  ): Promise<StoryPage[]> {
+    styleInstructions?: { characterStyle: string; imageStyle: string },
+    userTitle?: string
+  ): Promise<StoryResult> {
     const pages: StoryPage[] = [];
 
     // 🎨 Utiliser le style par défaut si non fourni
@@ -458,8 +510,29 @@ Detailed background with rich environmental elements, whimsical, innocent, cute,
         await this.delay(12000);
       }
     }
-    
-    return pages;
+
+    // ✅ Générer la couverture pour le fallback aussi
+    console.log('🎨 Génération de la couverture...');
+    console.log(`⏳ Attente de 12 secondes avant la génération de la couverture...`);
+    await this.delay(12000);
+
+    const finalTitle = userTitle || `Histoire de ${characterData.name}`;
+    const coverPrompt = `${style.imageStyle}, professional children's book cover design, eye-catching composition, award-winning book cover art.
+MAIN COVER SCENE: Wide dramatic shot featuring ${characterData.name} (${characterData.description}) as the central hero in an engaging dynamic pose.
+STORY TITLE CONTEXT: "${finalTitle}" - the cover should reflect this theme
+COVER ELEMENTS: Vibrant eye-catching colors, professional book cover composition, magical atmosphere, empty space at top for title, commercial quality suitable for bookstore display.
+STYLE: ${style.imageStyle}, book cover illustration, professional publishing quality, marketable design, trending children's book covers, highly detailed, captivating and memorable, G-rated family-friendly.`;
+
+    const coverBase64 = await this.generateImage(coverPrompt, characterSeed, 999);
+    const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
+
+    console.log(`✅ Couverture sauvegardée: ${coverUrl}`);
+
+    return {
+      title: finalTitle,
+      coverUrl,
+      pages
+    };
   }
 
   // ======================================================
