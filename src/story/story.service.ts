@@ -67,11 +67,38 @@ export class StoryService {
         },
       });
 
-      // Sauvegarde les pages en BDD
+      // Sauvegarde les pages en BDD (avec validation stricte)
+      const validPagesToSave = result.pages.filter((page) => {
+        // Validation stricte pour éviter les erreurs Prisma
+        if (!page || typeof page !== 'object') {
+          console.warn('⚠️ Page invalide détectée (non objet):', page);
+          return false;
+        }
+        if (!page.page || typeof page.page !== 'number') {
+          console.warn('⚠️ Page avec pageIndex invalide:', page);
+          return false;
+        }
+        if (!page.text || typeof page.text !== 'string') {
+          console.warn('⚠️ Page avec text invalide:', page);
+          return false;
+        }
+        if (!page.imageUrl || typeof page.imageUrl !== 'string') {
+          console.warn('⚠️ Page avec imageUrl invalide:', page);
+          return false;
+        }
+        return true;
+      });
+
+      if (validPagesToSave.length === 0) {
+        throw new Error('Aucune page valide générée. Impossible de créer l\'histoire.');
+      }
+
+      console.log(`✅ Pages valides à sauvegarder: ${validPagesToSave.length}/${result.pages.length}`);
+
       await this.prisma.page.createMany({
-        data: result.pages.map((page) => ({
+        data: validPagesToSave.map((page) => ({
           storyId: story.id,
-          imageUrl: page.imageUrl || '',
+          imageUrl: page.imageUrl || '', // Fallback sur chaîne vide si undefined
           pageIndex: page.page,
           text: page.text,
         })),

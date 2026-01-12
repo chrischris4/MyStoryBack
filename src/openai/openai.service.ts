@@ -144,4 +144,49 @@ RESPECTE TOUJOURS la limite de 100 caractères pour le texte, mais sois GÉNÉRE
       throw new Error(`Échec de la génération avec OpenAI: ${error.message}`);
     }
   }
+
+  /**
+   * Génère du JSON structuré avec validation stricte
+   * Force OpenAI à retourner du JSON valide
+   * @param prompt Le prompt complet (incluant les instructions JSON)
+   * @param maxTokens Limite de tokens
+   * @returns Le JSON parsé en objet
+   */
+  async generateStructuredJson(prompt: string, maxTokens: number = 4000): Promise<any> {
+    try {
+      const completion = await this.openai.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are a JSON generator. You ONLY output valid JSON. Never output text before or after the JSON. Never use markdown code blocks.',
+          },
+          {
+            role: 'user',
+            content: prompt,
+          },
+        ],
+        max_tokens: maxTokens,
+        temperature: 0.8,
+        top_p: 1,
+        frequency_penalty: 0.7,
+        presence_penalty: 0.5,
+        response_format: { type: 'json_object' }, // 🎯 Force le mode JSON structuré
+      });
+
+      const jsonString = completion.choices[0]?.message?.content?.trim();
+
+      if (!jsonString) {
+        throw new Error('Aucun JSON généré par OpenAI');
+      }
+
+      // Parser directement (devrait toujours fonctionner avec response_format: json_object)
+      const parsedJson = JSON.parse(jsonString);
+
+      return parsedJson;
+    } catch (error) {
+      console.error('Erreur lors de la génération JSON avec OpenAI:', error);
+      throw new Error(`Échec de la génération JSON: ${error.message}`);
+    }
+  }
 }

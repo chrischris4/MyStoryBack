@@ -153,6 +153,108 @@ export class ReplicateService {
   }
 
   // ======================================================
+  // 🧹 Nettoie et valide le JSON pour gérer les guillemets dans les dialogues
+  // ======================================================
+  private cleanAndParseJson(jsonString: string): any {
+    try {
+      // 1. Supprimer les markdown code blocks
+      let cleaned = jsonString
+        .replace(/```json\n?/g, '')
+        .replace(/```\n?/g, '')
+        .trim();
+
+      // 2. Extraire uniquement le JSON (entre { et })
+      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        cleaned = jsonMatch[0];
+      }
+
+      // 3. Remplacer les guillemets typographiques par des guillemets normaux
+      cleaned = cleaned
+        .replace(/[""]/g, '"')
+        .replace(/['']/g, "'");
+
+      // 4. Première tentative de parsing
+      try {
+        return JSON.parse(cleaned);
+      } catch (firstError) {
+        console.log('⚠️ Première tentative échouée. Réparation des guillemets...');
+
+        // Méthode plus robuste : parser manuellement les valeurs JSON pour réparer les guillemets
+        // Trouve tous les champs "text" et "sceneDescription" et répare leurs valeurs
+
+        // Pattern pour capturer : "key": "value"
+        // On doit gérer les cas où value contient des " non échappés
+        cleaned = cleaned.replace(
+          /"(text|sceneDescription|title)"\s*:\s*"((?:[^"\\]|\\.)*)"/g,
+          (_match, key, value) => {
+            // Si la valeur contient déjà des \" échappés, les protéger temporairement
+            let fixedValue = value
+              .replace(/\\"/g, '<<<ALREADY_ESCAPED>>>')
+              // Échapper les " qui ne sont pas déjà échappés
+              .replace(/"/g, '\\"')
+              // Restaurer les \" qui étaient déjà échappés
+              .replace(/<<<ALREADY_ESCAPED>>>/g, '\\"');
+
+            return `"${key}": "${fixedValue}"`;
+          }
+        );
+
+        // 5. Deuxième tentative après réparation
+        try {
+          return JSON.parse(cleaned);
+        } catch (secondError) {
+          console.log('⚠️ Deuxième tentative échouée. Dernière tentative avec réparation agressive...');
+
+          // Dernière tentative : découper le JSON et reconstruire proprement
+          try {
+            // Extraire les pages individuellement avec regex
+            const pagesMatch = cleaned.match(/"pages"\s*:\s*\[([\s\S]*)\]/);
+            if (pagesMatch) {
+              const pagesContent = pagesMatch[1];
+
+              // Parser chaque page séparément
+              const pageObjects: any[] = [];
+              const pagePattern = /\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g;
+              const pageMatches = pagesContent.match(pagePattern);
+
+              if (pageMatches) {
+                for (const pageStr of pageMatches) {
+                  try {
+                    const page = JSON.parse(pageStr);
+                    pageObjects.push(page);
+                  } catch {
+                    // Si parsing échoue, essayer de nettoyer cette page spécifique
+                    continue;
+                  }
+                }
+              }
+
+              // Extraire le titre
+              const titleMatch = cleaned.match(/"title"\s*:\s*"([^"]*)"/);
+              const title = titleMatch ? titleMatch[1] : 'Histoire';
+
+              return {
+                title,
+                pages: pageObjects
+              };
+            }
+          } catch (thirdError) {
+            console.error('❌ Toutes les tentatives de réparation ont échoué');
+            throw thirdError;
+          }
+
+          throw secondError;
+        }
+      }
+    } catch (error) {
+      console.error('❌ Impossible de parser le JSON même après nettoyage:', error.message);
+      console.log('📄 JSON problématique (premiers 500 caractères):', jsonString.substring(0, 500));
+      throw error;
+    }
+  }
+
+  // ======================================================
   // 🎨 Obtenir les instructions de style pour les prompts
   // ======================================================
   private getStyleInstructions(style?: string): { characterStyle: string; imageStyle: string } {
@@ -336,11 +438,20 @@ Page ${Math.ceil(numberOfPages*3/4)+1}-${numberOfPages} : Résolution satisfaisa
 </examples>
 
 <output_format>
-⚠️ CRITICAL: Return ONLY pure JSON, NOTHING ELSE (no text before/after, no markdown code blocks, no explanation)
+⚠️⚠️⚠️ CRITICAL JSON REQUIREMENTS ⚠️⚠️⚠️
 
-Strict JSON format:
+YOU MUST RETURN **ONLY** VALID JSON - NOTHING ELSE:
+❌ NO text before the opening {
+❌ NO text after the closing }
+❌ NO markdown code blocks (\`\`\`json)
+❌ NO explanations or comments
+❌ NO line breaks inside string values
+
+✅ ONLY pure JSON starting with { and ending with }
+
+EXACT STRUCTURE (copy this):
 {
-  "title": "Creative catchy title",
+  "title": "Creative catchy title here",
   "pages": [
     {
       "pageNumber": 1,
@@ -350,11 +461,25 @@ Strict JSON format:
   ]
 }
 
-⚠️ VERIFY your JSON is valid:
-- Double quotes only (no single quotes)
-- Escape quotes in text with backslash
-- No line breaks in values
-- No comma after last element
+JSON SYNTAX RULES (causing 90% of errors):
+1. Use ONLY double quotes (") for JSON keys and string delimiters
+2. For dialogue in French text, you have TWO OPTIONS:
+   OPTION A (PREFERRED): Use single quotes (guillemets simples)
+   OPTION B: Escape double quotes with backslash: \\"
+3. NO line breaks in string values (use spaces instead)
+4. NO trailing comma after last array/object element
+5. ALL strings must be on one line
+
+EXAMPLES of CORRECT text with dialogue:
+✅ GOOD (Option A - single quotes): "text": "Léo dit 'Bonjour!' et sourit."
+✅ GOOD (Option B - escaped): "text": "Léo dit \\"Bonjour!\\" et sourit."
+❌ BAD (not escaped): "text": "Léo dit "Bonjour!" et sourit."
+
+BEFORE SENDING: Ask yourself:
+- Does my response start with { ?
+- Does my response end with } ?
+- Did I use ONLY double quotes?
+- Are there NO line breaks in my strings?
 </output_format>
 
 <verification>
@@ -369,27 +494,86 @@ Avant de générer, vérifie mentalement :
 Génère maintenant les ${numberOfPages} pages en respectant TOUTES ces règles.
 `.trim();
 
-    const storyJson = await this.generateText(storyPrompt);
-
+    // 🎯 MÉTHODE PRINCIPALE : Utiliser le mode JSON structuré d'OpenAI
     let storyData: any;
     try {
-      const cleanJson = storyJson.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-      storyData = JSON.parse(cleanJson);
+      console.log('🎯 Génération JSON structuré avec OpenAI...');
+      storyData = await this.openaiService.generateStructuredJson(storyPrompt, 4000);
+
+      // ✅ Validation de la structure
+      if (!storyData.pages || !Array.isArray(storyData.pages) || storyData.pages.length === 0) {
+        throw new Error('Structure JSON invalide: pages manquantes ou vides');
+      }
+
+      if (!storyData.title || typeof storyData.title !== 'string') {
+        throw new Error('Structure JSON invalide: title manquant');
+      }
+
+      console.log(`✅ JSON structuré reçu avec succès: ${storyData.pages.length} pages`);
+      console.log(`📕 Titre: ${storyData.title}`);
+
     } catch (err) {
-      console.warn('⚠️ Erreur parsing JSON. Génération page par page.');
-      return this.generateSimpleStory(prompt, numberOfPages, characterData, characterSeed, storyId, styleInstructions, userTitle);
+      console.error('❌ Erreur génération JSON structuré:', err.message);
+
+      // 🔄 FALLBACK : Essayer avec la méthode classique + retry
+      console.log('🔄 Fallback: Tentative avec génération texte classique...');
+
+      try {
+        const storyJson = await this.generateText(storyPrompt, 4000);
+
+        // 🧹 Utiliser la méthode de nettoyage avancée qui gère les guillemets dans les dialogues
+        storyData = this.cleanAndParseJson(storyJson);
+
+        // ✅ Validation de la structure
+        if (!storyData.pages || !Array.isArray(storyData.pages) || storyData.pages.length === 0) {
+          throw new Error('Structure JSON invalide: pages manquantes ou vides');
+        }
+
+        console.log(`✅ JSON parsé avec succès (méthode classique): ${storyData.pages.length} pages`);
+
+      } catch (fallbackErr) {
+        console.error('❌ Fallback échoué:', fallbackErr.message);
+        console.warn('⚠️ Utilisation de generateSimpleStory (qualité améliorée).');
+        return this.generateSimpleStory(prompt, numberOfPages, characterData, characterSeed, storyId, styleInstructions, userTitle);
+      }
     }
 
     const pages: StoryPage[] = [];
-    
+
+    // 🧹 Filtrer et valider les pages avant traitement
+    const validPages = storyData.pages
+      .filter((page: any) => {
+        // Vérifier que la page a toutes les propriétés requises
+        if (!page || typeof page !== 'object') {
+          console.warn('⚠️ Page invalide (non objet):', page);
+          return false;
+        }
+        if (!page.pageNumber || typeof page.pageNumber !== 'number') {
+          console.warn('⚠️ Page avec pageNumber invalide:', page);
+          return false;
+        }
+        if (!page.text || typeof page.text !== 'string') {
+          console.warn('⚠️ Page avec text invalide:', page);
+          return false;
+        }
+        if (!page.sceneDescription || typeof page.sceneDescription !== 'string') {
+          console.warn('⚠️ Page avec sceneDescription invalide:', page);
+          return false;
+        }
+        return true;
+      })
+      .slice(0, numberOfPages); // Limiter au nombre de pages demandé
+
+    console.log(`✅ Pages valides à traiter: ${validPages.length}/${storyData.pages.length}`);
+
     // ✅ Étape 3 : Générer les images avec cohérence (seed varié par page)
-    for (const page of storyData.pages.slice(0, numberOfPages)) {
+    for (const page of validPages) {
       // 🎯 Prompt optimisé pour SDXL : LA SCÈNE D'ABORD, le personnage ensuite, avec le STYLE demandé
       const imagePrompt = `${styleInstructions.imageStyle}, full scene composition, wide shot showing complete environment.
 SCENE: ${page.sceneDescription}.
 The main character (${characterData.description}) is integrated naturally in this scene, not in close-up portrait.
 Detailed background with rich environmental elements, whimsical, innocent, cute, highly detailed, family-friendly art for ages 3-8, trending on artstation, G-rated content.`;
-      
+
       console.log(`🖼️ Génération image page ${page.pageNumber}`);
 
       // ✅ Passe le numéro de page comme variation
@@ -465,29 +649,98 @@ STYLE: ${styleInstructions.imageStyle}, book cover illustration, professional pu
     // 🎨 Utiliser le style par défaut si non fourni
     const style = styleInstructions || this.getStyleInstructions();
 
-    for (let i = 1; i <= numberOfPages; i++) {
-      const textPrompt = `Écris la page ${i} sur ${numberOfPages} d'une histoire pour enfants avec ${characterData.name}.
+    // 🧠 NOUVELLE APPROCHE : Générer TOUTE l'histoire en une seule fois (comme méthode principale)
+    // mais sans demander le JSON complet - juste le plan narratif
+    const storyPlanPrompt = `Tu es un auteur professionnel de livres pour enfants.
+
+Personnage principal : ${characterData.name}
+Description : ${characterData.description}
+Thème : "${prompt}"
+Pages : ${numberOfPages}
+
+🎯 MISSION : Crée une histoire complète en ${numberOfPages} pages
+
+RÈGLES STRICTES :
+1. DIVERSITÉ DES ACTIONS : Chaque page doit avoir une action UNIQUE et DIFFÉRENTE
+2. STRUCTURE NARRATIVE : Début captivant → Aventure → Résolution satisfaisante
+3. TEXTE COURT : Maximum 100 caractères par page
+4. COHÉRENCE : Le personnage garde la même apparence partout
+
+Liste d'actions VARIÉES à utiliser (TOUTES DIFFÉRENTES) :
+• Pages 1-2 : découvrir, s'éveiller, partir, préparer, rencontrer
+• Milieu : grimper, construire, cuisiner, nager, voler, creuser, peindre, danser, sauter, explorer, lire, dessiner, jardiner
+• Fin : partager, célébrer, apprendre, accomplir, rentrer, dormir
+
+Génère ${numberOfPages} pages numérotées avec :
+- Page X: [texte court < 100 caractères]
+
+Exemple:
+- Page 1: Léo découvre une grotte mystérieuse.
+- Page 2: Il grimpe vers un trésor brillant.
+- Page 3: Une cascade magique le surprend.`;
+
+    console.log('📝 Génération du plan narratif complet...');
+    const storyPlan = await this.generateText(storyPlanPrompt);
+    console.log('✅ Plan narratif généré:', storyPlan);
+
+    // 📖 Parser le plan pour extraire les textes de chaque page
+    const pageTexts: string[] = [];
+    const lines = storyPlan.split('\n');
+    for (const line of lines) {
+      const match = line.match(/^-?\s*Page\s+\d+\s*:\s*(.+)/i);
+      if (match) {
+        pageTexts.push(match[1].trim());
+      }
+    }
+
+    // Si pas assez de pages extraites, on génère page par page (vraiment fallback)
+    if (pageTexts.length < numberOfPages) {
+      console.warn('⚠️ Extraction incomplète du plan. Génération page par page...');
+      for (let i = 1; i <= numberOfPages; i++) {
+        const textPrompt = `Écris UNIQUEMENT le texte (pas de numéro) de la page ${i} sur ${numberOfPages} d'une histoire pour enfants avec ${characterData.name}.
 Thème: "${prompt}".
-RÈGLES:
-- TRÈS COURT (maximum 100 caractères)
-- Action DIFFÉRENTE de toutes les autres pages (ne répète jamais la même action)
-- Progression narrative cohérente (page ${i}/${numberOfPages})`;
-      const text = await this.generateText(textPrompt);
+Maximum 100 caractères. Action unique et différente.`;
+        const text = await this.generateText(textPrompt);
+        pageTexts.push(text.trim());
+      }
+    }
 
-      // 🎬 Demander une description de scène riche et UNIQUE
-      const scenePrompt = `Describe in English a UNIQUE and DETAILED children's book illustration scene for page ${i}/${numberOfPages}: "${text}".
+    // 🎬 Maintenant générer les scènes et images avec le contexte complet
+    const usedActions = new Set<string>(); // Pour tracker les actions et éviter doublons
 
-CRITICAL: This scene MUST be DIFFERENT from all other pages. Use a UNIQUE action.
+    for (let i = 1; i <= numberOfPages; i++) {
+      const text = pageTexts[i - 1] || `Page ${i} de l'histoire`;
 
-Include:
-- The SPECIFIC and UNIQUE action the character (${characterData.name}) is doing
-- VARIED detailed environment/setting (different from other pages)
-- Specific objects present in this particular scene
-- Atmosphere and visual details (lighting, weather, mood)
-- Full scene composition (NOT a close-up portrait)
+      // 🎬 Demander une description de scène UNIQUE avec contexte global
+      const scenePrompt = `You are creating page ${i}/${numberOfPages} of a children's story.
 
-Minimum 30 words. Make it visually interesting and distinct.`;
+CHARACTER: ${characterData.name} (${characterData.description})
+PAGE TEXT: "${text}"
+FULL STORY CONTEXT: ${storyPlan}
+
+🎯 CREATE A UNIQUE, DETAILED SCENE for THIS SPECIFIC PAGE:
+
+CRITICAL RULES:
+1. UNIQUE ACTION: The character must do a SPECIFIC action never repeated in the story
+   ${usedActions.size > 0 ? `ALREADY USED ACTIONS (DO NOT REUSE): ${Array.from(usedActions).join(', ')}` : ''}
+2. RICH ENVIRONMENT: Include 3-5 specific environmental elements
+3. SPECIFIC OBJECTS: Name concrete objects in the scene
+4. CINEMATIC COMPOSITION: Wide shot, NOT close-up portrait
+5. VISUAL ATMOSPHERE: Describe lighting, colors, mood
+6. MINIMUM 35 WORDS
+
+OUTPUT FORMAT:
+[Character name] [specific unique action verb], [detailed environment with 3+ elements], [specific objects], [spatial composition], [lighting/atmosphere]
+
+Example: "Léo carefully stepping into a mysterious cave entrance, holding a glowing lantern, surrounded by moss-covered boulders and hanging vines, sparkling crystals in walls, warm afternoon sunlight filtering through, wide shot, atmosphere of adventure"`;
+
       const sceneDescription = await this.generateText(scenePrompt);
+
+      // Extraire le verbe d'action pour éviter la répétition
+      const actionMatch = sceneDescription.match(/\b(discover|climb|build|swim|fly|dig|paint|dance|jump|explore|read|draw|cook|celebrate|learn|share|step|reach|hold|walk|stand|look|run|sit)ing?\b/i);
+      if (actionMatch) {
+        usedActions.add(actionMatch[1].toLowerCase());
+      }
 
       const imgPrompt = `${style.imageStyle}, full scene composition, wide shot showing complete environment.
 SCENE: ${sceneDescription}.
