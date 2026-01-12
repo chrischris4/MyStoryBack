@@ -462,6 +462,7 @@ export class GroupService {
       },
     });
   }
+  
 
   /**
    * Quitter un groupe

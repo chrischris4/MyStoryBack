@@ -15,7 +15,7 @@ import { Story, StoryStyles } from 'generated/prisma/client';
 
 @Controller('story')
 export class StoryController {
-  constructor(private readonly storyService: StoryService) {}
+  constructor(private readonly storyService: StoryService) { }
 
   @Post('create')
   async createStory(
@@ -55,6 +55,15 @@ export class StoryController {
   findOne(@Param('id', ParseIntPipe) id: number) {
     // console.log('🎯 ID reçu par l\'API :', id);
     return this.storyService.findOne(id);
+  }
+
+  @Get(':id/groups')
+  getStoryGroups(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: any,
+  ) {
+    if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
+    return this.storyService.getStoryGroups(id, user.userId);
   }
 
   // @Post('admin')

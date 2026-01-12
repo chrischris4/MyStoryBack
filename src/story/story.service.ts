@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { GeminiService } from '../gemini/gemini.service';
 import { Prisma, Story, StoryStyles } from '../../generated/prisma';
@@ -10,7 +10,7 @@ export class StoryService {
     private prisma: PrismaService,
     private geminiService: GeminiService,
     private replicateService: ReplicateService, // ✅ Nouveau service
-  ) {}
+  ) { }
 
   async createStory(
     userId: number,
@@ -123,7 +123,7 @@ export class StoryService {
     } catch (error) {
       // ❌ En cas d'erreur, supprimer l'histoire créée (rollback manuel)
       console.error('❌ Erreur lors de la génération:', error);
-      await this.prisma.story.delete({ where: { id: story.id } }).catch(() => {});
+      await this.prisma.story.delete({ where: { id: story.id } }).catch(() => { });
       throw error;
     }
   }
@@ -193,6 +193,54 @@ export class StoryService {
       orderBy: { createdAt: 'desc' },
     });
   }
+
+  /**
+ * Récupérer les groupes où une histoire est partagée
+ * (seulement les groupes dont l'utilisateur est membre)
+ */async getStoryGroups(storyId: number, userId: number) {
+  // Vérifier que l'histoire existe et appartient à l'utilisateur
+  const story = await this.prisma.story.findUnique({
+    where: { id: storyId },
+  });
+
+  if (!story) {
+    throw new NotFoundException('Histoire non trouvée');
+  }
+
+  if (story.userId !== userId) {
+    throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
+  }
+
+  // Récupérer les groupes où cette histoire est partagée
+  // via la table de jointure GroupStory
+  const groups = await this.prisma.group.findMany({
+    where: {
+      stories: {
+        some: {
+          storyId: storyId, // GroupStory.storyId
+        },
+      },
+      members: {
+        some: {
+          userId: userId, // L'utilisateur doit être membre du groupe
+        },
+      },
+    },
+    select: {
+      id: true,
+      name: true,
+      _count: {
+        select: {
+          members: true,
+        },
+      },
+    },
+  });
+
+  return groups;
+}
+
+
 
   /**
    * Bascule le statut isShared d'une histoire (true ↔ false)
