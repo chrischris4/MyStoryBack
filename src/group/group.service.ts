@@ -7,7 +7,7 @@ import { InviteUserDto } from './dto/invite-user.dto';
 
 @Injectable()
 export class GroupService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   /**
    * Créer un nouveau groupe
@@ -462,7 +462,7 @@ export class GroupService {
       },
     });
   }
-  
+
 
   /**
    * Quitter un groupe
@@ -562,33 +562,87 @@ export class GroupService {
   }
 
   async getMembers(groupId: number, userId: number) {
-  // Vérifier que l'utilisateur est membre du groupe
-  const membership = await this.prisma.groupMember.findFirst({
-    where: {
-      groupId,
-      userId,
-    },
-  });
+    // Vérifier que l'utilisateur est membre du groupe
+    const membership = await this.prisma.groupMember.findFirst({
+      where: {
+        groupId,
+        userId,
+      },
+    });
 
-  if (!membership) {
-    throw new ForbiddenException('Vous devez être membre du groupe pour voir ses membres');
-  }
+    if (!membership) {
+      throw new ForbiddenException('Vous devez être membre du groupe pour voir ses membres');
+    }
 
-  // Récupérer tous les membres du groupe
-  return this.prisma.groupMember.findMany({
-    where: { groupId },
-    include: {
-      user: {
-        include: {
-          profil: true,
+    // Récupérer tous les membres du groupe
+    return this.prisma.groupMember.findMany({
+      where: { groupId },
+      include: {
+        user: {
+          include: {
+            profil: true,
+          },
         },
       },
-    },
-    orderBy: [
-      { role: 'desc' }, // OWNER en premier, puis ADMIN, puis MEMBER
-      { joinedAt: 'asc' },
-    ],
-  });
-}
+      orderBy: [
+        { role: 'desc' }, // OWNER en premier, puis ADMIN, puis MEMBER
+        { joinedAt: 'asc' },
+      ],
+    });
+  }
+
+  async getGroupStories(groupId: number, userId: number) {
+    // Vérifier que l'utilisateur est membre du groupe
+    const membership = await this.prisma.groupMember.findFirst({
+      where: {
+        groupId,
+        userId,
+      },
+    });
+
+    if (!membership) {
+      throw new ForbiddenException('Vous devez être membre du groupe pour voir ses histoires');
+    }
+
+    // Récupérer toutes les stories partagées avec ce groupe
+    const groupStories = await this.prisma.groupStory.findMany({
+      where: { groupId },
+      include: {
+        story: {
+          select: {
+            id: true,
+            title: true,
+            coverUrl: true,
+            createdAt: true,
+            user: {
+              select: {
+                email: true,
+                profil: {
+                  select: {
+                    name: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    return groupStories.map((gs) => ({
+      id: gs.story.id,
+      title: gs.story.title,
+      coverUrl: gs.story.coverUrl,
+      createdAt: gs.story.createdAt,
+      author: {
+        email: gs.story.user.email,
+        profil: gs.story.user.profil,
+      },
+    }));
+  }
+
 
 }

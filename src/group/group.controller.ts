@@ -44,6 +44,20 @@ export class GroupController {
     return this.groupService.findAllByUser(user.userId);
   }
 
+
+  /**
+   * Récupérer toutes les histoires d'un grp
+   */
+  @Get(':id/stories')
+  getGroupStories(
+    @Param('id', ParseIntPipe) groupId: number,
+    @CurrentUser() user: any,
+  ) {
+    if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
+    return this.groupService.getGroupStories(groupId, user.userId);
+  }
+
+
   /**
    * Récupérer les invitations reçues
    */

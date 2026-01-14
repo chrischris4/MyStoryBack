@@ -70,6 +70,78 @@ model Story {
   updatedAt  DateTime        @updatedAt
 }
 
+//////////////////////
+// Système de Groupes
+//////////////////////
+
+model Group {
+  id          Int             @id @default(autoincrement())
+  name        String
+  description String?
+  imageUrl    String? // Photo du groupe
+  ownerId     Int // Créateur du groupe
+  owner       User            @relation("GroupOwner", fields: [ownerId], references: [id])
+  members     GroupMember[] // Membres du groupe
+  invitations GroupInvitation[] // Invitations en attente
+  stories     GroupStory[] // Histoires partagées dans le groupe
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([ownerId])
+}
+
+model GroupMember {
+  id        Int      @id @default(autoincrement())
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId   Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  role      GroupRole @default(MEMBER) // Rôle dans le groupe
+  joinedAt  DateTime @default(now())
+
+  @@unique([groupId, userId]) // Un utilisateur ne peut être membre qu'une seule fois
+  @@index([userId])
+  @@index([groupId])
+}
+
+model GroupInvitation {
+  id         Int              @id @default(autoincrement())
+  group      Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId    Int
+  inviter    User             @relation("SentInvitations", fields: [inviterId], references: [id])
+  inviterId  Int // Qui a envoyé l'invitation
+  invitee    User             @relation("ReceivedInvitations", fields: [inviteeId], references: [id])
+  inviteeId  Int // Qui a reçu l'invitation
+  status     InvitationStatus @default(PENDING)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([groupId, inviteeId]) // Une seule invitation par personne et par groupe
+  @@index([inviteeId])
+  @@index([groupId])
+}
+
+model GroupStory {
+  id        Int      @id @default(autoincrement())
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId   Int
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  storyId   Int
+  sharedBy  User     @relation(fields: [sharedById], references: [id])
+  sharedById Int // Qui a partagé l'histoire dans le groupe
+  createdAt DateTime @default(now())
+
+  @@unique([groupId, storyId]) // Une histoire ne peut être partagée qu'une fois par groupe
+  @@index([groupId])
+  @@index([storyId])
+}
+
+enum GroupRole {
+  OWNER // Propriétaire du groupe (tous les droits)
+  ADMIN // Administrateur (peut inviter, exclure des membres)
+  MEMBER // Membre simple
+}
+
 enum StoryStyles {
   CLASSIQUE
   REALIST
@@ -205,77 +277,7 @@ enum TransactionStatus {
   CANCELLED // Annulé
 }
 
-//////////////////////
-// Système de Groupes
-//////////////////////
 
-model Group {
-  id          Int             @id @default(autoincrement())
-  name        String
-  description String?
-  imageUrl    String? // Photo du groupe
-  ownerId     Int // Créateur du groupe
-  owner       User            @relation("GroupOwner", fields: [ownerId], references: [id])
-  members     GroupMember[] // Membres du groupe
-  invitations GroupInvitation[] // Invitations en attente
-  stories     GroupStory[] // Histoires partagées dans le groupe
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-
-  @@index([ownerId])
-}
-
-model GroupMember {
-  id        Int      @id @default(autoincrement())
-  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  groupId   Int
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    Int
-  role      GroupRole @default(MEMBER) // Rôle dans le groupe
-  joinedAt  DateTime @default(now())
-
-  @@unique([groupId, userId]) // Un utilisateur ne peut être membre qu'une seule fois
-  @@index([userId])
-  @@index([groupId])
-}
-
-model GroupInvitation {
-  id         Int              @id @default(autoincrement())
-  group      Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  groupId    Int
-  inviter    User             @relation("SentInvitations", fields: [inviterId], references: [id])
-  inviterId  Int // Qui a envoyé l'invitation
-  invitee    User             @relation("ReceivedInvitations", fields: [inviteeId], references: [id])
-  inviteeId  Int // Qui a reçu l'invitation
-  status     InvitationStatus @default(PENDING)
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @updatedAt
-
-  @@unique([groupId, inviteeId]) // Une seule invitation par personne et par groupe
-  @@index([inviteeId])
-  @@index([groupId])
-}
-
-model GroupStory {
-  id        Int      @id @default(autoincrement())
-  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  groupId   Int
-  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
-  storyId   Int
-  sharedBy  User     @relation(fields: [sharedById], references: [id])
-  sharedById Int // Qui a partagé l'histoire dans le groupe
-  createdAt DateTime @default(now())
-
-  @@unique([groupId, storyId]) // Une histoire ne peut être partagée qu'une fois par groupe
-  @@index([groupId])
-  @@index([storyId])
-}
-
-enum GroupRole {
-  OWNER // Propriétaire du groupe (tous les droits)
-  ADMIN // Administrateur (peut inviter, exclure des membres)
-  MEMBER // Membre simple
-}
 
 enum InvitationStatus {
   PENDING // En attente de réponse
