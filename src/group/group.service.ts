@@ -210,16 +210,17 @@ export class GroupService {
     let inviteeId: number;
     if (dto.userId) {
       inviteeId = dto.userId;
-    } else if (dto.email) {
-      const user = await this.prisma.user.findUnique({
-        where: { email: dto.email },
+    } else if (dto.name) {
+      const profil = await this.prisma.profil.findUnique({
+        where: { name: dto.name },
+        include: { user: true },
       });
-      if (!user) {
-        throw new NotFoundException('Utilisateur introuvable avec cet email');
+      if (!profil || !profil.user) {
+        throw new NotFoundException('Utilisateur introuvable avec ce nom');
       }
-      inviteeId = user.id;
+      inviteeId = profil.user.id;
     } else {
-      throw new BadRequestException('Vous devez fournir un userId ou un email');
+      throw new BadRequestException('Vous devez fournir un userId ou un name');
     }
 
     // Vérifier que l'utilisateur n'est pas déjà membre

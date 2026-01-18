@@ -115,7 +115,7 @@ export class GroupController {
   /**
    * Accepter une invitation
    */
-  @Post('invitations/:id/accept')
+  @Post('invitation/:id/accept')
   acceptInvitation(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: any) {
     if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
     return this.groupService.acceptInvitation(id, user.userId);
@@ -124,7 +124,7 @@ export class GroupController {
   /**
    * Refuser une invitation
    */
-  @Post('invitations/:id/decline')
+  @Post('invitation/:id/decline')
   declineInvitation(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: any) {
     if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
     return this.groupService.declineInvitation(id, user.userId);

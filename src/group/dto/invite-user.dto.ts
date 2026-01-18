@@ -1,4 +1,4 @@
-import { IsEmail, IsInt, IsOptional } from 'class-validator';
+import { IsInt, IsOptional, IsString } from 'class-validator';
 
 export class InviteUserDto {
   @IsOptional()
@@ -6,6 +6,6 @@ export class InviteUserDto {
   userId?: number; // Inviter par ID utilisateur
 
   @IsOptional()
-  @IsEmail()
-  email?: string; // Inviter par email
+  @IsString()
+  name?: string; // Inviter par nom d'utilisateur
 }
