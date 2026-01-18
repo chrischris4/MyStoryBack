@@ -160,7 +160,7 @@ model FavoriteStory {
   id        Int      @id @default(autoincrement())
   user      User     @relation(fields: [userId], references: [id])
   userId    Int
-  story     Story    @relation(fields: [storyId], references: [id])
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
   storyId   Int
   createdAt DateTime @default(now())
 
