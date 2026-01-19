@@ -5,7 +5,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = "postgresql://monuser:monpassword@localhost:5432/mystorydb?schema=public"
+  url      = env("DATABASE_PUBLIC_URL")
 }
 
 model Notification {
