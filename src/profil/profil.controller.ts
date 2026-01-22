@@ -1,5 +1,6 @@
 // src/profil/profil.controller.ts
-import { Controller, Get, Patch, Body } from '@nestjs/common';
+import { Controller, Get, Patch, Body, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ProfilService } from './profil.service';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { UpdateProfilDto } from './dto/update-profil.dto';
@@ -14,10 +15,12 @@ export class ProfilController {
   }
 
   @Patch()
-updateProfile(
-  @CurrentUser() user: any,
-  @Body() body: UpdateProfilDto,
-) {
-  return this.profilService.update(user.userId, body);
-}
+  @UseInterceptors(FileInterceptor('image'))
+  updateProfile(
+    @CurrentUser() user: any,
+    @Body() body: UpdateProfilDto,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    return this.profilService.update(user.userId, body, file);
+  }
 }

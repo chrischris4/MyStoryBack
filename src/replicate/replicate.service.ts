@@ -1,9 +1,9 @@
 import { Injectable, HttpException } from '@nestjs/common';
 import Replicate from 'replicate';
-import * as fs from 'fs';
-import * as path from 'path';
 import axios from 'axios';
 import { OpenAIService } from '../openai/openai.service';
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import sharp from 'sharp';
 
 type StoryPage = {
   page: number;
@@ -21,7 +21,9 @@ type StoryResult = {
 @Injectable()
 export class ReplicateService {
   private replicate: Replicate;
-  private baseUrl: string;
+  private s3Client: S3Client;
+  private r2BucketName: string;
+  private r2PublicUrl: string;
 
   constructor(private readonly openaiService: OpenAIService) {
     const replicateToken = process.env.REPLICATE_API_TOKEN;
@@ -33,10 +35,28 @@ export class ReplicateService {
       auth: replicateToken,
     });
 
-    this.baseUrl = process.env.BASE_URL || 'http://192.168.1.95:3000';
+    // Configuration Cloudflare R2
+    const r2AccountId = process.env.R2_ACCOUNT_ID;
+    const r2AccessKeyId = process.env.R2_ACCESS_KEY_ID;
+    const r2SecretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+    this.r2BucketName = process.env.R2_BUCKET_NAME || 'mystory-images';
+    this.r2PublicUrl = process.env.R2_PUBLIC_URL || '';
 
-    console.log('✅ Replicate Service prêt (avec OpenAI)');
-    console.log(`📍 Base URL: ${this.baseUrl}`);
+    if (!r2AccountId || !r2AccessKeyId || !r2SecretAccessKey) {
+      throw new Error('❌ Configuration R2 manquante dans .env (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY)');
+    }
+
+    this.s3Client = new S3Client({
+      region: 'auto',
+      endpoint: `https://${r2AccountId}.r2.cloudflarestorage.com`,
+      credentials: {
+        accessKeyId: r2AccessKeyId,
+        secretAccessKey: r2SecretAccessKey,
+      },
+    });
+
+    console.log('✅ Replicate Service prêt (avec OpenAI + Cloudflare R2)');
+    console.log(`📍 R2 Bucket: ${this.r2BucketName}`);
   }
 
   // ======================================================
@@ -79,8 +99,8 @@ export class ReplicateService {
             input: {
               prompt: prompt,
               negative_prompt: "ugly, blurry, poor quality, distorted, deformed, duplicate, watermark, signature, text, words, low resolution, pixelated, multiple characters, copy, clone, nsfw, adult content, inappropriate",
-              width: 1024,
-              height: 1024,
+              width: 1344,
+              height: 768,
               num_outputs: 1,
               scheduler: "DPMSolverMultistep",
               num_inference_steps: 30,
@@ -789,21 +809,24 @@ STYLE: ${style.imageStyle}, book cover illustration, professional publishing qua
   }
 
   // ======================================================
-  // 🖼️ Sauvegarde locale
+  // 🖼️ Sauvegarde sur Cloudflare R2 (WebP)
   // ======================================================
   private async saveImage(base64: string, fileName: string, storyId?: number): Promise<string> {
-    // 📁 Si on a un storyId, créer un sous-dossier pour cette histoire
-    const baseDir = path.resolve('./images');
-    const dir = storyId ? path.join(baseDir, `story_${storyId}`) : baseDir;
+    const webpFileName = fileName.replace(/\.(png|jpg|jpeg)$/i, '.webp');
+    const key = storyId ? `story_${storyId}/${webpFileName}` : webpFileName;
 
-    if (!fs.existsSync(baseDir)) fs.mkdirSync(baseDir);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const buffer = Buffer.from(base64, 'base64');
+    const webpBuffer = await sharp(buffer).webp({ quality: 85 }).toBuffer();
 
-    const filePath = path.join(dir, fileName);
-    fs.writeFileSync(filePath, Buffer.from(base64, 'base64'));
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.r2BucketName,
+        Key: key,
+        Body: webpBuffer,
+        ContentType: 'image/webp',
+      }),
+    );
 
-    // 🌐 URL retournée
-    const urlPath = storyId ? `story_${storyId}/${fileName}` : fileName;
-    return `${this.baseUrl}/images/${urlPath}`;
+    return `${this.r2PublicUrl}/${key}`;
   }
 }
