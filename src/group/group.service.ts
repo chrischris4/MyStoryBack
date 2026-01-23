@@ -4,10 +4,14 @@ import { Group, GroupMember, GroupInvitation, GroupStory, GroupRole, InvitationS
 import { CreateGroupDto } from './dto/create-group.dto';
 import { UpdateGroupDto } from './dto/update-group.dto';
 import { InviteUserDto } from './dto/invite-user.dto';
+import { NotificationService } from '../notification/notification.service';
 
 @Injectable()
 export class GroupService {
-  constructor(private prisma: PrismaService) { }
+  constructor(
+    private prisma: PrismaService,
+    private notificationService: NotificationService,
+  ) { }
 
   /**
    * Créer un nouveau groupe
@@ -252,7 +256,7 @@ export class GroupService {
     }
 
     // Créer l'invitation
-    return this.prisma.groupInvitation.create({
+    const invitation = await this.prisma.groupInvitation.create({
       data: {
         groupId,
         inviterId,
@@ -260,15 +264,7 @@ export class GroupService {
         status: InvitationStatus.PENDING,
       },
       include: {
-        group: {
-          include: {
-            owner: {
-              include: {
-                profil: true,
-              },
-            },
-          },
-        },
+        group: true,
         inviter: {
           include: {
             profil: true,
@@ -281,6 +277,17 @@ export class GroupService {
         },
       },
     });
+
+    // Envoyer notification push + DB
+    const inviterName = invitation.inviter.profil?.name || 'Quelqu\'un';
+    await this.notificationService.notifyInvitationReceived(
+      inviteeId,
+      inviterName,
+      invitation.group.name,
+      groupId,
+    );
+
+    return invitation;
   }
 
   /**
@@ -325,6 +332,10 @@ export class GroupService {
   async acceptInvitation(invitationId: number, userId: number): Promise<GroupMember> {
     const invitation = await this.prisma.groupInvitation.findUnique({
       where: { id: invitationId },
+      include: {
+        group: true,
+        invitee: { include: { profil: true } },
+      },
     });
 
     if (!invitation) {
@@ -346,7 +357,7 @@ export class GroupService {
     });
 
     // Ajouter l'utilisateur comme membre du groupe
-    return this.prisma.groupMember.create({
+    const member = await this.prisma.groupMember.create({
       data: {
         groupId: invitation.groupId,
         userId: userId,
@@ -369,6 +380,17 @@ export class GroupService {
         },
       },
     });
+
+    // Notifier l'inviteur (push + DB)
+    const inviteeName = invitation.invitee.profil?.name || 'Quelqu\'un';
+    await this.notificationService.notifyInvitationAccepted(
+      invitation.inviterId,
+      inviteeName,
+      invitation.group.name,
+      invitation.groupId,
+    );
+
+    return member;
   }
 
   /**
@@ -377,6 +399,10 @@ export class GroupService {
   async declineInvitation(invitationId: number, userId: number): Promise<void> {
     const invitation = await this.prisma.groupInvitation.findUnique({
       where: { id: invitationId },
+      include: {
+        group: true,
+        invitee: { include: { profil: true } },
+      },
     });
 
     if (!invitation) {
@@ -396,6 +422,15 @@ export class GroupService {
       where: { id: invitationId },
       data: { status: InvitationStatus.DECLINED },
     });
+
+    // Notifier l'inviteur (DB seulement)
+    const inviteeName = invitation.invitee.profil?.name || 'Quelqu\'un';
+    await this.notificationService.notifyInvitationDeclined(
+      invitation.inviterId,
+      inviteeName,
+      invitation.group.name,
+      invitation.groupId,
+    );
   }
 
   /**
@@ -436,7 +471,7 @@ export class GroupService {
     }
 
     // Partager l'histoire
-    return this.prisma.groupStory.create({
+    const groupStory = await this.prisma.groupStory.create({
       data: {
         groupId,
         storyId,
@@ -460,8 +495,31 @@ export class GroupService {
             profil: true,
           },
         },
+        group: {
+          include: {
+            members: true,
+          },
+        },
       },
     });
+
+    // Notifier les autres membres du groupe (push + DB)
+    const otherMemberIds = groupStory.group.members
+      .map((m) => m.userId)
+      .filter((id) => id !== userId);
+
+    if (otherMemberIds.length > 0) {
+      const authorName = groupStory.sharedBy.profil?.name || 'Quelqu\'un';
+      await this.notificationService.notifyNewGroupStory(
+        otherMemberIds,
+        authorName,
+        groupStory.group.name,
+        storyId,
+        groupId,
+      );
+    }
+
+    return groupStory;
   }
 
 

@@ -2,28 +2,54 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateFavoriteStoryDto } from './dto/create-favorite-story.dto';
 import { Story } from 'generated/prisma';
+import { NotificationService } from '../notification/notification.service';
 
 @Injectable()
 export class FavoriteStoryService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private notificationService: NotificationService,
+  ) {}
 
   async addFavorite(userId: number, storyId: number) {
-    // ✅ Utilise upsert pour être idempotent :
-    // Si le favori existe déjà, ne fait rien et retourne l'existant
-    // Sinon, le crée
-    return this.prisma.favoriteStory.upsert({
-      where: {
-        userId_storyId: {
-          userId,
-          storyId,
-        },
-      },
-      update: {}, // Ne rien faire si existe déjà
-      create: {
-        userId,
-        storyId,
-      },
+    // Vérifier si le favori existe déjà
+    const existing = await this.prisma.favoriteStory.findUnique({
+      where: { userId_storyId: { userId, storyId } },
     });
+
+    // Si déjà en favori, retourner sans notifier
+    if (existing) {
+      return existing;
+    }
+
+    // Créer le favori
+    const favorite = await this.prisma.favoriteStory.create({
+      data: { userId, storyId },
+    });
+
+    // Récupérer les infos pour la notification
+    const story = await this.prisma.story.findUnique({
+      where: { id: storyId },
+      include: { user: { include: { profil: true } } },
+    });
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { profil: true },
+    });
+
+    // Notifier l'auteur (seulement si ce n'est pas lui-même)
+    if (story && story.userId !== userId) {
+      const userName = user?.profil?.name || 'Quelqu\'un';
+      await this.notificationService.notifyStoryFavorited(
+        story.userId,
+        userName,
+        story.title,
+        storyId,
+      );
+    }
+
+    return favorite;
   }
 
   async removeFavorite(userId: number, storyId: number) {

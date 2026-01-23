@@ -1,9 +1,12 @@
-// import { Module } from '@nestjs/common';
-// import { NotificationService } from './notification.service';
-// import { NotificationController } from './notification.controller';
+import { Module } from '@nestjs/common';
+import { NotificationService } from './notification.service';
+import { NotificationController } from './notification.controller';
+import { PrismaModule } from '../prisma/prisma.module';
 
-// @Module({
-//   controllers: [NotificationController],
-//   providers: [NotificationService],
-// })
-// export class NotificationModule {}
+@Module({
+  imports: [PrismaModule],
+  controllers: [NotificationController],
+  providers: [NotificationService],
+  exports: [NotificationService],
+})
+export class NotificationModule {}

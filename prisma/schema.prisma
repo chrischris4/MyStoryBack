@@ -37,7 +37,7 @@ model User {
   fcmToken         String?
   stories          Story[]
   favoriteStories  FavoriteStory[]
-
+  pushToken String?
   // Relations pour les groupes
   ownedGroups      Group[]            @relation("GroupOwner") // Groupes créés par l'utilisateur
   groupMemberships GroupMember[]      // Groupes dont l'utilisateur est membre
