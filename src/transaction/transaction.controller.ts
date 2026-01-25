@@ -12,8 +12,6 @@ export class TransactionController {
    */
   @Get()
   async getUserTransactions(@CurrentUser() user: any): Promise<Transaction[]> {
-    if (!user || !user.id) throw new UnauthorizedException('Utilisateur non connecté');
-
     return this.transactionService.getUserTransactions(user.id);
   }
 
@@ -22,8 +20,6 @@ export class TransactionController {
    */
   @Get('total-spent')
   async getTotalSpent(@CurrentUser() user: any): Promise<{ totalSpent: number; currency: string }> {
-    if (!user || !user.id) throw new UnauthorizedException('Utilisateur non connecté');
-
     const totalSpent = await this.transactionService.getUserTotalSpent(user.id);
 
     return {
