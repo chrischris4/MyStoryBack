@@ -305,7 +305,7 @@ export class ReplicateService {
   // ======================================================
   // 📚 Génère une histoire complète avec cohérence visuelle + couverture
   // ======================================================
-  async generateStory(prompt: string, numberOfPages: number, storyId?: number, style?: string, userTitle?: string): Promise<StoryResult> {
+  async generateStory(prompt: string, numberOfPages: number, storyId?: number, style?: string, userTitle?: string, language: string = 'french'): Promise<StoryResult> {
     console.log('📖 Génération de l\'histoire complète...');
     console.log(`📕 Titre fourni: ${userTitle || 'Non spécifié'}`);
     console.log(`🎨 Style demandé: ${style || 'UNDEFINED'}`);
@@ -378,82 +378,92 @@ Retourne UNIQUEMENT un JSON :
 
     // ✅ Étape 2 : Générer l'histoire avec prompts optimisés
     const storyPrompt = `
-<role>Tu es un auteur professionnel de livres pour enfants récompensé, spécialisé dans la création d'histoires captivantes avec cohérence visuelle parfaite.</role>
+<role>You are a professional award-winning children's book author, specialized in creating captivating stories with perfect visual consistency.</role>
+
+<language>
+⚠️⚠️⚠️ CRITICAL LANGUAGE REQUIREMENT ⚠️⚠️⚠️
+ALL story text ("text" field) and title MUST be written in: ${language}
+This is MANDATORY - any text not in ${language} will be REJECTED.
+The sceneDescription field must remain in English (for image generation).
+</language>
 
 <character>
-Nom : ${characterData.name}
-Description physique FIXE : ${characterData.description}
-⚠️ CETTE DESCRIPTION NE CHANGE JAMAIS - À répéter textuellement dans chaque sceneDescription
+Name: ${characterData.name}
+Fixed physical description: ${characterData.description}
+⚠️ THIS DESCRIPTION NEVER CHANGES - Repeat it exactly in each sceneDescription
 </character>
 
 <theme>"${prompt}"</theme>
 
-<target>${numberOfPages} pages pour enfants 3-8 ans</target>
+<target>${numberOfPages} pages for children ages 3-8</target>
 
 <critical_rules>
-🔴 RÈGLE #1 : COHÉRENCE VISUELLE ABSOLUE
-- ${characterData.name} a l'apparence décrite ci-dessus sur CHAQUE page
-- Dans chaque sceneDescription, INCLURE : "the character ${characterData.name} with ${characterData.description.split(',')[0]}"
-- Aucun changement de vêtements, couleurs, accessoires du début à la fin
-- Si tu changes quoi que ce soit, l'histoire sera rejetée
+🔴 RULE #1: LANGUAGE - ALL TEXT IN ${language.toUpperCase()}
+- The "text" field on EVERY page MUST be written in ${language}
+- The "title" MUST be written in ${language}
+- ONLY sceneDescription stays in English
 
-🔴 RÈGLE #2 : DIVERSITÉ DES ACTIONS (ZERO RÉPÉTITION)
-AVANT de créer chaque page, vérifie que l'action est UNIQUE :
-- Fais une liste mentale des actions déjà utilisées
-- Choisis une action DIFFÉRENTE pour la nouvelle page
+🔴 RULE #2: ABSOLUTE VISUAL CONSISTENCY
+- ${characterData.name} keeps the appearance described above on EVERY page
+- In each sceneDescription, INCLUDE: "the character ${characterData.name} with ${characterData.description.split(',')[0]}"
+- No change in clothing, colors, accessories from start to finish
 
-Liste d'actions VARIÉES (utilise-les toutes différemment) :
-• Page 1-2 : découvrir, s'éveiller, commencer, partir, préparer
-• Milieu : grimper, construire, cuisiner, nager, voler, creuser, peindre, danser, chanter, sauter, cache-cache, explorer, lire, dessiner, jardiner
-• Fin : partager, célébrer, apprendre, accomplir, rentrer, dormir
+🔴 RULE #3: ACTION DIVERSITY (ZERO REPETITION)
+BEFORE creating each page, verify the action is UNIQUE:
+- Make a mental list of actions already used
+- Choose a DIFFERENT action for the new page
 
-🔴 RÈGLE #3 : SCÈNES CINÉMATOGRAPHIQUES (PAS DE PORTRAITS)
-Chaque illustration = FILM FREEZE-FRAME avec :
-1. ACTION dynamique du personnage (verbe précis)
-2. ENVIRONNEMENT riche (3-5 éléments de décor minimum)
-3. OBJETS spécifiques (outils, jouets, nature)
-4. COMPOSITION spatiale (où est le personnage dans la scène)
-5. ATMOSPHÈRE visuelle (lumière, météo, couleurs dominantes)
-6. DISTANCE : wide shot / medium shot (JAMAIS close-up du visage)
+List of VARIED actions (use them all differently):
+• Pages 1-2: discover, wake up, start, leave, prepare
+• Middle: climb, build, cook, swim, fly, dig, paint, dance, sing, jump, hide-and-seek, explore, read, draw, garden
+• End: share, celebrate, learn, accomplish, return, sleep
 
-🔴 RÈGLE #4 : STRUCTURE NARRATIVE VENDABLE ET CAPTIVANTE
-Page 1-${Math.ceil(numberOfPages/4)} : Situation initiale captivante + présentation attachante du personnage
-Page ${Math.ceil(numberOfPages/4)+1}-${Math.ceil(numberOfPages*3/4)} : Aventure palpitante + péripéties variées + obstacles surmontés
-Page ${Math.ceil(numberOfPages*3/4)+1}-${numberOfPages} : Résolution satisfaisante + message positif + émotion finale mémorable
-→ Doit être une histoire complète que les parents voudront acheter et relire
+🔴 RULE #4: CINEMATIC SCENES (NO PORTRAITS)
+Each illustration = FILM FREEZE-FRAME with:
+1. Dynamic ACTION of the character (precise verb)
+2. Rich ENVIRONMENT (3-5 decor elements minimum)
+3. Specific OBJECTS (tools, toys, nature)
+4. Spatial COMPOSITION (where is the character in the scene)
+5. Visual ATMOSPHERE (light, weather, dominant colors)
+6. DISTANCE: wide shot / medium shot (NEVER close-up of face)
+
+🔴 RULE #5: SELLABLE AND CAPTIVATING NARRATIVE STRUCTURE
+Pages 1-${Math.ceil(numberOfPages/4)}: Captivating initial situation + endearing character presentation
+Pages ${Math.ceil(numberOfPages/4)+1}-${Math.ceil(numberOfPages*3/4)}: Thrilling adventure + varied twists + overcome obstacles
+Pages ${Math.ceil(numberOfPages*3/4)+1}-${numberOfPages}: Satisfying resolution + positive message + memorable emotion
+→ Must be a complete story that parents will want to buy and reread
 </critical_rules>
 
 <forbidden>
-❌ ÉCHEC AUTOMATIQUE SI (histoire rejetée, non vendable) :
-- Même verbe d'action répété 2 fois
-- "the character walks/looks/stands" utilisé plus d'une fois
-- Description générique type "the character in a [place]"
-- Portrait facial sans environnement
-- Personnage change d'apparence entre les pages
-- Moins de 35 mots dans une sceneDescription
-- Text > 100 caractères
-- Pas de progression narrative claire (début/milieu/fin)
-- Histoire banale ou clichée sans originalité
-- Personnage sans personnalité distincte
+❌ AUTOMATIC FAILURE IF (story rejected, not sellable):
+- Text NOT written in ${language}
+- Same action verb repeated twice
+- "the character walks/looks/stands" used more than once
+- Generic description like "the character in a [place]"
+- Facial portrait without environment
+- Character changes appearance between pages
+- Less than 35 words in a sceneDescription
+- Text > 100 characters
+- No clear narrative progression (beginning/middle/end)
 </forbidden>
 
 <examples>
-✅ EXCELLENT EXEMPLE - Page 1 :
+✅ EXCELLENT EXAMPLE - Page 1 (text MUST be in ${language}):
 {
-  "text": "Léo découvre une grotte mystérieuse.",
-  "sceneDescription": "The character Léo with bright orange fur and green explorer vest is carefully stepping into a mysterious cave entrance, holding a glowing golden lantern in his right paw, surrounded by moss-covered boulders and hanging emerald vines, with sparkling amethyst crystals embedded in the rocky cave walls, warm shafts of afternoon sunlight filtering through the entrance creating dramatic shadows, wide shot showing the small fox against the towering cave opening, atmosphere of adventure and wonder"
+  "text": "[Short engaging text in ${language} describing the action]",
+  "sceneDescription": "The character ${characterData.name} with ${characterData.description.split(',')[0]} is carefully stepping into a mysterious cave entrance, holding a glowing golden lantern in the right paw, surrounded by moss-covered boulders and hanging emerald vines, with sparkling amethyst crystals embedded in the rocky cave walls, warm shafts of afternoon sunlight filtering through the entrance creating dramatic shadows, wide shot showing the character against the towering cave opening, atmosphere of adventure and wonder"
 }
 
-✅ EXCELLENT EXEMPLE - Page 2 :
+✅ EXCELLENT EXAMPLE - Page 2 (text MUST be in ${language}):
 {
-  "text": "Il grimpe vers un trésor brillant.",
-  "sceneDescription": "The character Léo with bright orange fur and green explorer vest is climbing up ancient stone steps carved into the cave wall, reaching toward a glowing treasure chest on a high ledge, backpack bouncing on his shoulders, surrounded by underground waterfalls cascading down crystalline rocks, bioluminescent mushrooms providing blue-green ambient light, rope and climbing gear visible, medium-wide shot from below showing the vertical ascent, atmosphere of excitement and challenge"
+  "text": "[Short engaging text in ${language} describing the action]",
+  "sceneDescription": "The character ${characterData.name} with ${characterData.description.split(',')[0]} is climbing up ancient stone steps carved into the cave wall, reaching toward a glowing treasure chest on a high ledge, backpack bouncing on shoulders, surrounded by underground waterfalls cascading down crystalline rocks, bioluminescent mushrooms providing blue-green ambient light, rope and climbing gear visible, medium-wide shot from below showing the vertical ascent, atmosphere of excitement and challenge"
 }
 
-❌ MAUVAIS EXEMPLE :
+❌ BAD EXAMPLE:
 {
-  "text": "Léo marche dans la forêt.",
-  "sceneDescription": "The character walking in a forest" // ❌ Trop vague, pas assez détaillé, action répétitive
+  "text": "Text in wrong language or too vague",
+  "sceneDescription": "The character walking in a forest" // ❌ Too vague, not detailed enough, repetitive action
 }
 </examples>
 
@@ -471,11 +481,11 @@ YOU MUST RETURN **ONLY** VALID JSON - NOTHING ELSE:
 
 EXACT STRUCTURE (copy this):
 {
-  "title": "Creative catchy title here",
+  "title": "Creative catchy title in ${language}",
   "pages": [
     {
       "pageNumber": 1,
-      "text": "French text under 100 characters",
+      "text": "Text in ${language} under 100 characters",
       "sceneDescription": "Detailed English scene: character identity + specific unique action verb + rich environment (minimum 3 elements) + specific objects + spatial composition + lighting/atmosphere + camera angle (30-50 words minimum)"
     }
   ]
@@ -483,17 +493,18 @@ EXACT STRUCTURE (copy this):
 
 JSON SYNTAX RULES (causing 90% of errors):
 1. Use ONLY double quotes (") for JSON keys and string delimiters
-2. For dialogue in French text, you have TWO OPTIONS:
-   OPTION A (PREFERRED): Use single quotes (guillemets simples)
+2. For dialogue in text, you have TWO OPTIONS:
+   OPTION A (PREFERRED): Use single quotes
    OPTION B: Escape double quotes with backslash: \\"
 3. NO line breaks in string values (use spaces instead)
 4. NO trailing comma after last array/object element
 5. ALL strings must be on one line
+6. REMEMBER: text and title MUST be in ${language}
 
-EXAMPLES of CORRECT text with dialogue:
-✅ GOOD (Option A - single quotes): "text": "Léo dit 'Bonjour!' et sourit."
-✅ GOOD (Option B - escaped): "text": "Léo dit \\"Bonjour!\\" et sourit."
-❌ BAD (not escaped): "text": "Léo dit "Bonjour!" et sourit."
+EXAMPLES of CORRECT text with dialogue (adapt to ${language}):
+✅ GOOD (Option A - single quotes): "text": "Character says 'Hello!' and smiles."
+✅ GOOD (Option B - escaped): "text": "Character says \\"Hello!\\" and smiles."
+❌ BAD (not escaped): "text": "Character says "Hello!" and smiles."
 
 BEFORE SENDING: Ask yourself:
 - Does my response start with { ?
@@ -503,15 +514,16 @@ BEFORE SENDING: Ask yourself:
 </output_format>
 
 <verification>
-Avant de générer, vérifie mentalement :
-☑ Chaque action est-elle unique ?
-☑ Chaque sceneDescription contient-elle "${characterData.name} with ${characterData.description.split(',')[0]}" ?
-☑ Chaque scène a-t-elle un environnement riche (3+ éléments) ?
-☑ Aucun portrait facial seul ?
-☑ Progression narrative claire ?
+Before generating, mentally verify:
+☑ Is ALL text (title + text fields) written in ${language}?
+☑ Is each action unique?
+☑ Does each sceneDescription contain "${characterData.name} with ${characterData.description.split(',')[0]}"?
+☑ Does each scene have a rich environment (3+ elements)?
+☑ No facial portrait alone?
+☑ Clear narrative progression?
 </verification>
 
-Génère maintenant les ${numberOfPages} pages en respectant TOUTES ces règles.
+Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: text and title MUST be in ${language}.
 `.trim();
 
     // 🎯 MÉTHODE PRINCIPALE : Utiliser le mode JSON structuré d'OpenAI
@@ -554,7 +566,7 @@ Génère maintenant les ${numberOfPages} pages en respectant TOUTES ces règles.
       } catch (fallbackErr) {
         console.error('❌ Fallback échoué:', fallbackErr.message);
         console.warn('⚠️ Utilisation de generateSimpleStory (qualité améliorée).');
-        return this.generateSimpleStory(prompt, numberOfPages, characterData, characterSeed, storyId, styleInstructions, userTitle);
+        return this.generateSimpleStory(prompt, numberOfPages, characterData, characterSeed, storyId, styleInstructions, userTitle, language);
       }
     }
 
@@ -662,7 +674,8 @@ STYLE: ${styleInstructions.imageStyle}, book cover illustration, professional pu
     characterSeed: number,
     storyId?: number,
     styleInstructions?: { characterStyle: string; imageStyle: string },
-    userTitle?: string
+    userTitle?: string,
+    language: string = 'french'
   ): Promise<StoryResult> {
     const pages: StoryPage[] = [];
 
@@ -671,33 +684,35 @@ STYLE: ${styleInstructions.imageStyle}, book cover illustration, professional pu
 
     // 🧠 NOUVELLE APPROCHE : Générer TOUTE l'histoire en une seule fois (comme méthode principale)
     // mais sans demander le JSON complet - juste le plan narratif
-    const storyPlanPrompt = `Tu es un auteur professionnel de livres pour enfants.
+    const storyPlanPrompt = `You are a professional children's book author.
 
-Personnage principal : ${characterData.name}
-Description : ${characterData.description}
-Thème : "${prompt}"
-Pages : ${numberOfPages}
+Main character: ${characterData.name}
+Description: ${characterData.description}
+Theme: "${prompt}"
+Pages: ${numberOfPages}
+Language: ${language}
 
-🎯 MISSION : Crée une histoire complète en ${numberOfPages} pages
+🎯 MISSION: Create a complete story in ${numberOfPages} pages
 
-RÈGLES STRICTES :
-1. DIVERSITÉ DES ACTIONS : Chaque page doit avoir une action UNIQUE et DIFFÉRENTE
-2. STRUCTURE NARRATIVE : Début captivant → Aventure → Résolution satisfaisante
-3. TEXTE COURT : Maximum 100 caractères par page
-4. COHÉRENCE : Le personnage garde la même apparence partout
+STRICT RULES:
+1. ACTION DIVERSITY: Each page must have a UNIQUE and DIFFERENT action
+2. NARRATIVE STRUCTURE: Captivating beginning → Adventure → Satisfying resolution
+3. SHORT TEXT: Maximum 100 characters per page
+4. CONSISTENCY: The character keeps the same appearance throughout
+5. LANGUAGE: ALL text MUST be written in ${language}
 
-Liste d'actions VARIÉES à utiliser (TOUTES DIFFÉRENTES) :
-• Pages 1-2 : découvrir, s'éveiller, partir, préparer, rencontrer
-• Milieu : grimper, construire, cuisiner, nager, voler, creuser, peindre, danser, sauter, explorer, lire, dessiner, jardiner
-• Fin : partager, célébrer, apprendre, accomplir, rentrer, dormir
+List of VARIED actions to use (ALL DIFFERENT):
+• Pages 1-2: discover, wake up, leave, prepare, meet
+• Middle: climb, build, cook, swim, fly, dig, paint, dance, jump, explore, read, draw, garden
+• End: share, celebrate, learn, accomplish, return, sleep
 
-Génère ${numberOfPages} pages numérotées avec :
-- Page X: [texte court < 100 caractères]
+Generate ${numberOfPages} numbered pages with:
+- Page X: [short text < 100 characters in ${language}]
 
-Exemple:
-- Page 1: Léo découvre une grotte mystérieuse.
-- Page 2: Il grimpe vers un trésor brillant.
-- Page 3: Une cascade magique le surprend.`;
+Example (adapt to ${language}):
+- Page 1: Léo discovers a mysterious cave.
+- Page 2: He climbs toward a shiny treasure.
+- Page 3: A magical waterfall surprises him.`;
 
     console.log('📝 Génération du plan narratif complet...');
     const storyPlan = await this.generateText(storyPlanPrompt);

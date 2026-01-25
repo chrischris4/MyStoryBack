@@ -26,6 +26,7 @@ export class StoryController {
       numberOfPages: number;
       style?: StoryStyles;
       useReplicate?: boolean;
+      language?: string;
     }
   ) {
     if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
@@ -36,7 +37,8 @@ export class StoryController {
       body.prompt,           // ✅ Prompt pour générer l'histoire
       body.numberOfPages,
       body.style ?? StoryStyles.UNDEFINED, // ✅ Style artistique (CLASSIQUE, REALIST, MANGA, UNDEFINED)
-      body.useReplicate ?? true
+      body.useReplicate ?? true,
+      body.language ?? 'french' // ✅ Langue pour la génération (défaut: français)
     );
   }
 

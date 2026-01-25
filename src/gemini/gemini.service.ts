@@ -198,7 +198,7 @@ export class GeminiService {
   // ======================================================
   // 📚 3️⃣ Génère une histoire complète (texte + images + couverture)
   // ======================================================
-  async generateStory(prompt: string, numberOfPages: number, storyId?: number, style?: string, userTitle?: string): Promise<StoryResult> {
+  async generateStory(prompt: string, numberOfPages: number, storyId?: number, style?: string, userTitle?: string, language: string = 'french'): Promise<StoryResult> {
     console.log('📖 Génération de l\'histoire complète...');
     
     // ✅ Étape 1 : Définir le personnage principal et son apparence
@@ -274,81 +274,94 @@ Retourne UNIQUEMENT un JSON valide (sans markdown) :
 
     // ✅ Étape 2 : Générer l'histoire avec ce personnage
     const storyPrompt = `
-<role>Tu es un auteur PROFESSIONNEL de livres pour enfants BEST-SELLER, expert en narration captivante et cohérence visuelle parfaite pour le marché éditorial.</role>
+<role>You are a PROFESSIONAL BEST-SELLING children's book author, expert in captivating narration and perfect visual consistency for the publishing market.</role>
+
+<language>
+⚠️⚠️⚠️ CRITICAL LANGUAGE REQUIREMENT ⚠️⚠️⚠️
+ALL story text ("text" field) and title MUST be written in: ${language}
+This is MANDATORY - any text not in ${language} will be REJECTED.
+The sceneDescription field must remain in English (for image generation).
+</language>
 
 <character>
-Nom : ${characterData.name}
-Description physique PERMANENTE : ${characterData.description}
-⚠️ CETTE DESCRIPTION NE CHANGE JAMAIS - À répéter dans CHAQUE sceneDescription
+Name: ${characterData.name}
+PERMANENT physical description: ${characterData.description}
+⚠️ THIS DESCRIPTION NEVER CHANGES - Repeat in EVERY sceneDescription
 </character>
 
 <theme>"${prompt}"</theme>
 
-<target>${numberOfPages} pages pour enfants 3-8 ans - QUALITÉ COMMERCIALE EXIGÉE</target>
+<target>${numberOfPages} pages for children ages 3-8 - COMMERCIAL QUALITY REQUIRED</target>
 
 <critical_rules>
-🔴 RÈGLE #1 : COHÉRENCE VISUELLE TOTALE (PRIORITÉ ABSOLUE)
-- ${characterData.name} garde la description exacte "${characterData.description}" sur TOUTES les pages
-- Dans CHAQUE sceneDescription, inclure : "${characterData.name} with ${characterData.description.split(',').slice(0, 2).join(',')}"
-- ZÉRO changement de vêtements, couleurs, ou accessoires du début à la fin
-- Si le personnage change visuellement, l'histoire est REJETÉE
+🔴 RULE #1: LANGUAGE - ALL TEXT IN ${language.toUpperCase()}
+- The "text" field on EVERY page MUST be written in ${language}
+- The "title" MUST be written in ${language}
+- ONLY sceneDescription stays in English
 
-🔴 RÈGLE #2 : DIVERSITÉ ABSOLUE DES ACTIONS (ZÉRO RÉPÉTITION)
-Tu dois créer une checklist mentale avant chaque page :
-✓ Actions déjà utilisées : [liste]
-✓ Nouvelle action : [DIFFÉRENTE de toutes les précédentes]
+🔴 RULE #2: TOTAL VISUAL CONSISTENCY (ABSOLUTE PRIORITY)
+- ${characterData.name} keeps the exact description "${characterData.description}" on ALL pages
+- In EVERY sceneDescription, include: "${characterData.name} with ${characterData.description.split(',').slice(0, 2).join(',')}"
+- ZERO change in clothing, colors, or accessories from start to finish
+- If the character changes visually, the story is REJECTED
 
-ACTIONS VARIÉES PAR PHASE :
-• Pages 1-${Math.ceil(numberOfPages/4)} (début) : découvrir, s'éveiller, partir, préparer son voyage, rencontrer
-• Pages ${Math.ceil(numberOfPages/4)+1}-${Math.ceil(numberOfPages*3/4)} (aventure) : grimper, construire, cuisiner, nager, danser, peindre, creuser, jouer, inventer, explorer, chercher, sauver, aider, courir vers un but
-• Pages ${Math.ceil(numberOfPages*3/4)+1}-${numberOfPages} (fin) : accomplir, célébrer, partager, apprendre, rentrer victorieux, s'endormir heureux
+🔴 RULE #3: ABSOLUTE ACTION DIVERSITY (ZERO REPETITION)
+You must create a mental checklist before each page:
+✓ Actions already used: [list]
+✓ New action: [DIFFERENT from all previous ones]
 
-INTERDIT de répéter : marcher, regarder, rester, observer, être quelque part
+VARIED ACTIONS BY PHASE:
+• Pages 1-${Math.ceil(numberOfPages/4)} (beginning): discover, wake up, leave, prepare journey, meet
+• Pages ${Math.ceil(numberOfPages/4)+1}-${Math.ceil(numberOfPages*3/4)} (adventure): climb, build, cook, swim, dance, paint, dig, play, invent, explore, search, save, help, run toward a goal
+• Pages ${Math.ceil(numberOfPages*3/4)+1}-${numberOfPages} (end): accomplish, celebrate, share, learn, return victorious, fall asleep happy
 
-🔴 RÈGLE #3 : SCÈNES CINÉMATIQUES (PAS DE PORTRAITS STATIQUES)
-Chaque illustration = UNE SCÈNE DE FILM avec :
-1. ACTION DYNAMIQUE précise (verbe spécifique + objet de l'action)
-2. ENVIRONNEMENT RICHE (minimum 4 éléments de décor détaillés)
-3. OBJETS CONCRETS dans la scène (outils, jouets, nature)
-4. POSITION du personnage dans l'espace (au centre, à gauche, en haut, etc.)
-5. ATMOSPHÈRE visuelle (lumière du jour/soir, météo, couleurs dominantes)
-6. CADRAGE : wide shot ou medium shot (JAMAIS close-up du visage)
+FORBIDDEN to repeat: walk, look, stay, observe, be somewhere
 
-🔴 RÈGLE #4 : STRUCTURE NARRATIVE VENDABLE
-- DÉBUT captivant (pages 1-2) : Qui? Où? Quel problème/désir?
-- MILIEU palpitant (pages 3-${numberOfPages-2}) : Péripéties variées, obstacles, découvertes
-- FIN satisfaisante (pages ${numberOfPages-1}-${numberOfPages}) : Résolution + message positif + émotion
+🔴 RULE #4: CINEMATIC SCENES (NO STATIC PORTRAITS)
+Each illustration = A FILM SCENE with:
+1. Precise DYNAMIC ACTION (specific verb + object of action)
+2. RICH ENVIRONMENT (minimum 4 detailed decor elements)
+3. CONCRETE OBJECTS in the scene (tools, toys, nature)
+4. POSITION of character in space (center, left, top, etc.)
+5. Visual ATMOSPHERE (day/evening light, weather, dominant colors)
+6. FRAMING: wide shot or medium shot (NEVER close-up of face)
 
-🔴 RÈGLE #5 : QUALITÉ ÉDITORIALE
-- Texte court mais IMPACTANT (80-100 caractères)
-- Vocabulaire riche adapté aux 3-8 ans
-- Progression émotionnelle claire
-- Message/morale implicite positif
-- Potentiel de série (le personnage peut revenir dans d'autres histoires)
+🔴 RULE #5: SELLABLE NARRATIVE STRUCTURE
+- CAPTIVATING beginning (pages 1-2): Who? Where? What problem/desire?
+- THRILLING middle (pages 3-${numberOfPages-2}): Varied twists, obstacles, discoveries
+- SATISFYING end (pages ${numberOfPages-1}-${numberOfPages}): Resolution + positive message + emotion
+
+🔴 RULE #6: EDITORIAL QUALITY
+- Short but IMPACTFUL text (80-100 characters) in ${language}
+- Rich vocabulary adapted for ages 3-8
+- Clear emotional progression
+- Implicit positive message/moral
+- Series potential (character can return in other stories)
 </critical_rules>
 
 <forbidden>
-❌ ÉCHEC IMMÉDIAT SI :
-- Même verbe d'action utilisé 2 fois
-- "${characterData.name} walks/looks/stands" répété
-- Description générique type "${characterData.name} in a place"
-- Portrait facial sans environnement
-- Personnage change d'apparence
-- Text dépassant 100 caractères
-- SceneDescription moins de 35 mots
-- Pas de progression narrative claire
+❌ IMMEDIATE FAILURE IF:
+- Text NOT written in ${language}
+- Same action verb used twice
+- "${characterData.name} walks/looks/stands" repeated
+- Generic description like "${characterData.name} in a place"
+- Facial portrait without environment
+- Character changes appearance
+- Text exceeding 100 characters
+- SceneDescription less than 35 words
+- No clear narrative progression
 </forbidden>
 
 <quality_examples>
-✅ EXEMPLE PROFESSIONNEL - Page 1 :
+✅ EXEMPLE PROFESSIONNEL - Page 1 (le texte DOIT être en ${language}) :
 {
-  "text": "${characterData.name} découvre une grotte mystérieuse brillante.",
+  "text": "[Texte court et percutant en ${language} décrivant l'action de ${characterData.name}]",
   "sceneDescription": "Wide shot: ${characterData.name} with ${characterData.description.split(',')[0]} carefully stepping into the mouth of a mysterious glowing cave, holding a wooden torch with flickering orange flames in the right paw, surrounded by moss-covered ancient boulders with carved symbols, hanging emerald vines cascading from above, scattered gemstones embedded in the rocky walls reflecting torch light, warm golden afternoon sunlight creating dramatic contrast with the dark cave interior, atmosphere of magical discovery and brave adventure, children's book watercolor illustration with soft edges and vibrant colors"
 }
 
-✅ EXEMPLE PROFESSIONNEL - Page 2 :
+✅ EXEMPLE PROFESSIONNEL - Page 2 (le texte DOIT être en ${language}) :
 {
-  "text": "${characterData.name} grimpe vers un trésor étincelant en hauteur.",
+  "text": "[Texte court et percutant en ${language} décrivant l'action de ${characterData.name}]",
   "sceneDescription": "Medium-wide shot from below: ${characterData.name} with ${characterData.description.split(',')[0]} climbing up steep ancient stone steps carved into the crystalline cave wall, reaching upward with one paw toward a glowing golden treasure chest on a high rocky ledge, backpack bouncing with movement, surrounded by cascading underground waterfalls with rainbow mist, bioluminescent blue mushrooms providing ethereal lighting, floating sparkles in the air, climbing rope and gear visible, atmosphere of exciting challenge and determination, children's book watercolor illustration style"
 }
 
@@ -361,13 +374,13 @@ Chaque illustration = UNE SCÈNE DE FILM avec :
 </quality_examples>
 
 <output_format>
-Retourne UNIQUEMENT un JSON valide sans markdown :
+Return ONLY valid JSON without markdown:
 {
-  "title": "Titre accrocheur et mémorable (max 50 caractères)",
+  "title": "Catchy and memorable title (max 50 characters, in ${language})",
   "pages": [
     {
       "pageNumber": 1,
-      "text": "Texte français percutant (80-100 caractères avec ${characterData.name})",
+      "text": "Impactful text in ${language} (80-100 characters with ${characterData.name})",
       "sceneDescription": "Detailed English cinematic scene: ${characterData.name} identity + unique specific action with object + rich detailed environment (4+ elements) + specific props/objects + spatial position + lighting/weather/atmosphere + camera framing (wide/medium shot) - Minimum 35 words, children's book watercolor illustration style"
     }
   ]
@@ -375,18 +388,19 @@ Retourne UNIQUEMENT un JSON valide sans markdown :
 </output_format>
 
 <verification_checklist>
-Avant de générer, VÉRIFIER obligatoirement :
-☑ Chaque action est-elle 100% unique et jamais répétée ?
-☑ Chaque sceneDescription inclut-elle "${characterData.name} with ${characterData.description.split(',')[0]}" ?
-☑ Chaque scène a-t-elle 4+ éléments d'environnement détaillés ?
-☑ Zéro portrait facial isolé ?
-☑ Progression narrative début → milieu → fin claire ?
-☑ Texte percutant et sous 100 caractères ?
-☑ SceneDescription minimum 35 mots ?
-☑ Qualité éditoriale vendable ?
+Before generating, VERIFY mandatory:
+☑ Is ALL text (title + text fields) written in ${language}?
+☑ Is each action 100% unique and never repeated?
+☑ Does each sceneDescription include "${characterData.name} with ${characterData.description.split(',')[0]}"?
+☑ Does each scene have 4+ detailed environment elements?
+☑ Zero isolated facial portrait?
+☑ Clear narrative progression beginning → middle → end?
+☑ Impactful text under 100 characters?
+☑ SceneDescription minimum 35 words?
+☑ Sellable editorial quality?
 </verification_checklist>
 
-Génère maintenant les ${numberOfPages} pages en respectant TOUTES ces exigences professionnelles.
+Now generate the ${numberOfPages} pages respecting ALL these professional requirements. CRITICAL: All text and title MUST be in ${language}.
 `.trim();
 
     const storyJson = await this.generateText(storyPrompt);
@@ -398,7 +412,7 @@ Génère maintenant les ${numberOfPages} pages en respectant TOUTES ces exigence
     } catch (err) {
       console.warn('⚠️ Erreur parsing JSON. Génération page par page.');
       console.warn('Réponse reçue:', storyJson.substring(0, 200));
-      return this.generateSimpleStory(prompt, numberOfPages, characterData, storyId, userTitle);
+      return this.generateSimpleStory(prompt, numberOfPages, characterData, storyId, userTitle, language);
     }
 
     const pages: StoryPage[] = [];
@@ -476,7 +490,8 @@ Style: watercolor, soft edges, friendly, whimsical, professional publishing qual
     numberOfPages: number,
     characterData?: any,
     storyId?: number,
-    userTitle?: string
+    userTitle?: string,
+    language: string = 'french'
   ): Promise<StoryResult> {
     // Si pas de personnage défini, en créer un par défaut
     if (!characterData) {
@@ -488,7 +503,7 @@ Style: watercolor, soft edges, friendly, whimsical, professional publishing qual
 
     const pages: StoryPage[] = [];
     for (let i = 1; i <= numberOfPages; i++) {
-      const textPrompt = `Écris la page ${i} sur ${numberOfPages} d'une histoire pour enfants avec le personnage ${characterData.name}. Thème: "${prompt}". Réponds avec seulement le texte, TRÈS COURT (maximum 100 caractères).`;
+      const textPrompt = `Write page ${i} of ${numberOfPages} of a children's story with the character ${characterData.name}. Theme: "${prompt}". Write ONLY the text in ${language} language, VERY SHORT (maximum 100 characters).`;
       const text = await this.generateText(textPrompt);
       
       const imgPrompt = `Children's book illustration, watercolor style, bright pastel colors.

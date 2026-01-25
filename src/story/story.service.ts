@@ -18,7 +18,8 @@ export class StoryService {
     prompt: string,
     numberOfPages: number,
     style: StoryStyles = StoryStyles.UNDEFINED,
-    useReplicate = true // ✅ Par défaut, utilise Replicate (meilleure qualité)
+    useReplicate = true, // ✅ Par défaut, utilise Replicate (meilleure qualité)
+    language = 'french' // ✅ Langue pour la génération de l'histoire
   ) {
     // console.log('🚀 Génération de l\'histoire...');
     // console.log(`📖 Titre: ${title}`);
@@ -56,8 +57,8 @@ export class StoryService {
       // ✅ Choix du service d'images
       const imageService = useReplicate ? this.replicateService : this.geminiService;
 
-      // Génère l'histoire avec le service choisi (passe le titre, storyId et le style)
-      const result = await imageService.generateStory(prompt, numberOfPages, story.id, style, title);
+      // Génère l'histoire avec le service choisi (passe le titre, storyId, style et language)
+      const result = await imageService.generateStory(prompt, numberOfPages, story.id, style, title, language);
 
       // ✅ Mettre à jour uniquement la couverture (le titre est déjà fourni par l'utilisateur)
       await this.prisma.story.update({
