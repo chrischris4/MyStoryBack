@@ -1,0 +1,147 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class UserService {
+  constructor(private prisma: PrismaService) {}
+
+  /**
+   * Récupère un utilisateur par son ID avec toutes ses relations
+   */
+  async findOne(userId: number) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        profil: true,
+        stories: true,
+        favoriteStories: true,
+        subscriptions: true,
+        transactions: true,
+        notifications: true,
+        ownedGroups: true,
+        groupMemberships: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException(`Utilisateur avec l'ID ${userId} introuvable`);
+    }
+
+    return user;
+  }
+
+  /**
+   * Supprime un utilisateur et toutes ses données associées
+   * - FavoriteStories
+   * - GroupStories (histoires partagées dans les groupes)
+   * - GroupInvitations (envoyées et reçues)
+   * - GroupMemberships
+   * - Groups (groupes possédés - avec cascade sur membres, invitations, stories)
+   * - Pages des stories
+   * - Stories
+   * - Notifications
+   * - Transactions
+   * - Subscriptions
+   * - Profil
+   * - User
+   */
+  async deleteUser(userId: number) {
+    // Vérifier que l'utilisateur existe
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { profil: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException(`Utilisateur avec l'ID ${userId} introuvable`);
+    }
+
+    // Utiliser une transaction pour garantir l'intégrité des données
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Supprimer les favoris
+      await tx.favoriteStory.deleteMany({
+        where: { userId },
+      });
+
+      // 2. Supprimer les histoires partagées dans les groupes par cet utilisateur
+      await tx.groupStory.deleteMany({
+        where: { sharedById: userId },
+      });
+
+      // 3. Supprimer les invitations envoyées et reçues
+      await tx.groupInvitation.deleteMany({
+        where: {
+          OR: [{ inviterId: userId }, { inviteeId: userId }],
+        },
+      });
+
+      // 4. Supprimer les memberships de groupes
+      await tx.groupMember.deleteMany({
+        where: { userId },
+      });
+
+      // 5. Supprimer les groupes possédés (les cascades supprimeront membres, invitations, groupStories)
+      await tx.group.deleteMany({
+        where: { ownerId: userId },
+      });
+
+      // 6. Récupérer les IDs des stories de l'utilisateur
+      const stories = await tx.story.findMany({
+        where: { userId },
+        select: { id: true },
+      });
+      const storyIds = stories.map((s) => s.id);
+
+      // 7. Supprimer les pages des stories
+      if (storyIds.length > 0) {
+        await tx.page.deleteMany({
+          where: { storyId: { in: storyIds } },
+        });
+
+        // 8. Supprimer les favoris d'autres utilisateurs sur ces stories
+        await tx.favoriteStory.deleteMany({
+          where: { storyId: { in: storyIds } },
+        });
+
+        // 9. Supprimer les partages de ces stories dans les groupes
+        await tx.groupStory.deleteMany({
+          where: { storyId: { in: storyIds } },
+        });
+      }
+
+      // 10. Supprimer les stories
+      await tx.story.deleteMany({
+        where: { userId },
+      });
+
+      // 11. Supprimer les notifications
+      await tx.notification.deleteMany({
+        where: { userId },
+      });
+
+      // 12. Supprimer les transactions
+      await tx.transaction.deleteMany({
+        where: { userId },
+      });
+
+      // 13. Supprimer les subscriptions
+      await tx.subscription.deleteMany({
+        where: { userId },
+      });
+
+      // 14. Supprimer le profil si existant
+      if (user.profilId) {
+        await tx.profil.delete({
+          where: { id: user.profilId },
+        });
+      }
+
+      // 15. Supprimer l'utilisateur
+      await tx.user.delete({
+        where: { id: userId },
+      });
+
+      return { message: `Utilisateur ${userId} et toutes ses données ont été supprimés` };
+    });
+  }
+}

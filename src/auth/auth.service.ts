@@ -1,4 +1,4 @@
-import { Injectable, ForbiddenException, ConflictException } from '@nestjs/common';
+import { Injectable, ForbiddenException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
@@ -58,12 +58,27 @@ export class AuthService {
       where: { email: dto.email },
       include: { profil: true },
     });
-    if (!user) throw new ForbiddenException('Invalid credentials');
+
+    if (!user) {
+      throw new ForbiddenException({
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid credentials',
+      });
+    }
 
     const pwMatch = await bcrypt.compare(dto.password, user.password);
-    if (!pwMatch) throw new ForbiddenException('Invalid credentials');
+    if (!pwMatch) {
+      throw new ForbiddenException({
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid credentials',
+      });
+    }
+
     if (!user.profil || user.profil.id === null) {
-      throw new Error('Profil manquant pour cet utilisateur');
+      throw new BadRequestException({
+        code: 'MISSING_PROFILE',
+        message: 'Profil manquant pour cet utilisateur',
+      });
     }
 
     const tokens = await this.issueTokens(user.id, user.email, user.profil.id);
