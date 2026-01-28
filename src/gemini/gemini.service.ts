@@ -24,14 +24,27 @@ export class GeminiService {
   private baseUrl: string;
 
   constructor() {
-    const keyFilePath = path.resolve(__dirname, '../../config/google-vertex.json');
-    if (!fs.existsSync(keyFilePath)) {
-      throw new Error(`❌ Credentials introuvables: ${keyFilePath}`);
-    }
+    // Support Railway (env var) ou local (fichier)
+    const googleCredentialsJson = process.env.GOOGLE_CREDENTIALS_JSON;
 
-    this.imageClient = new PredictionServiceClient({
-      keyFilename: keyFilePath,
-    });
+    if (googleCredentialsJson) {
+      // Production (Railway) : credentials depuis variable d'environnement
+      try {
+        const credentials = JSON.parse(googleCredentialsJson);
+        this.imageClient = new PredictionServiceClient({ credentials });
+        console.log('✅ Google credentials chargés depuis GOOGLE_CREDENTIALS_JSON');
+      } catch (err) {
+        throw new Error('❌ GOOGLE_CREDENTIALS_JSON invalide (JSON malformé)');
+      }
+    } else {
+      // Local : fichier JSON
+      const keyFilePath = path.resolve(__dirname, '../../config/google-vertex.json');
+      if (!fs.existsSync(keyFilePath)) {
+        throw new Error(`❌ Credentials introuvables: ${keyFilePath} (ou définir GOOGLE_CREDENTIALS_JSON)`);
+      }
+      this.imageClient = new PredictionServiceClient({ keyFilename: keyFilePath });
+      console.log('✅ Google credentials chargés depuis fichier local');
+    }
 
     this.geminiApiKey = process.env.GEMINI_API_KEY || '';
     if (!this.geminiApiKey) {
