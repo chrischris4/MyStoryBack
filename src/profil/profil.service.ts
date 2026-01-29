@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import sharp from 'sharp';
@@ -54,13 +54,19 @@ export class ProfilService {
   async update(userId: number, data: { name?: string }, file?: Express.Multer.File) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
+      include: { profil: true },
     });
     if (!user?.profilId) throw new NotFoundException('Profil non associé');
 
-    const updateData: { name?: string; imageUrl?: string } = {};
+    const updateData: { name?: string; hasChangedName?: boolean; imageUrl?: string } = {};
 
     if (data.name) {
+      // Vérifier si le pseudo a déjà été changé
+      if (user.profil?.hasChangedName) {
+        throw new BadRequestException('Tu ne peux changer ton pseudo qu\'une seule fois');
+      }
       updateData.name = data.name;
+      updateData.hasChangedName = true;
     }
 
     if (file) {

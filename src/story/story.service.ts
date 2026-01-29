@@ -3,13 +3,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { GeminiService } from '../gemini/gemini.service';
 import { Prisma, Story, StoryStyles } from '../../generated/prisma';
 import { ReplicateService } from 'src/replicate/replicate.service';
+import { ChallengeService } from 'src/challenge/challenge.service';
 
 @Injectable()
 export class StoryService {
   constructor(
     private prisma: PrismaService,
     private geminiService: GeminiService,
-    private replicateService: ReplicateService, // ✅ Nouveau service
+    private replicateService: ReplicateService,
+    private challengeService: ChallengeService,
   ) { }
 
   async createStory(
@@ -29,7 +31,7 @@ export class StoryService {
     // ✅ Vérifier que l'utilisateur a au moins 1 storyCoin
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { storyCoin: true },
+      select: { storyCoin: true, _count: { select: { stories: true } } },
     });
 
     if (!user) {
@@ -40,14 +42,16 @@ export class StoryService {
       throw new Error('Solde insuffisant. Vous devez avoir au moins 1 StoryCoin pour créer une histoire.');
     }
 
-    // console.log(`💰 StoryCoin disponibles: ${user.storyCoin}`);
+    // ✅ Première story = partagée par défaut
+    const isFirstStory = user._count.stories === 0;
 
     // 🆔 Créer l'histoire AVANT de générer les images pour avoir un ID unique
     const story = await this.prisma.story.create({
       data: {
         title,
         userId,
-        style, // ✅ Sauvegarde le style dans la DB
+        style,
+        isShared: isFirstStory, // ✅ Partagée si c'est la première
       },
     });
 
@@ -111,7 +115,11 @@ export class StoryService {
         data: { storyCoin: { decrement: 1 } },
       });
 
-      // console.log(`✅ 1 StoryCoin déduit. Nouveau solde: ${user.storyCoin - 1}`);
+      // ✅ Vérifier les challenges si c'est la première story (auto-partagée)
+      let challengeResult = null;
+      if (isFirstStory) {
+        challengeResult = await this.challengeService.checkAndUnlockChallenges(userId);
+      }
 
       // Retourne la story complète avec les pages
       const completeStory = await this.prisma.story.findUnique({
@@ -119,8 +127,11 @@ export class StoryService {
         include: { pages: { orderBy: { pageIndex: 'asc' } } },
       });
 
-      // console.log('✅ Story complète créée avec ID:', story.id);
-      return completeStory;
+      return {
+        story: completeStory,
+        challengesUnlocked: challengeResult?.unlockedChallenges || [],
+        coinsEarned: challengeResult?.totalReward || 0,
+      };
     } catch (error) {
       // ❌ En cas d'erreur, supprimer l'histoire créée (rollback manuel)
       console.error('❌ Erreur lors de la génération:', error);
@@ -129,7 +140,7 @@ export class StoryService {
     }
   }
 
-  async findOne(storyId: number): Promise<Story | null> {
+  async findOne(storyId: number, userId: number): Promise<Story | null> {
     const story = await this.prisma.story.findUnique({
       where: { id: storyId },
       include: {
@@ -143,10 +154,66 @@ export class StoryService {
     });
 
     if (!story) {
-      throw new Error(`Story avec l'ID ${storyId} introuvable`);
+      throw new NotFoundException(`Story avec l'ID ${storyId} introuvable`);
+    }
+
+    // Vérifier que l'utilisateur est le propriétaire
+    if (story.userId !== userId) {
+      throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
     }
 
     return story;
+  }
+
+  /**
+   * Récupère une story partagée (publique ou dans un groupe commun)
+   */
+  async findOneShared(storyId: number, userId: number): Promise<Story | null> {
+    const story = await this.prisma.story.findUnique({
+      where: { id: storyId },
+      include: {
+        pages: { orderBy: { pageIndex: 'asc' } },
+        user: {
+          include: {
+            profil: true,
+          },
+        },
+        groupStories: {
+          include: {
+            group: {
+              include: {
+                members: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!story) {
+      throw new NotFoundException(`Story avec l'ID ${storyId} introuvable`);
+    }
+
+    // Si c'est sa propre story, OK
+    if (story.userId === userId) {
+      return story;
+    }
+
+    // Si la story est partagée publiquement, OK
+    if (story.isShared) {
+      return story;
+    }
+
+    // Vérifier si l'utilisateur est dans un groupe où cette story est partagée
+    const isInSharedGroup = story.groupStories.some((gs) =>
+      gs.group.members.some((member) => member.userId === userId)
+    );
+
+    if (isInSharedGroup) {
+      return story;
+    }
+
+    throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
   }
 
   async remove(storyId: number): Promise<Story> {
@@ -246,7 +313,7 @@ export class StoryService {
   /**
    * Bascule le statut isShared d'une histoire (true ↔ false)
    */
-  async toggleShared(storyId: number, userId: number): Promise<Story> {
+  async toggleShared(storyId: number, userId: number) {
     // Vérifier que l'histoire appartient à l'utilisateur
     const story = await this.prisma.story.findUnique({
       where: { id: storyId },
@@ -261,10 +328,12 @@ export class StoryService {
       throw new Error('Non autorisé à modifier cette histoire');
     }
 
+    const newIsShared = !story.isShared;
+
     // Basculer isShared
-    return this.prisma.story.update({
+    const updatedStory = await this.prisma.story.update({
       where: { id: storyId },
-      data: { isShared: !story.isShared },
+      data: { isShared: newIsShared },
       include: {
         pages: { orderBy: { pageIndex: 'asc' } },
         user: {
@@ -274,6 +343,18 @@ export class StoryService {
         },
       },
     });
+
+    // ✅ Vérifier les challenges si la story vient d'être partagée
+    let challengeResult = null;
+    if (newIsShared) {
+      challengeResult = await this.challengeService.checkAndUnlockChallenges(userId);
+    }
+
+    return {
+      story: updatedStory,
+      challengesUnlocked: challengeResult?.unlockedChallenges || [],
+      coinsEarned: challengeResult?.totalReward || 0,
+    };
   }
 }
 

@@ -44,29 +44,75 @@ model User {
   sentInvitations  GroupInvitation[]  @relation("SentInvitations") // Invitations envoyées
   receivedInvitations GroupInvitation[] @relation("ReceivedInvitations") // Invitations reçues
   sharedGroupStories GroupStory[]      // Histoires partagées dans des groupes
+  characters       Character[]        // Personnages créés par l'utilisateur
+  unlockedChallenges UserChallenge[]  // Challenges débloqués
+}
+
+//////////////////////
+// Système de Challenges
+//////////////////////
+
+model Challenge {
+  id          Int             @id @default(autoincrement())
+  title       String          // "Partageur débutant", "Conteur confirmé"...
+  description String?         // Description du challenge
+  imageUrl    String?         // Image/badge du challenge
+  threshold   Int             @unique // Nombre de stories partagées requis (5, 10, 15...)
+  reward      Int             // Nombre de storyCoins gagnés
+  createdAt   DateTime        @default(now())
+  unlockedBy  UserChallenge[]
+}
+
+model UserChallenge {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challengeId Int
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  unlockedAt  DateTime  @default(now())
+
+  @@unique([userId, challengeId]) // Un user ne peut débloquer un challenge qu'une fois
+  @@index([userId])
 }
 
 model Profil {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  imageUrl  String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User?
+  id             Int      @id @default(autoincrement())
+  name           String   @unique
+  hasChangedName Boolean  @default(false)
+  imageUrl       String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User?
+}
+
+model Character {
+  id          Int      @id @default(autoincrement())
+  name        String   // Nom du personnage (ex: "Milo le chat")
+  description String   @db.Text // Description détaillée pour l'IA
+  imageUrl    String?  // Image de référence (optionnel)
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id])
+  stories     Story[]  // Stories utilisant ce personnage
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
 }
 
 model Story {
-  id         Int             @id @default(autoincrement())
-  title      String
-  coverUrl   String?         // URL de la couverture de l'histoire
-  userId     Int
-  user       User            @relation(fields: [userId], references: [id])
-  pages      Page[]
-  favoriteBy FavoriteStory[]
+  id          Int             @id @default(autoincrement())
+  title       String
+  coverUrl    String?         // URL de la couverture de l'histoire
+  userId      Int
+  user        User            @relation(fields: [userId], references: [id])
+  characterId Int?            // Personnage principal (optionnel)
+  character   Character?      @relation(fields: [characterId], references: [id])
+  pages       Page[]
+  favoriteBy  FavoriteStory[]
   groupStories GroupStory[]  // Groupes dans lesquels cette histoire est partagée
-  style      StoryStyles     @default(UNDEFINED)
-  isShared   Boolean         @default(false)
-  createdAt  DateTime        @default(now())
+  style       StoryStyles     @default(UNDEFINED)
+  isShared    Boolean         @default(false)
+  createdAt   DateTime        @default(now())
   updatedAt  DateTime        @updatedAt
 }
 

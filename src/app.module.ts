@@ -18,10 +18,12 @@ import { ReplicateModule } from './replicate/replicate.module';
 import { OpenAIModule } from './openai/openai.module';
 import { GroupModule } from './group/group.module';
 import { UserModule } from './user/user.module';
+import { CharacterModule } from './character/character.module';
+import { ChallengeModule } from './challenge/challenge.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 
 @Module({
-  imports: [StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, StripeModule, GeminiModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule, OpenAIModule, GroupModule, UserModule],
+  imports: [StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, StripeModule, GeminiModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule, OpenAIModule, GroupModule, UserModule, CharacterModule, ChallengeModule],
   controllers: [AppController],
   providers: [
     AppService,

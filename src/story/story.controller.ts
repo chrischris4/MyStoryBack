@@ -54,9 +54,21 @@ export class StoryController {
   }
 
   @Get('/detail/:id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    // console.log('🎯 ID reçu par l\'API :', id);
-    return this.storyService.findOne(id);
+  findOne(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: any,
+  ) {
+    if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
+    return this.storyService.findOne(id, user.userId);
+  }
+
+  @Get('/shared/:id')
+  findOneShared(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: any,
+  ) {
+    if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
+    return this.storyService.findOneShared(id, user.userId);
   }
 
   @Get(':id/groups')
