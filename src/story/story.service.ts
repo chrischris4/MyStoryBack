@@ -116,7 +116,7 @@ export class StoryService {
       });
 
       // ✅ Vérifier les challenges si c'est la première story (auto-partagée)
-      let challengeResult = null;
+      let challengeResult: { unlockedChallenges: any[]; totalReward: number } | null = null;
       if (isFirstStory) {
         challengeResult = await this.challengeService.checkAndUnlockChallenges(userId);
       }
@@ -345,7 +345,7 @@ export class StoryService {
     });
 
     // ✅ Vérifier les challenges si la story vient d'être partagée
-    let challengeResult = null;
+    let challengeResult: { unlockedChallenges: any[]; totalReward: number } | null = null;
     if (newIsShared) {
       challengeResult = await this.challengeService.checkAndUnlockChallenges(userId);
     }

@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ChallengeService } from './challenge.service';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import { Public } from 'src/common/decorators/public.decorator';
+import { IsPublic } from 'src/common/decorators/is-public.decorator';
 
 @Controller('challenge')
 export class ChallengeController {
@@ -25,7 +25,7 @@ export class ChallengeController {
    * Seed les challenges (à appeler une fois pour initialiser)
    * Route publique pour faciliter l'initialisation
    */
-  @Public()
+  @IsPublic()
   @Post('seed')
   seed() {
     return this.challengeService.seedChallenges();
