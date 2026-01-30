@@ -21,31 +21,31 @@ model Notification {
 }
 
 model User {
-  id               Int             @id @default(autoincrement())
-  email            String          @unique
-  password         String
-  subscriptionPlan PlanTypes       @default(FREE)
-  storyCoin        Int             @default(0)
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
-  profil           Profil?         @relation(fields: [profilId], references: [id])
-  profilId         Int?            @unique
-  refreshToken     String?
-  subscriptions    Subscription[]
-  transactions     Transaction[]
-  notifications    Notification[]
-  fcmToken         String?
-  stories          Story[]
-  favoriteStories  FavoriteStory[]
-  pushToken String?
+  id                  Int               @id @default(autoincrement())
+  email               String            @unique
+  password            String
+  subscriptionPlan    PlanTypes         @default(FREE)
+  storyCoin           Int               @default(0)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  profil              Profil?           @relation(fields: [profilId], references: [id])
+  profilId            Int?              @unique
+  refreshToken        String?
+  subscriptions       Subscription[]
+  transactions        Transaction[]
+  notifications       Notification[]
+  fcmToken            String?
+  stories             Story[]
+  favoriteStories     FavoriteStory[]
+  pushToken           String?
   // Relations pour les groupes
-  ownedGroups      Group[]            @relation("GroupOwner") // Groupes créés par l'utilisateur
-  groupMemberships GroupMember[]      // Groupes dont l'utilisateur est membre
-  sentInvitations  GroupInvitation[]  @relation("SentInvitations") // Invitations envoyées
+  ownedGroups         Group[]           @relation("GroupOwner") // Groupes créés par l'utilisateur
+  groupMemberships    GroupMember[] // Groupes dont l'utilisateur est membre
+  sentInvitations     GroupInvitation[] @relation("SentInvitations") // Invitations envoyées
   receivedInvitations GroupInvitation[] @relation("ReceivedInvitations") // Invitations reçues
-  sharedGroupStories GroupStory[]      // Histoires partagées dans des groupes
-  characters       Character[]        // Personnages créés par l'utilisateur
-  unlockedChallenges UserChallenge[]  // Challenges débloqués
+  sharedGroupStories  GroupStory[] // Histoires partagées dans des groupes
+  characters          Character[] // Personnages créés par l'utilisateur
+  unlockedChallenges  UserChallenge[] // Challenges débloqués
 }
 
 //////////////////////
@@ -54,11 +54,11 @@ model User {
 
 model Challenge {
   id          Int             @id @default(autoincrement())
-  title       String          // "Partageur débutant", "Conteur confirmé"...
-  description String?         // Description du challenge
-  imageUrl    String?         // Image/badge du challenge
+  title       String // "Partageur débutant", "Conteur confirmé"...
+  description String? // Description du challenge
+  imageUrl    String? // Image/badge du challenge
   threshold   Int             @unique // Nombre de stories partagées requis (5, 10, 15...)
-  reward      Int             // Nombre de storyCoins gagnés
+  reward      Int // Nombre de storyCoins gagnés
   createdAt   DateTime        @default(now())
   unlockedBy  UserChallenge[]
 }
@@ -85,35 +85,54 @@ model Profil {
   user           User?
 }
 
+enum CharacterType {
+  HUMAN
+  ANIMAL
+}
+
 model Character {
-  id          Int      @id @default(autoincrement())
-  name        String   // Nom du personnage (ex: "Milo le chat")
-  description String   @db.Text // Description détaillée pour l'IA
-  imageUrl    String?  // Image de référence (optionnel)
-  userId      Int
-  user        User     @relation(fields: [userId], references: [id])
-  stories     Story[]  // Stories utilisant ce personnage
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id          Int           @id @default(autoincrement())
+  name        String // Nom du personnage (ex: "Milo le chat")
+  description String        @db.Text // Description générée pour l'IA
+  imageUrl    String? // Image de référence (optionnel)
+  type        CharacterType // HUMAN ou ANIMAL
+  age         Int? // Âge du personnage
+  gender      String? // 'MALE' ou 'FEMALE'
+  animalAge   String? // 'YOUNG', 'ADULT', 'OLD'
+  // Champs pour humains
+  skinColor   String? // Couleur de peau
+  hairColor   String? // Couleur des cheveux
+  eyeColor    String? // Couleur des yeux
+  clothing    String? // Vêtements
+
+  // Champs pour animaux
+  animalType String? // Type d'animal (chat, chien, lapin...)
+  furColor   String? // Couleur du pelage
+
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  stories   Story[] // Stories utilisant ce personnage
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([userId])
 }
 
 model Story {
-  id          Int             @id @default(autoincrement())
-  title       String
-  coverUrl    String?         // URL de la couverture de l'histoire
-  userId      Int
-  user        User            @relation(fields: [userId], references: [id])
-  characterId Int?            // Personnage principal (optionnel)
-  character   Character?      @relation(fields: [characterId], references: [id])
-  pages       Page[]
-  favoriteBy  FavoriteStory[]
-  groupStories GroupStory[]  // Groupes dans lesquels cette histoire est partagée
-  style       StoryStyles     @default(UNDEFINED)
-  isShared    Boolean         @default(false)
-  createdAt   DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
+  id           Int             @id @default(autoincrement())
+  title        String
+  coverUrl     String? // URL de la couverture de l'histoire
+  userId       Int
+  user         User            @relation(fields: [userId], references: [id])
+  characterId  Int? // Personnage principal (optionnel)
+  character    Character?      @relation(fields: [characterId], references: [id])
+  pages        Page[]
+  favoriteBy   FavoriteStory[]
+  groupStories GroupStory[] // Groupes dans lesquels cette histoire est partagée
+  style        StoryStyles     @default(UNDEFINED)
+  isShared     Boolean         @default(false)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 }
 
 //////////////////////
@@ -121,29 +140,29 @@ model Story {
 //////////////////////
 
 model Group {
-  id          Int             @id @default(autoincrement())
+  id          Int               @id @default(autoincrement())
   name        String
   description String?
   imageUrl    String? // Photo du groupe
   ownerId     Int // Créateur du groupe
-  owner       User            @relation("GroupOwner", fields: [ownerId], references: [id])
+  owner       User              @relation("GroupOwner", fields: [ownerId], references: [id])
   members     GroupMember[] // Membres du groupe
   invitations GroupInvitation[] // Invitations en attente
   stories     GroupStory[] // Histoires partagées dans le groupe
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
 
   @@index([ownerId])
 }
 
 model GroupMember {
-  id        Int      @id @default(autoincrement())
-  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  groupId   Int
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    Int
-  role      GroupRole @default(MEMBER) // Rôle dans le groupe
-  joinedAt  DateTime @default(now())
+  id       Int       @id @default(autoincrement())
+  group    Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId  Int
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   Int
+  role     GroupRole @default(MEMBER) // Rôle dans le groupe
+  joinedAt DateTime  @default(now())
 
   @@unique([groupId, userId]) // Un utilisateur ne peut être membre qu'une seule fois
   @@index([userId])
@@ -151,16 +170,16 @@ model GroupMember {
 }
 
 model GroupInvitation {
-  id         Int              @id @default(autoincrement())
-  group      Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  groupId    Int
-  inviter    User             @relation("SentInvitations", fields: [inviterId], references: [id])
-  inviterId  Int // Qui a envoyé l'invitation
-  invitee    User             @relation("ReceivedInvitations", fields: [inviteeId], references: [id])
-  inviteeId  Int // Qui a reçu l'invitation
-  status     InvitationStatus @default(PENDING)
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @updatedAt
+  id        Int              @id @default(autoincrement())
+  group     Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId   Int
+  inviter   User             @relation("SentInvitations", fields: [inviterId], references: [id])
+  inviterId Int // Qui a envoyé l'invitation
+  invitee   User             @relation("ReceivedInvitations", fields: [inviteeId], references: [id])
+  inviteeId Int // Qui a reçu l'invitation
+  status    InvitationStatus @default(PENDING)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
 
   @@unique([groupId, inviteeId]) // Une seule invitation par personne et par groupe
   @@index([inviteeId])
@@ -168,14 +187,14 @@ model GroupInvitation {
 }
 
 model GroupStory {
-  id        Int      @id @default(autoincrement())
-  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  groupId   Int
-  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
-  storyId   Int
-  sharedBy  User     @relation(fields: [sharedById], references: [id])
+  id         Int      @id @default(autoincrement())
+  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId    Int
+  story      Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  storyId    Int
+  sharedBy   User     @relation(fields: [sharedById], references: [id])
   sharedById Int // Qui a partagé l'histoire dans le groupe
-  createdAt DateTime @default(now())
+  createdAt  DateTime @default(now())
 
   @@unique([groupId, storyId]) // Une histoire ne peut être partagée qu'une fois par groupe
   @@index([groupId])
@@ -322,8 +341,6 @@ enum TransactionStatus {
   REFUNDED // Remboursé
   CANCELLED // Annulé
 }
-
-
 
 enum InvitationStatus {
   PENDING // En attente de réponse

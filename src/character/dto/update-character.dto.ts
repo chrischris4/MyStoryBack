@@ -1,4 +1,5 @@
-import { IsString, IsOptional, MaxLength, MinLength } from 'class-validator';
+import { IsString, IsOptional, MaxLength, MinLength, IsEnum, IsInt, Min, Max } from 'class-validator';
+import { CharacterType } from './create-character.dto';
 
 export class UpdateCharacterDto {
   @IsOptional()
@@ -14,6 +15,48 @@ export class UpdateCharacterDto {
   description?: string;
 
   @IsOptional()
+  @IsEnum(CharacterType)
+  type?: CharacterType;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(150)
+  age?: number;
+
+  @IsOptional()
   @IsString()
   imageUrl?: string;
+
+  // Champs pour humains
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  skinColor?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  hairColor?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  eyeColor?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  clothing?: string;
+
+  // Champs pour animaux
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  animalType?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  furColor?: string;
 }

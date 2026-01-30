@@ -13,9 +13,7 @@ export class CharacterService {
   async create(userId: number, dto: CreateCharacterDto) {
     return this.prisma.character.create({
       data: {
-        name: dto.name,
-        description: dto.description,
-        imageUrl: dto.imageUrl,
+        ...dto,
         userId,
       },
     });
