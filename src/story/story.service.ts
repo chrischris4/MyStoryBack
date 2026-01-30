@@ -20,13 +20,10 @@ export class StoryService {
     prompt: string,
     numberOfPages: number,
     style: StoryStyles = StoryStyles.UNDEFINED,
-    useReplicate = true, // ✅ Par défaut, utilise Replicate (meilleure qualité)
-    language = 'french' // ✅ Langue pour la génération de l'histoire
+    useReplicate = true,
+    language = 'french',
+    characterId?: number, // ✅ Personnage optionnel
   ) {
-    // console.log('🚀 Génération de l\'histoire...');
-    // console.log(`📖 Titre: ${title}`);
-    // console.log(`📝 Prompt: ${prompt}`);
-    // console.log(`🎨 Service utilisé: ${useReplicate ? 'Replicate (SDXL)' : 'Imagen (Vertex AI)'}`);
 
     // ✅ Vérifier que l'utilisateur a au moins 1 storyCoin
     const user = await this.prisma.user.findUnique({
@@ -42,6 +39,28 @@ export class StoryService {
       throw new Error('Solde insuffisant. Vous devez avoir au moins 1 StoryCoin pour créer une histoire.');
     }
 
+    // ✅ Récupérer le personnage si fourni
+    let providedCharacter: { name: string; description: string } | undefined;
+    if (characterId) {
+      const character = await this.prisma.character.findUnique({
+        where: { id: characterId },
+      });
+
+      if (!character) {
+        throw new NotFoundException('Personnage introuvable');
+      }
+
+      if (character.userId !== userId) {
+        throw new ForbiddenException('Ce personnage ne vous appartient pas');
+      }
+
+      // ✅ Construire l'objet personnage avec nom et description
+      providedCharacter = {
+        name: character.name,
+        description: this.buildCharacterDescription(character),
+      };
+    }
+
     // ✅ Première story = partagée par défaut
     const isFirstStory = user._count.stories === 0;
 
@@ -51,18 +70,25 @@ export class StoryService {
         title,
         userId,
         style,
-        isShared: isFirstStory, // ✅ Partagée si c'est la première
+        characterId,
+        isShared: isFirstStory,
       },
     });
-
-    // console.log(`🆔 Histoire créée avec ID: ${story.id}`);
 
     try {
       // ✅ Choix du service d'images
       const imageService = useReplicate ? this.replicateService : this.geminiService;
 
-      // Génère l'histoire avec le service choisi (passe le titre, storyId, style et language)
-      const result = await imageService.generateStory(prompt, numberOfPages, story.id, style, title, language);
+      // Génère l'histoire avec le service choisi (passe le personnage si fourni)
+      const result = await imageService.generateStory(
+        prompt,
+        numberOfPages,
+        story.id,
+        style,
+        title,
+        language,
+        providedCharacter, // ✅ Passer le personnage au service
+      );
 
       // ✅ Mettre à jour uniquement la couverture (le titre est déjà fourni par l'utilisateur)
       await this.prisma.story.update({
@@ -355,6 +381,71 @@ export class StoryService {
       challengesUnlocked: challengeResult?.unlockedChallenges || [],
       coinsEarned: challengeResult?.totalReward || 0,
     };
+  }
+
+  /**
+   * Construit une description détaillée du personnage pour l'IA
+   */
+  private buildCharacterDescription(character: any): string {
+    const parts: string[] = [];
+
+    // Nom
+    parts.push(`${character.name}`);
+
+    // Type et informations de base
+    if (character.type === 'HUMAN') {
+      parts.push('is a human character');
+
+      if (character.age) {
+        parts.push(`${character.age} years old`);
+      }
+
+      if (character.gender) {
+        parts.push(`${character.gender}`);
+      }
+
+      // Apparence physique
+      const appearance: string[] = [];
+      if (character.skinColor) appearance.push(`${character.skinColor} skin`);
+      if (character.hairColor) appearance.push(`${character.hairColor} hair`);
+      if (character.eyeColor) appearance.push(`${character.eyeColor} eyes`);
+
+      if (appearance.length > 0) {
+        parts.push(`with ${appearance.join(', ')}`);
+      }
+
+      // Vêtements
+      if (character.clothing) {
+        parts.push(`wearing ${character.clothing}`);
+      }
+    } else if (character.type === 'ANIMAL') {
+      // Type d'animal
+      if (character.animalType) {
+        parts.push(`is a ${character.animalType}`);
+      } else {
+        parts.push('is an animal character');
+      }
+
+      if (character.animalAge) {
+        parts.push(`${character.animalAge}`);
+      }
+
+      if (character.gender) {
+        parts.push(`${character.gender}`);
+      }
+
+      // Couleur du pelage
+      if (character.furColor) {
+        parts.push(`with ${character.furColor} fur`);
+      }
+    }
+
+    // Ajouter la description personnalisée si elle existe
+    if (character.description) {
+      parts.push(`. ${character.description}`);
+    }
+
+    return parts.join(' ');
   }
 }
 

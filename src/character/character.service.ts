@@ -103,11 +103,6 @@ export class CharacterService {
       throw new ForbiddenException('Vous n\'avez pas accès à ce personnage');
     }
 
-    // Optionnel : empêcher la suppression si utilisé dans des stories
-    // if (character._count.stories > 0) {
-    //   throw new BadRequestException('Ce personnage est utilisé dans des stories');
-    // }
-
     return this.prisma.character.delete({
       where: { id: characterId },
     });

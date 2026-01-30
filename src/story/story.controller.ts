@@ -27,18 +27,20 @@ export class StoryController {
       style?: StoryStyles;
       useReplicate?: boolean;
       language?: string;
+      characterId?: number; // ✅ Personnage optionnel
     }
   ) {
     if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
 
     return this.storyService.createStory(
       user.userId,
-      body.title,            // ✅ Titre depuis le front
-      body.prompt,           // ✅ Prompt pour générer l'histoire
+      body.title,
+      body.prompt,
       body.numberOfPages,
-      body.style ?? StoryStyles.UNDEFINED, // ✅ Style artistique (CLASSIQUE, REALIST, MANGA, UNDEFINED)
+      body.style ?? StoryStyles.UNDEFINED,
       body.useReplicate ?? true,
-      body.language ?? 'french' // ✅ Langue pour la génération (défaut: français)
+      body.language ?? 'french',
+      body.characterId, // ✅ Passer le characterId au service
     );
   }
 

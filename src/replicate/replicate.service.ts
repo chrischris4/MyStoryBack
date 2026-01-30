@@ -305,7 +305,15 @@ export class ReplicateService {
   // ======================================================
   // 📚 Génère une histoire complète avec cohérence visuelle + couverture
   // ======================================================
-  async generateStory(prompt: string, numberOfPages: number, storyId?: number, style?: string, userTitle?: string, language: string = 'french'): Promise<StoryResult> {
+  async generateStory(
+    prompt: string,
+    numberOfPages: number,
+    storyId?: number,
+    style?: string,
+    userTitle?: string,
+    language: string = 'french',
+    providedCharacter?: { name: string; description: string }, // ✅ Personnage fourni
+  ): Promise<StoryResult> {
     console.log('📖 Génération de l\'histoire complète...');
     console.log(`📕 Titre fourni: ${userTitle || 'Non spécifié'}`);
     console.log(`🎨 Style demandé: ${style || 'UNDEFINED'}`);
@@ -313,8 +321,16 @@ export class ReplicateService {
     // 🎨 Obtenir les instructions de style
     const styleInstructions = this.getStyleInstructions(style);
 
-    // ✅ Étape 1 : Définir le personnage principal
-    const characterPrompt = `
+    let characterData: any;
+
+    // ✅ Si un personnage est fourni, on l'utilise directement
+    if (providedCharacter) {
+      characterData = providedCharacter;
+      console.log('👤 Personnage fourni par l\'utilisateur:', characterData.name);
+      console.log('🎨 Description:', characterData.description);
+    } else {
+      // ✅ Sinon, on génère un personnage avec l'IA
+      const characterPrompt = `
 Tu es un illustrateur professionnel de livres pour enfants avec une grande créativité.
 
 Thème de l'histoire : "${prompt}"
@@ -356,21 +372,21 @@ Retourne UNIQUEMENT un JSON :
 }
 `.trim();
 
-    const characterJson = await this.generateText(characterPrompt);
-    let characterData: any;
-    
-    try {
-      const cleanJson = characterJson.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-      characterData = JSON.parse(cleanJson);
-      console.log('👤 Personnage créé:', characterData.name);
-      console.log('🎨 Description:', characterData.description);
-    } catch (err) {
-      console.warn('⚠️ Erreur parsing character. Utilisation description par défaut enrichie.');
-      characterData = {
-        name: "Léo",
-        description: "a cheerful young fox with bright orange fur and white chest, wearing a green explorer's vest with multiple pockets, a yellow bandana around the neck, carrying a small brown backpack, with large curious emerald eyes and a friendly smile, medium-sized with a fluffy tail, distinctive white-tipped ears, children's book illustration style"
-      };
-    }
+      const characterJson = await this.generateText(characterPrompt);
+
+      try {
+        const cleanJson = characterJson.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+        characterData = JSON.parse(cleanJson);
+        console.log('👤 Personnage généré:', characterData.name);
+        console.log('🎨 Description:', characterData.description);
+      } catch (err) {
+        console.warn('⚠️ Erreur parsing character. Utilisation description par défaut enrichie.');
+        characterData = {
+          name: "Léo",
+          description: "a cheerful young fox with bright orange fur and white chest, wearing a green explorer's vest with multiple pockets, a yellow bandana around the neck, carrying a small brown backpack, with large curious emerald eyes and a friendly smile, medium-sized with a fluffy tail, distinctive white-tipped ears, children's book illustration style"
+        };
+      }
+    } // ✅ Fin du else (génération de personnage)
 
     // 🎲 Seed fixe pour cohérence du personnage
     const characterSeed = Math.floor(Math.random() * 1000000);

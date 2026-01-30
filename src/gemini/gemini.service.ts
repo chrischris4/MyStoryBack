@@ -211,11 +211,27 @@ export class GeminiService {
   // ======================================================
   // 📚 3️⃣ Génère une histoire complète (texte + images + couverture)
   // ======================================================
-  async generateStory(prompt: string, numberOfPages: number, storyId?: number, style?: string, userTitle?: string, language: string = 'french'): Promise<StoryResult> {
+  async generateStory(
+    prompt: string,
+    numberOfPages: number,
+    storyId?: number,
+    style?: string,
+    userTitle?: string,
+    language: string = 'french',
+    providedCharacter?: { name: string; description: string }, // ✅ Personnage fourni par l'utilisateur
+  ): Promise<StoryResult> {
     console.log('📖 Génération de l\'histoire complète...');
-    
-    // ✅ Étape 1 : Définir le personnage principal et son apparence
-    const characterPrompt = `
+
+    let characterData: any;
+
+    // ✅ Si un personnage est fourni, on l'utilise directement
+    if (providedCharacter) {
+      characterData = providedCharacter;
+      console.log('👤 Personnage fourni par l\'utilisateur:', characterData.name);
+      console.log('🎨 Description:', characterData.description);
+    } else {
+      // ✅ Sinon, on génère un personnage avec l'IA
+      const characterPrompt = `
 Tu es un illustrateur professionnel de livres pour enfants à succès, primé pour tes créations.
 
 Thème de l'histoire : "${prompt}"
@@ -269,21 +285,21 @@ Retourne UNIQUEMENT un JSON valide (sans markdown) :
 }
 `.trim();
 
-    const characterJson = await this.generateText(characterPrompt);
-    let characterData: any;
-    
-    try {
-      const cleanJson = characterJson.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-      characterData = JSON.parse(cleanJson);
-      console.log('👤 Personnage créé:', characterData.name);
-      console.log('🎨 Description:', characterData.description);
-    } catch (err) {
-      console.warn('⚠️ Erreur parsing character. Utilisation description par défaut.');
-      characterData = {
-        name: "Main character",
-        description: "a friendly cartoon character with big expressive eyes, warm smile"
-      };
-    }
+      const characterJson = await this.generateText(characterPrompt);
+
+      try {
+        const cleanJson = characterJson.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+        characterData = JSON.parse(cleanJson);
+        console.log('👤 Personnage généré:', characterData.name);
+        console.log('🎨 Description:', characterData.description);
+      } catch (err) {
+        console.warn('⚠️ Erreur parsing character. Utilisation description par défaut.');
+        characterData = {
+          name: "Main character",
+          description: "a friendly cartoon character with big expressive eyes, warm smile"
+        };
+      }
+    } // ✅ Fin du else (génération de personnage)
 
     // ✅ Étape 2 : Générer l'histoire avec ce personnage
     const storyPrompt = `
