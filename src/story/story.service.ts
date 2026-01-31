@@ -1,7 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { GeminiService } from '../gemini/gemini.service';
-import { Prisma, Story, StoryStyles } from '../../generated/prisma';
+import { Story, StoryStyles } from '../../generated/prisma';
 import { ReplicateService } from 'src/replicate/replicate.service';
 import { ChallengeService } from 'src/challenge/challenge.service';
 
@@ -9,7 +8,6 @@ import { ChallengeService } from 'src/challenge/challenge.service';
 export class StoryService {
   constructor(
     private prisma: PrismaService,
-    private geminiService: GeminiService,
     private replicateService: ReplicateService,
     private challengeService: ChallengeService,
   ) { }
@@ -20,7 +18,6 @@ export class StoryService {
     prompt: string,
     numberOfPages: number,
     style: StoryStyles = StoryStyles.UNDEFINED,
-    useReplicate = true,
     language = 'french',
     characterId?: number, // ✅ Personnage optionnel
   ) {
@@ -76,11 +73,8 @@ export class StoryService {
     });
 
     try {
-      // ✅ Choix du service d'images
-      const imageService = useReplicate ? this.replicateService : this.geminiService;
-
-      // Génère l'histoire avec le service choisi (passe le personnage si fourni)
-      const result = await imageService.generateStory(
+      // Génère l'histoire avec Replicate (passe le personnage si fourni)
+      const result = await this.replicateService.generateStory(
         prompt,
         numberOfPages,
         story.id,

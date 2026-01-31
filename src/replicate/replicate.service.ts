@@ -55,9 +55,6 @@ export class ReplicateService {
         secretAccessKey: r2SecretAccessKey,
       },
     });
-
-    console.log('✅ Replicate Service prêt (avec OpenAI + Cloudflare R2)');
-    console.log(`📍 R2 Bucket: ${this.r2BucketName}`);
   }
 
   // ======================================================
@@ -99,7 +96,7 @@ export class ReplicateService {
           {
             input: {
               prompt: prompt,
-              negative_prompt: "ugly, blurry, poor quality, distorted, deformed, duplicate, watermark, signature, text, words, low resolution, pixelated, nsfw, adult content, inappropriate, multiple characters, crowd, group of people, extra characters, additional animals, random animals, birds, butterflies, insects, other people, bystanders, background characters, second character, third character, extra person, extra animal",
+              negative_prompt: "ugly, blurry, poor quality, distorted, deformed, duplicate, watermark, signature, text, words, low resolution, pixelated, nsfw, adult content, inappropriate, crowd, extra characters, additional animals, random animals, birds, butterflies, insects, other people, bystanders, background characters, second character, third character, extra person, extra animal",
               width: 1344,
               height: 768,
               num_outputs: 1,
@@ -171,6 +168,44 @@ export class ReplicateService {
   // ======================================================
   private delay(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  // ======================================================
+  // 🌍 Traduit et nettoie une description de personnage en anglais pur
+  // ======================================================
+  private async cleanCharacterDescription(name: string, description: string): Promise<string> {
+    const cleanPrompt = `
+You are a professional character description translator for SDXL image generation.
+
+CHARACTER NAME: ${name}
+ORIGINAL DESCRIPTION (may contain French or mixed languages): "${description}"
+
+YOUR MISSION: Create a CLEAN, PURE ENGLISH description optimized for SDXL image generation.
+
+RULES:
+1. Translate ALL French text to English
+2. Keep ONLY visual, physical details (colors, fur, size, markings, accessories)
+3. Remove redundant phrases
+4. Use simple, clear English that SDXL understands
+5. Structure: "[animal type], [color/fur details], [distinctive markings], [size], [any accessories]"
+
+EXAMPLE:
+Input: "Anton is a dog OLD MALE with white fur . C'est un jack russel, il est blanc avec des tâches marron clairs"
+Output: "a small Jack Russell terrier dog, white fur with light brown patches and spots, elderly male, friendly expression, short smooth coat"
+
+Return ONLY the clean English description, nothing else.
+`.trim();
+
+    try {
+      const cleaned = await this.generateText(cleanPrompt);
+      console.log(`🧹 Description nettoyée: ${cleaned}`);
+      return cleaned.trim().replace(/^["']|["']$/g, '');
+    } catch (err) {
+      console.warn('⚠️ Erreur nettoyage description, extraction manuelle...');
+      // Fallback: extraction basique
+      const englishParts = description.match(/[a-zA-Z][a-zA-Z\s,]+/g) || [];
+      return englishParts.join(', ').trim() || description;
+    }
   }
 
   // ======================================================
@@ -360,32 +395,24 @@ export class ReplicateService {
     language: string = 'french',
     providedCharacter?: { name: string; description: string }, // ✅ Personnage fourni
   ): Promise<StoryResult> {
-    // 🔍 LOG DÉTAILLÉ : Début de génération
-    console.log('\n' + '='.repeat(80));
-    console.log('🚀 DÉBUT GÉNÉRATION HISTOIRE');
-    console.log('='.repeat(80));
-    console.log(`📝 PROMPT UTILISATEUR ORIGINAL: "${prompt}"`);
-    console.log(`📕 TITRE FOURNI: ${userTitle || 'Non spécifié'}`);
-    console.log(`🎨 STYLE DEMANDÉ: ${style || 'UNDEFINED'}`);
-    console.log(`📄 NOMBRE DE PAGES: ${numberOfPages}`);
-    console.log(`🌍 LANGUE: ${language}`);
-    if (providedCharacter) {
-      console.log(`👤 PERSONNAGE FOURNI:`);
-      console.log(`   - Nom: ${providedCharacter.name}`);
-      console.log(`   - Description: ${providedCharacter.description}`);
-    }
-    console.log('='.repeat(80) + '\n');
 
     // 🎨 Obtenir les instructions de style
     const styleInstructions = this.getStyleInstructions(style);
 
     let characterData: any;
 
-    // ✅ Si un personnage est fourni, on l'utilise directement
+    // ✅ Si un personnage est fourni, on nettoie sa description
     if (providedCharacter) {
-      characterData = providedCharacter;
-      console.log('👤 Personnage fourni par l\'utilisateur:', characterData.name);
-      console.log('🎨 Description:', characterData.description);
+      // 🧹 Nettoyer la description en anglais pur pour SDXL
+      const cleanedDescription = await this.cleanCharacterDescription(
+        providedCharacter.name,
+        providedCharacter.description
+      );
+
+      characterData = {
+        name: providedCharacter.name,
+        description: cleanedDescription
+      };
     } else {
       // ✅ Sinon, on génère un personnage avec l'IA
       const characterPrompt = `
@@ -445,15 +472,6 @@ Retourne UNIQUEMENT un JSON :
         };
       }
     } // ✅ Fin du else (génération de personnage)
-
-    // 🔍 LOG DÉTAILLÉ : Personnage final utilisé
-    console.log('\n' + '='.repeat(80));
-    console.log('👤 PERSONNAGE FINAL UTILISÉ POUR L\'HISTOIRE:');
-    console.log('='.repeat(80));
-    console.log(`   NOM: ${characterData.name}`);
-    console.log(`   DESCRIPTION COMPLÈTE:`);
-    console.log(`   ${characterData.description}`);
-    console.log('='.repeat(80) + '\n');
 
     // 🎲 Seed fixe pour cohérence du personnage
     const characterSeed = Math.floor(Math.random() * 1000000);
@@ -634,9 +652,6 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
         throw new Error('Structure JSON invalide: title manquant');
       }
 
-      console.log(`✅ JSON structuré reçu avec succès: ${storyData.pages.length} pages`);
-      console.log(`📕 Titre: ${storyData.title}`);
-
     } catch (err) {
       console.error('❌ Erreur génération JSON structuré:', err.message);
 
@@ -711,46 +726,17 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
       })
       .slice(0, numberOfPages); // Limiter au nombre de pages demandé
 
-    console.log(`✅ Pages valides à traiter: ${validPages.length}/${storyData.pages.length}`);
-
-    // 🔍 LOG DÉTAILLÉ : Afficher toutes les pages générées par l'IA
-    console.log('\n' + '='.repeat(80));
-    console.log('📋 CONTENU DES PAGES GÉNÉRÉES PAR L\'IA:');
-    console.log('='.repeat(80));
-    for (const p of validPages) {
-      console.log(`\n📄 PAGE ${p.pageNumber}:`);
-      console.log(`   📝 TEXT: "${p.text}"`);
-      console.log(`   🎬 SCENE: "${p.sceneDescription?.substring(0, 200)}..."`);
-    }
-    console.log('='.repeat(80) + '\n');
-
-    // ✅ Étape 3 : Générer les images avec cohérence (seed varié par page)
+    // ✅ Étape 3 : Générer les images fidèles au texte
     for (const page of validPages) {
-      // 🎯 PROMPT OPTIMISÉ POUR SDXL - Descriptif, pas instructif
-      // SDXL ne comprend pas "DO NOT" - il faut décrire CE QUI DOIT ÊTRE PRÉSENT
-      const imagePrompt = `${styleInstructions.imageStyle}, single character scene, one character only.
+      // 🎯 PROMPT SIMPLE ET FIDÈLE AU TEXTE - Le texte d'OpenAI est la source de vérité
+      const imagePrompt = `${styleInstructions.imageStyle}, children's book illustration.
 
-Scene: ${page.sceneDescription}.
+Main character: ${characterData.name}, ${characterData.description}.
 
-Single main character in the scene: ${characterData.name}, ${characterData.description}.
+Scene to illustrate: ${page.sceneDescription}.
 
-The scene shows exactly: ${page.text}
+Style: children's book illustration, highly detailed, warm colors, soft lighting, cozy atmosphere.`;
 
-Style: children's book illustration, whimsical, innocent, cute, highly detailed, warm colors, soft lighting, cozy atmosphere, single character focus, no crowd, isolated character, solo character.`;
-
-      // 🔍 LOG DÉTAILLÉ : Afficher le prompt COMPLET envoyé pour l'image
-      console.log('\n' + '-'.repeat(60));
-      console.log(`🖼️ GÉNÉRATION IMAGE PAGE ${page.pageNumber}`);
-      console.log('-'.repeat(60));
-      console.log('📝 TEXTE DE LA PAGE:');
-      console.log(`   "${page.text}"`);
-      console.log('🎬 SCENE DESCRIPTION (générée par l\'IA texte):');
-      console.log(`   "${page.sceneDescription}"`);
-      console.log('👤 PERSONNAGE:');
-      console.log(`   ${characterData.name} - ${characterData.description.substring(0, 100)}...`);
-      console.log('🎨 PROMPT IMAGE ENVOYÉ À REPLICATE (SDXL):');
-      console.log(imagePrompt);
-      console.log('-'.repeat(60));
 
       // ✅ Passe le numéro de page comme variation
       const base64 = await this.generateImage(imagePrompt, characterSeed, page.pageNumber);
@@ -763,8 +749,6 @@ Style: children's book illustration, whimsical, innocent, cute, highly detailed,
         imageUrl
       });
 
-      console.log(`✅ Image page ${page.pageNumber} sauvegardée: ${imageUrl}`);
-
       // ⏱️ Délai de 12s pour respecter la limite de 6 requêtes/minute de Replicate
       if (page.pageNumber < numberOfPages) {
         console.log(`⏳ Attente de 12 secondes avant la prochaine image...`);
@@ -773,7 +757,6 @@ Style: children's book illustration, whimsical, innocent, cute, highly detailed,
     }
 
     // ✅ Étape 4 : Générer la COUVERTURE professionnelle
-    console.log('🎨 Génération de la couverture...');
     console.log(`⏳ Attente de 12 secondes avant la génération de la couverture...`);
     await this.delay(12000);
 
@@ -799,10 +782,8 @@ STYLE: ${styleInstructions.imageStyle}, book cover illustration, professional pu
     const coverBase64 = await this.generateImage(coverPrompt, characterSeed, 999); // Seed spécial pour la cover
     const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
 
-    console.log(`✅ Couverture sauvegardée: ${coverUrl}`);
 
     // ✅ Étape 5 : Générer le TEASER/DESCRIPTION de l'histoire
-    console.log('📝 Génération du teaser...');
     const teaserPrompt = `
 Tu es un expert en marketing de livres pour enfants. Crée un TEASER accrocheur pour cette histoire.
 
@@ -857,25 +838,11 @@ Retourne UNIQUEMENT le teaser, sans guillemets ni explication.
     userTitle?: string,
     language: string = 'french'
   ): Promise<StoryResult> {
-    console.log('\n========================================');
-    console.log('🔁 FALLBACK generateSimpleStory - DÉBUT');
-    console.log('========================================');
-    console.log('📋 Paramètres reçus:');
-    console.log(`   - Prompt utilisateur: "${prompt}"`);
-    console.log(`   - Nombre de pages: ${numberOfPages}`);
-    console.log(`   - storyId: ${storyId}`);
-    console.log(`   - Titre: ${userTitle || 'non fourni'}`);
-    console.log(`   - Langue: ${language}`);
-    console.log('👤 Données personnage:');
-    console.log(`   - Nom: ${characterData.name}`);
-    console.log(`   - Description: ${characterData.description}`);
-    console.log(`   - Seed: ${characterSeed}`);
 
     const pages: StoryPage[] = [];
 
     // 🎨 Utiliser le style par défaut si non fourni
     const style = styleInstructions || this.getStyleInstructions();
-    console.log(`🎨 Style utilisé: ${style.imageStyle.substring(0, 100)}...`);
 
     // 🧠 NOUVELLE APPROCHE : Générer TOUTE l'histoire en une seule fois (comme méthode principale)
     // mais sans demander le JSON complet - juste le plan narratif
@@ -909,7 +876,6 @@ Example (adapt to ${language}):
 - Page 2: He climbs toward a shiny treasure.
 - Page 3: A magical waterfall surprises him.`;
 
-    console.log('📝 Génération du plan narratif complet...');
     const storyPlan = await this.generateText(storyPlanPrompt);
     console.log('✅ Plan narratif généré:', storyPlan);
 
@@ -971,37 +937,19 @@ ${characterData.name} [action from the text], [environment matching text context
         usedActions.add(actionMatch[1].toLowerCase());
       }
 
-      // ✅ SDXL-friendly prompt: descriptif, pas instructif
-      // SDXL ne comprend pas les instructions négatives - utiliser negative_prompt pour les exclusions
-      const imgPrompt = `${style.imageStyle}, single character scene, one character only.
+      // ✅ Prompt simple et fidèle au texte
+      const imgPrompt = `${style.imageStyle}, children's book illustration.
 
-Scene: ${sceneDescription}.
+Main character: ${characterData.name}, ${characterData.description}.
 
-Single main character in the scene: ${characterData.name}, ${characterData.description}.
+Scene to illustrate: ${sceneDescription}.
 
-The scene shows exactly: ${text}
+Style: children's book illustration, highly detailed, warm colors, soft lighting, cozy atmosphere.`;
 
-Style: children's book illustration, whimsical, innocent, cute, highly detailed, warm colors, soft lighting, cozy atmosphere, single character focus, no crowd, isolated character, solo character.`;
-
-      console.log('\n----------------------------------------');
-      console.log(`🖼️ GÉNÉRATION IMAGE PAGE ${i}`);
-      console.log('----------------------------------------');
-      console.log(`📝 Texte de la page: "${text}"`);
-      console.log(`🎬 Description scène: "${sceneDescription}"`);
-      console.log(`👤 Personnage: ${characterData.name}`);
-      console.log(`🎨 Image prompt complet:`);
-      console.log(imgPrompt);
-      console.log('----------------------------------------');
-
-      // ✅ Variation par page
-      console.log(`🚀 Appel generateImage pour page ${i}...`);
       const base64 = await this.generateImage(imgPrompt, characterSeed, i);
-      console.log(`💾 Sauvegarde image page ${i}...`);
       const imageUrl = await this.saveImage(base64, `page_${i}.png`, storyId);
 
       pages.push({ page: i, text, imagePrompt: imgPrompt, imageUrl });
-
-      console.log(`✅ Page ${i}/${numberOfPages} terminée - URL: ${imageUrl}`);
 
       // ⏱️ Délai de 12s pour respecter la limite de 6 requêtes/minute de Replicate
       if (i < numberOfPages) {
@@ -1010,16 +958,6 @@ Style: children's book illustration, whimsical, innocent, cute, highly detailed,
       }
     }
 
-    console.log('\n========================================');
-    console.log(`📚 TOUTES LES PAGES GÉNÉRÉES (${pages.length}/${numberOfPages})`);
-    console.log('========================================');
-    pages.forEach((p, idx) => {
-      console.log(`Page ${idx + 1}: "${p.text.substring(0, 50)}..." -> ${p.imageUrl}`);
-    });
-
-    // ✅ Générer la couverture pour le fallback aussi
-    console.log('\n🎨 GÉNÉRATION DE LA COUVERTURE...');
-    console.log(`⏳ Attente de 12 secondes avant la génération de la couverture...`);
     await this.delay(12000);
 
     const finalTitle = userTitle || `Histoire de ${characterData.name}`;
@@ -1032,16 +970,9 @@ Title theme: "${finalTitle}"
 
 Style: award-winning children's book cover, eye-catching composition, vibrant colors, magical atmosphere, professional publishing quality, G-rated family-friendly, marketable design, single character focus.`;
 
-    console.log('📋 Cover prompt:');
-    console.log(coverPrompt);
-
     const coverBase64 = await this.generateImage(coverPrompt, characterSeed, 999);
     const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
 
-    console.log(`✅ Couverture sauvegardée: ${coverUrl}`);
-
-    // ✅ Générer le teaser pour le fallback aussi
-    console.log('📝 Génération du teaser...');
     const teaserPrompt = `
 Crée un TEASER très court (max 150 caractères) pour une histoire pour enfants.
 TITRE: "${finalTitle}"
@@ -1056,20 +987,10 @@ Retourne UNIQUEMENT le teaser.
     try {
       description = await this.generateText(teaserPrompt);
       description = description.trim().replace(/^["']|["']$/g, '');
-      console.log(`✅ Teaser généré: ${description}`);
     } catch (err) {
       console.warn('⚠️ Erreur génération teaser');
       description = prompt;
     }
-
-    console.log('\n========================================');
-    console.log('🔁 FALLBACK generateSimpleStory - FIN');
-    console.log('========================================');
-    console.log(`📖 Titre: ${finalTitle}`);
-    console.log(`📝 Teaser: ${description}`);
-    console.log(`🖼️ Couverture: ${coverUrl}`);
-    console.log(`📚 Nombre de pages: ${pages.length}`);
-    console.log('========================================\n');
 
     return {
       title: finalTitle,

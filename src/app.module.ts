@@ -8,8 +8,6 @@ import { PageModule } from './page/page.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProfilModule } from './profil/profil.module';
 import { FavoriteStoryModule } from './favorite-story/favorite-story.module';
-import { StripeModule } from './stripe/stripe.module';
-import { GeminiModule } from './gemini/gemini.module';
 import { SubscriptionModule } from './subscription/subscription.module';
 import { TransactionModule } from './transaction/transaction.module';
 import { ProductModule } from './product/product.module';
@@ -23,7 +21,7 @@ import { ChallengeModule } from './challenge/challenge.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 
 @Module({
-  imports: [StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, StripeModule, GeminiModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule, OpenAIModule, GroupModule, UserModule, CharacterModule, ChallengeModule],
+  imports: [StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule, OpenAIModule, GroupModule, UserModule, CharacterModule, ChallengeModule],
   controllers: [AppController],
   providers: [
     AppService,

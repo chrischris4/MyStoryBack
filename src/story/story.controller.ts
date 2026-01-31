@@ -25,7 +25,6 @@ export class StoryController {
       prompt: string;
       numberOfPages: number;
       style?: StoryStyles;
-      useReplicate?: boolean;
       language?: string;
       characterId?: number; // ✅ Personnage optionnel
     }
@@ -38,7 +37,6 @@ export class StoryController {
       body.prompt,
       body.numberOfPages,
       body.style ?? StoryStyles.UNDEFINED,
-      body.useReplicate ?? true,
       body.language ?? 'french',
       body.characterId, // ✅ Passer le characterId au service
     );
