@@ -99,7 +99,7 @@ export class ReplicateService {
           {
             input: {
               prompt: prompt,
-              negative_prompt: "ugly, blurry, poor quality, distorted, deformed, duplicate, watermark, signature, text, words, low resolution, pixelated, multiple characters, copy, clone, nsfw, adult content, inappropriate",
+              negative_prompt: "ugly, blurry, poor quality, distorted, deformed, duplicate, watermark, signature, text, words, low resolution, pixelated, nsfw, adult content, inappropriate, multiple characters, crowd, group of people, extra characters, additional animals, random animals, birds, butterflies, insects, other people, bystanders, background characters, second character, third character, extra person, extra animal",
               width: 1344,
               height: 768,
               num_outputs: 1,
@@ -360,9 +360,21 @@ export class ReplicateService {
     language: string = 'french',
     providedCharacter?: { name: string; description: string }, // ✅ Personnage fourni
   ): Promise<StoryResult> {
-    console.log('📖 Génération de l\'histoire complète...');
-    console.log(`📕 Titre fourni: ${userTitle || 'Non spécifié'}`);
-    console.log(`🎨 Style demandé: ${style || 'UNDEFINED'}`);
+    // 🔍 LOG DÉTAILLÉ : Début de génération
+    console.log('\n' + '='.repeat(80));
+    console.log('🚀 DÉBUT GÉNÉRATION HISTOIRE');
+    console.log('='.repeat(80));
+    console.log(`📝 PROMPT UTILISATEUR ORIGINAL: "${prompt}"`);
+    console.log(`📕 TITRE FOURNI: ${userTitle || 'Non spécifié'}`);
+    console.log(`🎨 STYLE DEMANDÉ: ${style || 'UNDEFINED'}`);
+    console.log(`📄 NOMBRE DE PAGES: ${numberOfPages}`);
+    console.log(`🌍 LANGUE: ${language}`);
+    if (providedCharacter) {
+      console.log(`👤 PERSONNAGE FOURNI:`);
+      console.log(`   - Nom: ${providedCharacter.name}`);
+      console.log(`   - Description: ${providedCharacter.description}`);
+    }
+    console.log('='.repeat(80) + '\n');
 
     // 🎨 Obtenir les instructions de style
     const styleInstructions = this.getStyleInstructions(style);
@@ -433,6 +445,15 @@ Retourne UNIQUEMENT un JSON :
         };
       }
     } // ✅ Fin du else (génération de personnage)
+
+    // 🔍 LOG DÉTAILLÉ : Personnage final utilisé
+    console.log('\n' + '='.repeat(80));
+    console.log('👤 PERSONNAGE FINAL UTILISÉ POUR L\'HISTOIRE:');
+    console.log('='.repeat(80));
+    console.log(`   NOM: ${characterData.name}`);
+    console.log(`   DESCRIPTION COMPLÈTE:`);
+    console.log(`   ${characterData.description}`);
+    console.log('='.repeat(80) + '\n');
 
     // 🎲 Seed fixe pour cohérence du personnage
     const characterSeed = Math.floor(Math.random() * 1000000);
@@ -692,27 +713,44 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
 
     console.log(`✅ Pages valides à traiter: ${validPages.length}/${storyData.pages.length}`);
 
+    // 🔍 LOG DÉTAILLÉ : Afficher toutes les pages générées par l'IA
+    console.log('\n' + '='.repeat(80));
+    console.log('📋 CONTENU DES PAGES GÉNÉRÉES PAR L\'IA:');
+    console.log('='.repeat(80));
+    for (const p of validPages) {
+      console.log(`\n📄 PAGE ${p.pageNumber}:`);
+      console.log(`   📝 TEXT: "${p.text}"`);
+      console.log(`   🎬 SCENE: "${p.sceneDescription?.substring(0, 200)}..."`);
+    }
+    console.log('='.repeat(80) + '\n');
+
     // ✅ Étape 3 : Générer les images avec cohérence (seed varié par page)
     for (const page of validPages) {
-      // 🎯 PROMPT BASÉ SUR LE TEXTE DE LA PAGE - C'est le texte qui dicte l'image
-      const imagePrompt = `${styleInstructions.imageStyle}, full scene composition, wide shot showing complete environment.
+      // 🎯 PROMPT OPTIMISÉ POUR SDXL - Descriptif, pas instructif
+      // SDXL ne comprend pas "DO NOT" - il faut décrire CE QUI DOIT ÊTRE PRÉSENT
+      const imagePrompt = `${styleInstructions.imageStyle}, single character scene, one character only.
 
-STORY TEXT TO ILLUSTRATE (THIS IS THE PRIMARY REFERENCE): "${page.text}"
+Scene: ${page.sceneDescription}.
 
-SCENE DETAILS: ${page.sceneDescription}.
+Single main character in the scene: ${characterData.name}, ${characterData.description}.
 
-MAIN CHARACTER (ONLY THIS CHARACTER unless others are explicitly mentioned in the text): ${characterData.name} - ${characterData.description}
+The scene shows exactly: ${page.text}
 
-CRITICAL RULES:
-- The illustration MUST show EXACTLY what happens in the story text above
-- DO NOT add any characters that are not mentioned in the story text
-- DO NOT add random animals, people, or creatures
-- If the text mentions only ${characterData.name}, show ONLY ${characterData.name}
-- Background elements should match the setting described in the text
+Style: children's book illustration, whimsical, innocent, cute, highly detailed, warm colors, soft lighting, cozy atmosphere, single character focus, no crowd, isolated character, solo character.`;
 
-Style: whimsical, innocent, cute, highly detailed, family-friendly art for ages 3-8, G-rated content.`;
-
-      console.log(`🖼️ Génération image page ${page.pageNumber}`);
+      // 🔍 LOG DÉTAILLÉ : Afficher le prompt COMPLET envoyé pour l'image
+      console.log('\n' + '-'.repeat(60));
+      console.log(`🖼️ GÉNÉRATION IMAGE PAGE ${page.pageNumber}`);
+      console.log('-'.repeat(60));
+      console.log('📝 TEXTE DE LA PAGE:');
+      console.log(`   "${page.text}"`);
+      console.log('🎬 SCENE DESCRIPTION (générée par l\'IA texte):');
+      console.log(`   "${page.sceneDescription}"`);
+      console.log('👤 PERSONNAGE:');
+      console.log(`   ${characterData.name} - ${characterData.description.substring(0, 100)}...`);
+      console.log('🎨 PROMPT IMAGE ENVOYÉ À REPLICATE (SDXL):');
+      console.log(imagePrompt);
+      console.log('-'.repeat(60));
 
       // ✅ Passe le numéro de page comme variation
       const base64 = await this.generateImage(imagePrompt, characterSeed, page.pageNumber);
@@ -819,10 +857,25 @@ Retourne UNIQUEMENT le teaser, sans guillemets ni explication.
     userTitle?: string,
     language: string = 'french'
   ): Promise<StoryResult> {
+    console.log('\n========================================');
+    console.log('🔁 FALLBACK generateSimpleStory - DÉBUT');
+    console.log('========================================');
+    console.log('📋 Paramètres reçus:');
+    console.log(`   - Prompt utilisateur: "${prompt}"`);
+    console.log(`   - Nombre de pages: ${numberOfPages}`);
+    console.log(`   - storyId: ${storyId}`);
+    console.log(`   - Titre: ${userTitle || 'non fourni'}`);
+    console.log(`   - Langue: ${language}`);
+    console.log('👤 Données personnage:');
+    console.log(`   - Nom: ${characterData.name}`);
+    console.log(`   - Description: ${characterData.description}`);
+    console.log(`   - Seed: ${characterSeed}`);
+
     const pages: StoryPage[] = [];
 
     // 🎨 Utiliser le style par défaut si non fourni
     const style = styleInstructions || this.getStyleInstructions();
+    console.log(`🎨 Style utilisé: ${style.imageStyle.substring(0, 100)}...`);
 
     // 🧠 NOUVELLE APPROCHE : Générer TOUTE l'histoire en une seule fois (comme méthode principale)
     // mais sans demander le JSON complet - juste le plan narratif
@@ -918,26 +971,37 @@ ${characterData.name} [action from the text], [environment matching text context
         usedActions.add(actionMatch[1].toLowerCase());
       }
 
-      const imgPrompt = `${style.imageStyle}, full scene composition, wide shot showing complete environment.
+      // ✅ SDXL-friendly prompt: descriptif, pas instructif
+      // SDXL ne comprend pas les instructions négatives - utiliser negative_prompt pour les exclusions
+      const imgPrompt = `${style.imageStyle}, single character scene, one character only.
 
-STORY TEXT TO ILLUSTRATE (PRIMARY REFERENCE): "${text}"
+Scene: ${sceneDescription}.
 
-SCENE DETAILS: ${sceneDescription}.
+Single main character in the scene: ${characterData.name}, ${characterData.description}.
 
-MAIN CHARACTER (ONLY THIS CHARACTER unless others mentioned in text): ${characterData.name} - ${characterData.description}
+The scene shows exactly: ${text}
 
-CRITICAL: Illustrate EXACTLY what the story text describes. Do NOT add characters or elements not mentioned.
-Style: whimsical, innocent, cute, highly detailed, family-friendly art for ages 3-8, G-rated content.`;
+Style: children's book illustration, whimsical, innocent, cute, highly detailed, warm colors, soft lighting, cozy atmosphere, single character focus, no crowd, isolated character, solo character.`;
 
-      console.log(`🖼️ Génération image page ${i}`);
+      console.log('\n----------------------------------------');
+      console.log(`🖼️ GÉNÉRATION IMAGE PAGE ${i}`);
+      console.log('----------------------------------------');
+      console.log(`📝 Texte de la page: "${text}"`);
+      console.log(`🎬 Description scène: "${sceneDescription}"`);
+      console.log(`👤 Personnage: ${characterData.name}`);
+      console.log(`🎨 Image prompt complet:`);
+      console.log(imgPrompt);
+      console.log('----------------------------------------');
 
       // ✅ Variation par page
+      console.log(`🚀 Appel generateImage pour page ${i}...`);
       const base64 = await this.generateImage(imgPrompt, characterSeed, i);
+      console.log(`💾 Sauvegarde image page ${i}...`);
       const imageUrl = await this.saveImage(base64, `page_${i}.png`, storyId);
 
       pages.push({ page: i, text, imagePrompt: imgPrompt, imageUrl });
 
-      console.log(`✅ Page ${i}/${numberOfPages} terminée`);
+      console.log(`✅ Page ${i}/${numberOfPages} terminée - URL: ${imageUrl}`);
 
       // ⏱️ Délai de 12s pour respecter la limite de 6 requêtes/minute de Replicate
       if (i < numberOfPages) {
@@ -946,17 +1010,30 @@ Style: whimsical, innocent, cute, highly detailed, family-friendly art for ages 
       }
     }
 
+    console.log('\n========================================');
+    console.log(`📚 TOUTES LES PAGES GÉNÉRÉES (${pages.length}/${numberOfPages})`);
+    console.log('========================================');
+    pages.forEach((p, idx) => {
+      console.log(`Page ${idx + 1}: "${p.text.substring(0, 50)}..." -> ${p.imageUrl}`);
+    });
+
     // ✅ Générer la couverture pour le fallback aussi
-    console.log('🎨 Génération de la couverture...');
+    console.log('\n🎨 GÉNÉRATION DE LA COUVERTURE...');
     console.log(`⏳ Attente de 12 secondes avant la génération de la couverture...`);
     await this.delay(12000);
 
     const finalTitle = userTitle || `Histoire de ${characterData.name}`;
-    const coverPrompt = `${style.imageStyle}, professional children's book cover design, eye-catching composition, award-winning book cover art.
-MAIN COVER SCENE: Wide dramatic shot featuring ${characterData.name} (${characterData.description}) as the central hero in an engaging dynamic pose.
-STORY TITLE CONTEXT: "${finalTitle}" - the cover should reflect this theme
-COVER ELEMENTS: Vibrant eye-catching colors, professional book cover composition, magical atmosphere, empty space at top for title, commercial quality suitable for bookstore display.
-STYLE: ${style.imageStyle}, book cover illustration, professional publishing quality, marketable design, trending children's book covers, highly detailed, captivating and memorable, G-rated family-friendly.`;
+    // ✅ SDXL-friendly cover prompt: descriptif, pas instructif
+    const coverPrompt = `${style.imageStyle}, professional children's book cover design, single character portrait, solo character.
+
+Book cover scene: ${characterData.name}, ${characterData.description}, heroic dynamic pose, center of composition.
+
+Title theme: "${finalTitle}"
+
+Style: award-winning children's book cover, eye-catching composition, vibrant colors, magical atmosphere, professional publishing quality, G-rated family-friendly, marketable design, single character focus.`;
+
+    console.log('📋 Cover prompt:');
+    console.log(coverPrompt);
 
     const coverBase64 = await this.generateImage(coverPrompt, characterSeed, 999);
     const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
@@ -984,6 +1061,15 @@ Retourne UNIQUEMENT le teaser.
       console.warn('⚠️ Erreur génération teaser');
       description = prompt;
     }
+
+    console.log('\n========================================');
+    console.log('🔁 FALLBACK generateSimpleStory - FIN');
+    console.log('========================================');
+    console.log(`📖 Titre: ${finalTitle}`);
+    console.log(`📝 Teaser: ${description}`);
+    console.log(`🖼️ Couverture: ${coverUrl}`);
+    console.log(`📚 Nombre de pages: ${pages.length}`);
+    console.log('========================================\n');
 
     return {
       title: finalTitle,

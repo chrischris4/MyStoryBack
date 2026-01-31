@@ -304,6 +304,22 @@ Prompt: "une princesse qui apprend à faire du vélo dans le jardin du château 
     language: string = 'french',
     providedCharacter?: { name: string; description: string }, // ✅ Personnage fourni par l'utilisateur
   ): Promise<StoryResult> {
+    console.log('\n========================================');
+    console.log('🌟 GEMINI generateStory - DÉBUT');
+    console.log('========================================');
+    console.log('📋 Paramètres reçus:');
+    console.log(`   - Prompt utilisateur: "${prompt}"`);
+    console.log(`   - Nombre de pages: ${numberOfPages}`);
+    console.log(`   - storyId: ${storyId}`);
+    console.log(`   - Style: ${style || 'default'}`);
+    console.log(`   - Titre: ${userTitle || 'non fourni'}`);
+    console.log(`   - Langue: ${language}`);
+    if (providedCharacter) {
+      console.log('👤 Personnage fourni:');
+      console.log(`   - Nom: ${providedCharacter.name}`);
+      console.log(`   - Description: ${providedCharacter.description}`);
+    }
+    console.log('========================================\n');
     console.log('📖 Génération de l\'histoire complète...');
 
     // ✅ ÉTAPE 0 : Extraire TOUS les éléments du prompt utilisateur
@@ -618,8 +634,15 @@ ${userVisualElements ? `User-specified elements (only if mentioned in text): ${u
 CRITICAL: Illustrate EXACTLY what the story text describes. Do NOT add characters or elements not mentioned in the text.
 Style: soft edges, friendly, whimsical, storybook art.`;
       
-      console.log(`🖼️ Génération image page ${page.pageNumber}`);
-      console.log(`📝 Prompt: ${imagePrompt.substring(0, 150)}...`);
+      console.log('\n----------------------------------------');
+      console.log(`🖼️ GÉNÉRATION IMAGE PAGE ${page.pageNumber}`);
+      console.log('----------------------------------------');
+      console.log(`📝 TEXTE DE LA PAGE: "${page.text}"`);
+      console.log(`🎬 SCENE DESCRIPTION: "${page.sceneDescription}"`);
+      console.log(`👤 PERSONNAGE: ${characterData.name}`);
+      console.log(`🎨 IMAGE PROMPT COMPLET:`);
+      console.log(imagePrompt);
+      console.log('----------------------------------------');
 
       // ✅ Délai de 8 secondes entre chaque image (quota: 10 req/min)
       if (page.pageNumber > 1) {
@@ -627,7 +650,9 @@ Style: soft edges, friendly, whimsical, storybook art.`;
         await this.delay(8000);
       }
 
+      console.log(`🚀 Appel generateImage pour page ${page.pageNumber}...`);
       const base64 = await this.generateImage(imagePrompt);
+      console.log(`💾 Sauvegarde image page ${page.pageNumber}...`);
       const imageUrl = await this.saveImage(base64, `page_${page.pageNumber}.png`, storyId);
 
       pages.push({
@@ -636,12 +661,18 @@ Style: soft edges, friendly, whimsical, storybook art.`;
         imagePrompt,
         imageUrl
       });
-
-      console.log(`✅ Image sauvegardée: ${imageUrl}`);
+      console.log(`✅ Page ${page.pageNumber} terminée - URL: ${imageUrl}`);
     }
 
+    console.log('\n========================================');
+    console.log(`📚 TOUTES LES PAGES GÉNÉRÉES (${pages.length}/${numberOfPages})`);
+    console.log('========================================');
+    pages.forEach((p) => {
+      console.log(`Page ${p.page}: "${p.text.substring(0, 50)}..." -> ${p.imageUrl}`);
+    });
+
     // ✅ Étape 4 : Générer la COUVERTURE professionnelle
-    console.log('🎨 Génération de la couverture...');
+    console.log('\n🎨 GÉNÉRATION DE LA COUVERTURE...');
     console.log('⏳ Attente de 8 secondes pour respecter le quota...');
     await this.delay(8000);
 
@@ -673,7 +704,12 @@ COVER ELEMENTS:
 - Commercial quality suitable for bookstore display
 Style: watercolor, soft edges, friendly, whimsical, professional publishing quality, marketable design, trending children's book covers, highly detailed, captivating and memorable.`;
 
+    console.log('📋 Cover prompt:');
+    console.log(coverPrompt);
+
+    console.log('🚀 Appel generateImage pour la couverture...');
     const coverBase64 = await this.generateImage(coverPrompt);
+    console.log('💾 Sauvegarde de la couverture...');
     const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
 
     console.log(`✅ Couverture sauvegardée: ${coverUrl}`);
@@ -715,6 +751,15 @@ Retourne UNIQUEMENT le teaser, sans guillemets ni explication.
       description = userElements.mainTheme;
     }
 
+    console.log('\n========================================');
+    console.log('🌟 GEMINI generateStory - FIN');
+    console.log('========================================');
+    console.log(`📖 Titre: ${finalTitle}`);
+    console.log(`📝 Teaser: ${description}`);
+    console.log(`🖼️ Couverture: ${coverUrl}`);
+    console.log(`📚 Nombre de pages: ${pages.length}`);
+    console.log('========================================\n');
+
     return {
       title: finalTitle,
       description,
@@ -735,12 +780,29 @@ Retourne UNIQUEMENT le teaser, sans guillemets ni explication.
     language: string = 'french',
     userElements?: UserPromptElements
   ): Promise<StoryResult> {
+    console.log('\n========================================');
+    console.log('🔁 GEMINI FALLBACK generateSimpleStory - DÉBUT');
+    console.log('========================================');
+    console.log('📋 Paramètres reçus:');
+    console.log(`   - Prompt utilisateur: "${prompt}"`);
+    console.log(`   - Nombre de pages: ${numberOfPages}`);
+    console.log(`   - storyId: ${storyId}`);
+    console.log(`   - Titre: ${userTitle || 'non fourni'}`);
+    console.log(`   - Langue: ${language}`);
+    if (characterData) {
+      console.log('👤 Données personnage:');
+      console.log(`   - Nom: ${characterData.name}`);
+      console.log(`   - Description: ${characterData.description}`);
+    }
+    console.log('========================================\n');
+
     // Si pas de personnage défini, en créer un par défaut
     if (!characterData) {
       characterData = {
         name: "Main character",
         description: "a friendly cartoon character with big expressive eyes, warm smile, bright colors"
       };
+      console.log('⚠️ Pas de personnage fourni, utilisation du personnage par défaut');
     }
 
     // ✅ Préparer les éléments visuels utilisateur pour les images
@@ -775,7 +837,14 @@ ${userVisualElements ? `User elements (only if relevant to text): ${userVisualEl
 CRITICAL: Illustrate EXACTLY what the story text describes. Do NOT add characters or elements not mentioned in the text.
 Style: soft edges, friendly, whimsical storybook art.`;
 
-      console.log(`🖼️ Génération image page ${i}`);
+      console.log('\n----------------------------------------');
+      console.log(`🖼️ GÉNÉRATION IMAGE PAGE ${i}`);
+      console.log('----------------------------------------');
+      console.log(`📝 Texte de la page: "${text}"`);
+      console.log(`👤 Personnage: ${characterData.name}`);
+      console.log(`🎨 Image prompt complet:`);
+      console.log(imgPrompt);
+      console.log('----------------------------------------');
 
       // ✅ Délai entre chaque requête (quota: 10 req/min)
       if (i > 1) {
@@ -783,16 +852,25 @@ Style: soft edges, friendly, whimsical storybook art.`;
         await this.delay(8000);
       }
 
+      console.log(`🚀 Appel generateImage pour page ${i}...`);
       const base64 = await this.generateImage(imgPrompt);
+      console.log(`💾 Sauvegarde image page ${i}...`);
       const imageUrl = await this.saveImage(base64, `page_${i}.png`, storyId);
 
       pages.push({ page: i, text, imagePrompt: imgPrompt, imageUrl });
 
-      console.log(`✅ Page ${i}/${numberOfPages} terminée`);
+      console.log(`✅ Page ${i}/${numberOfPages} terminée - URL: ${imageUrl}`);
     }
 
+    console.log('\n========================================');
+    console.log(`📚 TOUTES LES PAGES GÉNÉRÉES (${pages.length}/${numberOfPages})`);
+    console.log('========================================');
+    pages.forEach((p) => {
+      console.log(`Page ${p.page}: "${p.text.substring(0, 50)}..." -> ${p.imageUrl}`);
+    });
+
     // ✅ Générer la couverture pour le fallback aussi
-    console.log('🎨 Génération de la couverture...');
+    console.log('\n🎨 GÉNÉRATION DE LA COUVERTURE...');
     console.log('⏳ Attente de 8 secondes pour respecter le quota...');
     await this.delay(8000);
 
@@ -816,13 +894,18 @@ ${coverUserElements ? `USER ELEMENTS: ${coverUserElements}` : ''}
 COVER ELEMENTS: Vibrant eye-catching colors, professional book cover composition, magical atmosphere, empty space at top for title, commercial quality suitable for bookstore display.
 Style: watercolor, soft edges, friendly, whimsical, professional publishing quality, marketable design, highly detailed, captivating and memorable.`;
 
+    console.log('📋 Cover prompt:');
+    console.log(coverPrompt);
+
+    console.log('🚀 Appel generateImage pour la couverture...');
     const coverBase64 = await this.generateImage(coverPrompt);
+    console.log('💾 Sauvegarde de la couverture...');
     const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
 
     console.log(`✅ Couverture sauvegardée: ${coverUrl}`);
 
     // ✅ Générer le teaser pour le fallback aussi
-    console.log('📝 Génération du teaser...');
+    console.log('\n📝 Génération du teaser...');
     const mainTheme = userElements?.mainTheme || prompt;
     const teaserPrompt = `
 Crée un TEASER très court (max 150 caractères) pour une histoire pour enfants.
@@ -843,6 +926,15 @@ Retourne UNIQUEMENT le teaser.
       console.warn('⚠️ Erreur génération teaser');
       description = mainTheme;
     }
+
+    console.log('\n========================================');
+    console.log('🔁 GEMINI FALLBACK generateSimpleStory - FIN');
+    console.log('========================================');
+    console.log(`📖 Titre: ${finalTitle}`);
+    console.log(`📝 Teaser: ${description}`);
+    console.log(`🖼️ Couverture: ${coverUrl}`);
+    console.log(`📚 Nombre de pages: ${pages.length}`);
+    console.log('========================================\n');
 
     return {
       title: finalTitle,
