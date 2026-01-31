@@ -195,6 +195,28 @@ export class ReplicateService {
         .replace(/[""]/g, '"')
         .replace(/['']/g, "'");
 
+      // 3.5 FIX: Réparer les clés malformées avec + au lieu de guillemets
+      // Ex: '+PageNumber+': 7 → "pageNumber": 7
+      cleaned = cleaned
+        .replace(/'\+PageNumber\+'/gi, '"pageNumber"')
+        .replace(/'\+Text\+'/gi, '"text"')
+        .replace(/'\+SceneDescription\+'/gi, '"sceneDescription"')
+        .replace(/'\+pageNumber\+'/gi, '"pageNumber"')
+        .replace(/'\+text\+'/gi, '"text"')
+        .replace(/'\+sceneDescription\+'/gi, '"sceneDescription"')
+        // Variantes avec espaces ou caractères spéciaux
+        .replace(/\+PageNumber\+/gi, '"pageNumber"')
+        .replace(/\+Text\+/gi, '"text"')
+        .replace(/\+SceneDescription\+/gi, '"sceneDescription"')
+        // Réparer les clés avec * au lieu de guillemets
+        .replace(/\*PageNumber\*/gi, '"pageNumber"')
+        .replace(/\*Text\*/gi, '"text"')
+        .replace(/\*SceneDescription\*/gi, '"sceneDescription"')
+        // Normaliser les clés avec majuscules incorrectes
+        .replace(/"PageNumber"/g, '"pageNumber"')
+        .replace(/"Text"/g, '"text"')
+        .replace(/"SceneDescription"/g, '"sceneDescription"');
+
       // 4. Première tentative de parsing
       try {
         return JSON.parse(cleaned);
@@ -240,13 +262,36 @@ export class ReplicateService {
               const pageMatches = pagesContent.match(pagePattern);
 
               if (pageMatches) {
-                for (const pageStr of pageMatches) {
+                for (let pageStr of pageMatches) {
                   try {
+                    // Nettoyer les clés malformées avant de parser
+                    pageStr = pageStr
+                      .replace(/'\+PageNumber\+'/gi, '"pageNumber"')
+                      .replace(/'\+Text\+'/gi, '"text"')
+                      .replace(/'\+SceneDescription\+'/gi, '"sceneDescription"')
+                      .replace(/\+PageNumber\+/gi, '"pageNumber"')
+                      .replace(/\+Text\+/gi, '"text"')
+                      .replace(/\+SceneDescription\+/gi, '"sceneDescription"')
+                      .replace(/"PageNumber"/g, '"pageNumber"')
+                      .replace(/"Text"/g, '"text"')
+                      .replace(/"SceneDescription"/g, '"sceneDescription"');
+
                     const page = JSON.parse(pageStr);
                     pageObjects.push(page);
                   } catch {
-                    // Si parsing échoue, essayer de nettoyer cette page spécifique
-                    continue;
+                    // Si parsing échoue, essayer d'extraire manuellement les valeurs
+                    console.log('⚠️ Tentative extraction manuelle pour page malformée');
+                    const pageNumMatch = pageStr.match(/['"]*pageNumber['"]*\s*:\s*(\d+)/i);
+                    const textMatch = pageStr.match(/['"]*text['"]*\s*:\s*['"]([^'"]+)['"]/i);
+                    const sceneMatch = pageStr.match(/['"]*sceneDescription['"]*\s*:\s*['"]([^'"]+)['"]/i);
+
+                    if (pageNumMatch && textMatch) {
+                      pageObjects.push({
+                        pageNumber: parseInt(pageNumMatch[1]),
+                        text: textMatch[1],
+                        sceneDescription: sceneMatch ? sceneMatch[1] : `Scene for page ${pageNumMatch[1]}`
+                      });
+                    }
                   }
                 }
               }
@@ -599,18 +644,40 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
 
     const pages: StoryPage[] = [];
 
-    // 🧹 Filtrer et valider les pages avant traitement
+    // 🧹 Normaliser et valider les pages avant traitement
     const validPages = storyData.pages
+      .map((page: any) => {
+        // Essayer de normaliser les clés malformées
+        if (page && typeof page === 'object') {
+          const normalized: any = {};
+
+          // Chercher pageNumber dans différentes variantes
+          normalized.pageNumber = page.pageNumber || page.PageNumber || page['+PageNumber+'] || page["'PageNumber'"];
+
+          // Chercher text dans différentes variantes
+          normalized.text = page.text || page.Text || page['+Text+'] || page["'Text'"];
+
+          // Chercher sceneDescription dans différentes variantes
+          normalized.sceneDescription = page.sceneDescription || page.SceneDescription ||
+            page['+SceneDescription+'] || page["'SceneDescription'"];
+
+          return normalized;
+        }
+        return page;
+      })
       .filter((page: any) => {
         // Vérifier que la page a toutes les propriétés requises
         if (!page || typeof page !== 'object') {
           console.warn('⚠️ Page invalide (non objet):', page);
           return false;
         }
-        if (!page.pageNumber || typeof page.pageNumber !== 'number') {
+        if (!page.pageNumber || (typeof page.pageNumber !== 'number' && isNaN(parseInt(page.pageNumber)))) {
           console.warn('⚠️ Page avec pageNumber invalide:', page);
           return false;
         }
+        // Convertir en nombre si c'est une string
+        page.pageNumber = typeof page.pageNumber === 'number' ? page.pageNumber : parseInt(page.pageNumber);
+
         if (!page.text || typeof page.text !== 'string') {
           console.warn('⚠️ Page avec text invalide:', page);
           return false;
