@@ -90,11 +90,12 @@ export class StoryService {
         providedCharacter, // ✅ Passer le personnage au service
       );
 
-      // ✅ Mettre à jour uniquement la couverture (le titre est déjà fourni par l'utilisateur)
+      // ✅ Mettre à jour la couverture et la description (teaser)
       await this.prisma.story.update({
         where: { id: story.id },
         data: {
           coverUrl: result.coverUrl,
+          description: result.description, // Teaser généré par l'IA
         },
       });
 

@@ -121,6 +121,7 @@ model Character {
 model Story {
   id           Int             @id @default(autoincrement())
   title        String
+  description  String?         @db.Text // Petit résumé/teaser de l'histoire
   coverUrl     String? // URL de la couverture de l'histoire
   userId       Int
   user         User            @relation(fields: [userId], references: [id])

@@ -14,6 +14,7 @@ type StoryPage = {
 
 type StoryResult = {
   title: string;
+  description?: string; // Teaser/résumé court de l'histoire
   coverUrl?: string;
   pages: StoryPage[];
 };
@@ -673,8 +674,44 @@ STYLE: ${styleInstructions.imageStyle}, book cover illustration, professional pu
 
     console.log(`✅ Couverture sauvegardée: ${coverUrl}`);
 
+    // ✅ Étape 5 : Générer le TEASER/DESCRIPTION de l'histoire
+    console.log('📝 Génération du teaser...');
+    const teaserPrompt = `
+Tu es un expert en marketing de livres pour enfants. Crée un TEASER accrocheur pour cette histoire.
+
+TITRE: "${finalTitle}"
+PERSONNAGE PRINCIPAL: ${characterData.name}
+THÈME: ${prompt}
+
+RÈGLES:
+- Écris en ${language}
+- Maximum 150 caractères (très court!)
+- Donne envie de lire sans spoiler la fin
+- Mentionne le personnage principal
+- Crée du mystère ou de l'excitation
+- Style: accrocheur, adapté aux enfants 3-8 ans
+
+EXEMPLES DE BONS TEASERS:
+- "Milo le chat découvre une carte mystérieuse... Où mènera-t-elle?"
+- "Quand Luna trouve une étoile tombée du ciel, l'aventure commence!"
+- "Un trésor caché, un ami inattendu, et une aventure magique!"
+
+Retourne UNIQUEMENT le teaser, sans guillemets ni explication.
+`.trim();
+
+    let description = '';
+    try {
+      description = await this.generateText(teaserPrompt);
+      description = description.trim().replace(/^["']|["']$/g, ''); // Enlever les guillemets éventuels
+      console.log(`✅ Teaser généré: ${description}`);
+    } catch (err) {
+      console.warn('⚠️ Erreur génération teaser, utilisation du thème par défaut');
+      description = prompt;
+    }
+
     return {
-      title: finalTitle, // Retourner le titre (utilisateur ou généré)
+      title: finalTitle,
+      description,
       coverUrl,
       pages
     };
@@ -832,8 +869,31 @@ STYLE: ${style.imageStyle}, book cover illustration, professional publishing qua
 
     console.log(`✅ Couverture sauvegardée: ${coverUrl}`);
 
+    // ✅ Générer le teaser pour le fallback aussi
+    console.log('📝 Génération du teaser...');
+    const teaserPrompt = `
+Crée un TEASER très court (max 150 caractères) pour une histoire pour enfants.
+TITRE: "${finalTitle}"
+PERSONNAGE: ${characterData.name}
+THÈME: ${prompt}
+
+Écris en ${language}. Donne envie de lire sans spoiler. Style accrocheur pour enfants 3-8 ans.
+Retourne UNIQUEMENT le teaser.
+`.trim();
+
+    let description = '';
+    try {
+      description = await this.generateText(teaserPrompt);
+      description = description.trim().replace(/^["']|["']$/g, '');
+      console.log(`✅ Teaser généré: ${description}`);
+    } catch (err) {
+      console.warn('⚠️ Erreur génération teaser');
+      description = prompt;
+    }
+
     return {
       title: finalTitle,
+      description,
       coverUrl,
       pages
     };

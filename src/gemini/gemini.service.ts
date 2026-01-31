@@ -13,8 +13,19 @@ type StoryPage = {
 
 type StoryResult = {
   title: string;
+  description?: string; // Teaser/résumé court de l'histoire
   coverUrl?: string;
   pages: StoryPage[];
+};
+
+type UserPromptElements = {
+  mainTheme: string;
+  settings: string[];        // Décors/lieux mentionnés
+  secondaryCharacters: string[]; // Autres personnages
+  importantObjects: string[];    // Objets clés
+  keyActions: string[];          // Actions spécifiques demandées
+  atmosphere: string;            // Ton/ambiance souhaité
+  additionalDetails: string[];   // Autres détails importants
 };
 
 @Injectable()
@@ -55,6 +66,79 @@ export class GeminiService {
 
     console.log('✅ Gemini Service prêt');
     console.log(`📍 Base URL: ${this.baseUrl}`);
+  }
+
+  // ======================================================
+  // 🔍 0️⃣ Extrait les éléments clés du prompt utilisateur
+  // ======================================================
+  async extractUserPromptElements(userPrompt: string): Promise<UserPromptElements> {
+    const extractionPrompt = `
+Tu es un analyseur de prompts expert. Analyse le prompt utilisateur ci-dessous et extrais TOUS les éléments importants mentionnés.
+
+PROMPT UTILISATEUR: "${userPrompt}"
+
+MISSION: Identifie et catégorise CHAQUE détail mentionné par l'utilisateur. Ne néglige RIEN.
+
+Retourne UNIQUEMENT un JSON valide (sans markdown):
+{
+  "mainTheme": "Le thème principal de l'histoire en une phrase",
+  "settings": ["liste des lieux/décors mentionnés ou suggérés"],
+  "secondaryCharacters": ["liste des autres personnages mentionnés (animaux, personnes, créatures)"],
+  "importantObjects": ["liste des objets spécifiques mentionnés (jouets, outils, véhicules, etc.)"],
+  "keyActions": ["liste des actions/événements spécifiques demandés"],
+  "atmosphere": "l'ambiance/ton souhaité (joyeux, mystérieux, aventureux, etc.)",
+  "additionalDetails": ["tout autre détail important non catégorisé"]
+}
+
+RÈGLES:
+- Si un élément n'est pas mentionné, retourne un tableau vide [] ou une chaîne vide ""
+- Sois exhaustif: chaque mot compte
+- Interprète intelligemment: "à la plage" → settings: ["plage", "bord de mer", "sable", "vagues"]
+- Enrichis légèrement si logique: "château" → peut impliquer "tours", "pont-levis", "douves"
+- Pour les personnages secondaires, inclus tout être vivant mentionné autre que le personnage principal
+
+EXEMPLES:
+Prompt: "un chat qui trouve un coffre au trésor dans une grotte avec son ami le hibou"
+→ {
+  "mainTheme": "Un chat découvre un trésor dans une grotte",
+  "settings": ["grotte", "caverne sombre", "rochers"],
+  "secondaryCharacters": ["hibou ami du chat"],
+  "importantObjects": ["coffre au trésor", "trésor", "pièces d'or"],
+  "keyActions": ["trouver le coffre", "explorer la grotte"],
+  "atmosphere": "aventureux et mystérieux",
+  "additionalDetails": ["amitié entre le chat et le hibou"]
+}
+
+Prompt: "une princesse qui apprend à faire du vélo dans le jardin du château pendant l'été"
+→ {
+  "mainTheme": "Une princesse apprend à faire du vélo",
+  "settings": ["jardin du château", "château", "allées fleuries", "pelouse"],
+  "secondaryCharacters": [],
+  "importantObjects": ["vélo", "couronne de princesse", "robe de princesse"],
+  "keyActions": ["apprendre à faire du vélo", "pédaler", "garder l'équilibre"],
+  "atmosphere": "joyeux et estival",
+  "additionalDetails": ["saison: été", "apprentissage", "détermination"]
+}
+`.trim();
+
+    try {
+      const response = await this.generateText(extractionPrompt);
+      const cleanJson = response.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      const elements = JSON.parse(cleanJson);
+      console.log('🔍 Éléments extraits du prompt utilisateur:', JSON.stringify(elements, null, 2));
+      return elements;
+    } catch (err) {
+      console.warn('⚠️ Erreur extraction éléments. Utilisation du prompt brut.');
+      return {
+        mainTheme: userPrompt,
+        settings: [],
+        secondaryCharacters: [],
+        importantObjects: [],
+        keyActions: [],
+        atmosphere: '',
+        additionalDetails: []
+      };
+    }
   }
 
   // ======================================================
@@ -222,6 +306,30 @@ export class GeminiService {
   ): Promise<StoryResult> {
     console.log('📖 Génération de l\'histoire complète...');
 
+    // ✅ ÉTAPE 0 : Extraire TOUS les éléments du prompt utilisateur
+    console.log('🔍 Extraction des éléments du prompt utilisateur...');
+    const userElements = await this.extractUserPromptElements(prompt);
+
+    // ✅ Formater les éléments pour injection dans les prompts
+    const settingsStr = userElements.settings.length > 0
+      ? `DÉCORS OBLIGATOIRES: ${userElements.settings.join(', ')}`
+      : '';
+    const secondaryCharsStr = userElements.secondaryCharacters.length > 0
+      ? `PERSONNAGES SECONDAIRES À INCLURE: ${userElements.secondaryCharacters.join(', ')}`
+      : '';
+    const objectsStr = userElements.importantObjects.length > 0
+      ? `OBJETS IMPORTANTS À MONTRER: ${userElements.importantObjects.join(', ')}`
+      : '';
+    const actionsStr = userElements.keyActions.length > 0
+      ? `ACTIONS CLÉS À REPRÉSENTER: ${userElements.keyActions.join(', ')}`
+      : '';
+    const atmosphereStr = userElements.atmosphere
+      ? `ATMOSPHÈRE REQUISE: ${userElements.atmosphere}`
+      : '';
+    const additionalStr = userElements.additionalDetails.length > 0
+      ? `DÉTAILS SUPPLÉMENTAIRES: ${userElements.additionalDetails.join(', ')}`
+      : '';
+
     let characterData: any;
 
     // ✅ Si un personnage est fourni, on l'utilise directement
@@ -319,6 +427,31 @@ PERMANENT physical description: ${characterData.description}
 </character>
 
 <theme>"${prompt}"</theme>
+
+<user_requirements>
+🔴🔴🔴 CRITICAL: THE USER PROVIDED SPECIFIC ELEMENTS - YOU MUST INCLUDE ALL OF THEM 🔴🔴🔴
+
+${settingsStr ? `📍 ${settingsStr}
+   → These locations/settings MUST appear in the story and sceneDescriptions` : ''}
+
+${secondaryCharsStr ? `👥 ${secondaryCharsStr}
+   → These characters MUST appear in the story, interact with ${characterData.name}, and be visible in illustrations` : ''}
+
+${objectsStr ? `🎁 ${objectsStr}
+   → These objects MUST be mentioned in the story AND visible in the sceneDescriptions` : ''}
+
+${actionsStr ? `⚡ ${actionsStr}
+   → These specific actions MUST happen in the story` : ''}
+
+${atmosphereStr ? `🌟 ${atmosphereStr}
+   → The entire story must maintain this atmosphere/mood` : ''}
+
+${additionalStr ? `📝 ${additionalStr}
+   → Incorporate these additional details into the narrative` : ''}
+
+⚠️ FAILURE TO INCLUDE USER-SPECIFIED ELEMENTS = STORY REJECTED
+The user chose these elements for a reason. RESPECT their creative vision.
+</user_requirements>
 
 <target>${numberOfPages} pages for children ages 3-8 - COMMERCIAL QUALITY REQUIRED</target>
 
@@ -427,6 +560,11 @@ Before generating, VERIFY mandatory:
 ☑ Impactful text under 100 characters?
 ☑ SceneDescription minimum 35 words?
 ☑ Sellable editorial quality?
+☑ Are ALL user-specified settings/locations present in the story?
+☑ Are ALL user-specified secondary characters included and visible?
+☑ Are ALL user-specified objects mentioned and shown?
+☑ Do the key actions requested by the user happen in the story?
+☑ Does the atmosphere match what the user requested?
 </verification_checklist>
 
 Now generate the ${numberOfPages} pages respecting ALL these professional requirements. CRITICAL: All text and title MUST be in ${language}.
@@ -441,17 +579,26 @@ Now generate the ${numberOfPages} pages respecting ALL these professional requir
     } catch (err) {
       console.warn('⚠️ Erreur parsing JSON. Génération page par page.');
       console.warn('Réponse reçue:', storyJson.substring(0, 200));
-      return this.generateSimpleStory(prompt, numberOfPages, characterData, storyId, userTitle, language);
+      return this.generateSimpleStory(prompt, numberOfPages, characterData, storyId, userTitle, language, userElements);
     }
 
     const pages: StoryPage[] = [];
-    
+
+    // ✅ Préparer les éléments visuels utilisateur pour les images
+    const userVisualElements = [
+      userElements.settings.length > 0 ? `Setting elements: ${userElements.settings.join(', ')}` : '',
+      userElements.secondaryCharacters.length > 0 ? `Also featuring: ${userElements.secondaryCharacters.join(', ')}` : '',
+      userElements.importantObjects.length > 0 ? `Important objects visible: ${userElements.importantObjects.join(', ')}` : '',
+      userElements.atmosphere ? `Atmosphere: ${userElements.atmosphere}` : '',
+    ].filter(Boolean).join('. ');
+
     // ✅ Étape 3 : Générer les images avec le personnage cohérent
     for (const page of storyData.pages.slice(0, numberOfPages)) {
-      // 🎯 PROMPT COHÉRENT : Inclure TOUJOURS la description complète du personnage
-      const imagePrompt = `Children's book illustration, watercolor style, bright pastel colors. 
+      // 🎯 PROMPT COHÉRENT : Inclure la description du personnage + éléments utilisateur
+      const imagePrompt = `Children's book illustration, watercolor style, bright pastel colors.
 Main character: ${characterData.description}, consistent design across all pages.
 Scene: ${page.sceneDescription}.
+${userVisualElements ? `User-specified elements to include: ${userVisualElements}.` : ''}
 Style: soft edges, friendly, whimsical, storybook art.`;
       
       console.log(`🖼️ Génération image page ${page.pageNumber}`);
@@ -484,11 +631,21 @@ Style: soft edges, friendly, whimsical, storybook art.`;
     // ✅ Utiliser le titre fourni par l'utilisateur ou celui généré
     const finalTitle = userTitle || storyData.title;
 
+    // ✅ Éléments pour la couverture
+    const coverElements = [
+      userElements.settings.length > 0 ? `Background setting: ${userElements.settings[0]}` : '',
+      userElements.secondaryCharacters.length > 0 ? `Also featuring: ${userElements.secondaryCharacters[0]}` : '',
+      userElements.importantObjects.length > 0 ? `Key object visible: ${userElements.importantObjects[0]}` : '',
+      userElements.atmosphere ? `Mood: ${userElements.atmosphere}` : '',
+    ].filter(Boolean).join('. ');
+
     const coverPrompt = `Children's book cover illustration, watercolor style, professional book cover design, eye-catching composition, award-winning cover art.
 
 STORY TITLE CONTEXT: "${finalTitle}" - the cover should reflect this theme
+STORY THEME: "${userElements.mainTheme}"
 
 MAIN COVER SCENE: Wide dramatic shot featuring ${characterData.name} (${characterData.description}) as the central hero in an engaging dynamic pose that captures their personality and the story's essence.
+${coverElements ? `USER-SPECIFIED ELEMENTS: ${coverElements}` : ''}
 COVER ELEMENTS:
 - ${characterData.name} in heroic/adventurous/charming pose showing personality
 - Rich detailed background representing the story's main theme and setting
@@ -504,8 +661,46 @@ Style: watercolor, soft edges, friendly, whimsical, professional publishing qual
 
     console.log(`✅ Couverture sauvegardée: ${coverUrl}`);
 
+    // ✅ Étape 5 : Générer le TEASER/DESCRIPTION de l'histoire
+    console.log('📝 Génération du teaser...');
+    const teaserPrompt = `
+Tu es un expert en marketing de livres pour enfants. Crée un TEASER accrocheur pour cette histoire.
+
+TITRE: "${finalTitle}"
+PERSONNAGE PRINCIPAL: ${characterData.name}
+THÈME: ${userElements.mainTheme}
+${userElements.secondaryCharacters.length > 0 ? `PERSONNAGES SECONDAIRES: ${userElements.secondaryCharacters.join(', ')}` : ''}
+${userElements.settings.length > 0 ? `DÉCORS: ${userElements.settings.join(', ')}` : ''}
+
+RÈGLES:
+- Écris en ${language}
+- Maximum 150 caractères (très court!)
+- Donne envie de lire sans spoiler la fin
+- Mentionne le personnage principal
+- Crée du mystère ou de l'excitation
+- Style: accrocheur, adapté aux enfants 3-8 ans
+
+EXEMPLES DE BONS TEASERS:
+- "Milo le chat découvre une carte mystérieuse... Où mènera-t-elle?"
+- "Quand Luna trouve une étoile tombée du ciel, l'aventure commence!"
+- "Un trésor caché, un ami inattendu, et une aventure magique!"
+
+Retourne UNIQUEMENT le teaser, sans guillemets ni explication.
+`.trim();
+
+    let description = '';
+    try {
+      description = await this.generateText(teaserPrompt);
+      description = description.trim().replace(/^["']|["']$/g, ''); // Enlever les guillemets éventuels
+      console.log(`✅ Teaser généré: ${description}`);
+    } catch (err) {
+      console.warn('⚠️ Erreur génération teaser, utilisation du thème par défaut');
+      description = userElements.mainTheme;
+    }
+
     return {
       title: finalTitle,
+      description,
       coverUrl,
       pages
     };
@@ -520,7 +715,8 @@ Style: watercolor, soft edges, friendly, whimsical, professional publishing qual
     characterData?: any,
     storyId?: number,
     userTitle?: string,
-    language: string = 'french'
+    language: string = 'french',
+    userElements?: UserPromptElements
   ): Promise<StoryResult> {
     // Si pas de personnage défini, en créer un par défaut
     if (!characterData) {
@@ -530,13 +726,29 @@ Style: watercolor, soft edges, friendly, whimsical, professional publishing qual
       };
     }
 
+    // ✅ Préparer les éléments visuels utilisateur pour les images
+    const userVisualElements = userElements ? [
+      userElements.settings.length > 0 ? `Setting: ${userElements.settings.join(', ')}` : '',
+      userElements.secondaryCharacters.length > 0 ? `Also featuring: ${userElements.secondaryCharacters.join(', ')}` : '',
+      userElements.importantObjects.length > 0 ? `Objects: ${userElements.importantObjects.join(', ')}` : '',
+      userElements.atmosphere ? `Atmosphere: ${userElements.atmosphere}` : '',
+    ].filter(Boolean).join('. ') : '';
+
+    // ✅ Contexte additionnel pour le texte
+    const storyContext = userElements ? [
+      userElements.secondaryCharacters.length > 0 ? `Include these characters: ${userElements.secondaryCharacters.join(', ')}` : '',
+      userElements.importantObjects.length > 0 ? `Mention these objects: ${userElements.importantObjects.join(', ')}` : '',
+      userElements.keyActions.length > 0 ? `Include these actions: ${userElements.keyActions.join(', ')}` : '',
+    ].filter(Boolean).join('. ') : '';
+
     const pages: StoryPage[] = [];
     for (let i = 1; i <= numberOfPages; i++) {
-      const textPrompt = `Write page ${i} of ${numberOfPages} of a children's story with the character ${characterData.name}. Theme: "${prompt}". Write ONLY the text in ${language} language, VERY SHORT (maximum 100 characters).`;
+      const textPrompt = `Write page ${i} of ${numberOfPages} of a children's story with the character ${characterData.name}. Theme: "${prompt}". ${storyContext ? `IMPORTANT: ${storyContext}.` : ''} Write ONLY the text in ${language} language, VERY SHORT (maximum 100 characters).`;
       const text = await this.generateText(textPrompt);
-      
+
       const imgPrompt = `Children's book illustration, watercolor style, bright pastel colors.
 Main character: ${characterData.description}, consistent design.
+${userVisualElements ? `User elements: ${userVisualElements}.` : ''}
 Simple scene, friendly, whimsical storybook art.`;
 
       console.log(`🖼️ Génération image page ${i}`);
@@ -563,11 +775,20 @@ Simple scene, friendly, whimsical storybook art.`;
     // ✅ Utiliser le titre fourni par l'utilisateur ou un titre par défaut
     const finalTitle = userTitle || `Histoire de ${characterData.name}`;
 
+    // ✅ Éléments pour la couverture
+    const coverUserElements = userElements ? [
+      userElements.settings.length > 0 ? `Background: ${userElements.settings[0]}` : '',
+      userElements.secondaryCharacters.length > 0 ? `Also featuring: ${userElements.secondaryCharacters[0]}` : '',
+      userElements.atmosphere ? `Mood: ${userElements.atmosphere}` : '',
+    ].filter(Boolean).join('. ') : '';
+
     const coverPrompt = `Children's book cover illustration, watercolor style, professional book cover design, eye-catching composition.
 
 STORY TITLE CONTEXT: "${finalTitle}" - the cover should reflect this theme
+${userElements?.mainTheme ? `STORY THEME: "${userElements.mainTheme}"` : ''}
 
 MAIN COVER SCENE: Wide dramatic shot featuring ${characterData.name} (${characterData.description}) as the central hero in an engaging dynamic pose.
+${coverUserElements ? `USER ELEMENTS: ${coverUserElements}` : ''}
 COVER ELEMENTS: Vibrant eye-catching colors, professional book cover composition, magical atmosphere, empty space at top for title, commercial quality suitable for bookstore display.
 Style: watercolor, soft edges, friendly, whimsical, professional publishing quality, marketable design, highly detailed, captivating and memorable.`;
 
@@ -576,8 +797,32 @@ Style: watercolor, soft edges, friendly, whimsical, professional publishing qual
 
     console.log(`✅ Couverture sauvegardée: ${coverUrl}`);
 
+    // ✅ Générer le teaser pour le fallback aussi
+    console.log('📝 Génération du teaser...');
+    const mainTheme = userElements?.mainTheme || prompt;
+    const teaserPrompt = `
+Crée un TEASER très court (max 150 caractères) pour une histoire pour enfants.
+TITRE: "${finalTitle}"
+PERSONNAGE: ${characterData.name}
+THÈME: ${mainTheme}
+
+Écris en ${language}. Donne envie de lire sans spoiler. Style accrocheur pour enfants 3-8 ans.
+Retourne UNIQUEMENT le teaser.
+`.trim();
+
+    let description = '';
+    try {
+      description = await this.generateText(teaserPrompt);
+      description = description.trim().replace(/^["']|["']$/g, '');
+      console.log(`✅ Teaser généré: ${description}`);
+    } catch (err) {
+      console.warn('⚠️ Erreur génération teaser');
+      description = mainTheme;
+    }
+
     return {
       title: finalTitle,
+      description,
       coverUrl,
       pages
     };
