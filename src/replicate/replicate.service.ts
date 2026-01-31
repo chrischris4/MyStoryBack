@@ -425,7 +425,15 @@ Fixed physical description: ${characterData.description}
 - In each sceneDescription, INCLUDE: "the character ${characterData.name} with ${characterData.description.split(',')[0]}"
 - No change in clothing, colors, accessories from start to finish
 
-🔴 RULE #3: ACTION DIVERSITY (ZERO REPETITION)
+🔴 RULE #3: SCENE MUST MATCH TEXT EXACTLY (CRITICAL!)
+- The sceneDescription MUST illustrate EXACTLY what is written in the "text" field
+- If the text says "${characterData.name} finds a key", the scene MUST show ${characterData.name} finding a key
+- DO NOT add characters, animals, or people that are NOT mentioned in the text
+- DO NOT add random elements (birds, butterflies, other animals) unless the text mentions them
+- The sceneDescription is a VISUAL TRANSLATION of the text - nothing more, nothing less
+- ONLY ${characterData.name} appears in the scene UNLESS the text explicitly mentions other characters
+
+🔴 RULE #4: ACTION DIVERSITY (ZERO REPETITION)
 BEFORE creating each page, verify the action is UNIQUE:
 - Make a mental list of actions already used
 - Choose a DIFFERENT action for the new page
@@ -435,7 +443,7 @@ List of VARIED actions (use them all differently):
 • Middle: climb, build, cook, swim, fly, dig, paint, dance, sing, jump, hide-and-seek, explore, read, draw, garden
 • End: share, celebrate, learn, accomplish, return, sleep
 
-🔴 RULE #4: CINEMATIC SCENES (NO PORTRAITS)
+🔴 RULE #5: CINEMATIC SCENES (NO PORTRAITS)
 Each illustration = FILM FREEZE-FRAME with:
 1. Dynamic ACTION of the character (precise verb)
 2. Rich ENVIRONMENT (3-5 decor elements minimum)
@@ -444,7 +452,7 @@ Each illustration = FILM FREEZE-FRAME with:
 5. Visual ATMOSPHERE (light, weather, dominant colors)
 6. DISTANCE: wide shot / medium shot (NEVER close-up of face)
 
-🔴 RULE #5: SELLABLE AND CAPTIVATING NARRATIVE STRUCTURE
+🔴 RULE #6: SELLABLE AND CAPTIVATING NARRATIVE STRUCTURE
 Pages 1-${Math.ceil(numberOfPages/4)}: Captivating initial situation + endearing character presentation
 Pages ${Math.ceil(numberOfPages/4)+1}-${Math.ceil(numberOfPages*3/4)}: Thrilling adventure + varied twists + overcome obstacles
 Pages ${Math.ceil(numberOfPages*3/4)+1}-${numberOfPages}: Satisfying resolution + positive message + memorable emotion
@@ -462,6 +470,8 @@ Pages ${Math.ceil(numberOfPages*3/4)+1}-${numberOfPages}: Satisfying resolution 
 - Less than 35 words in a sceneDescription
 - Text > 100 characters
 - No clear narrative progression (beginning/middle/end)
+- SceneDescription shows characters NOT mentioned in the text (random animals, people, creatures)
+- SceneDescription does not match what the text describes
 </forbidden>
 
 <examples>
@@ -617,11 +627,23 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
 
     // ✅ Étape 3 : Générer les images avec cohérence (seed varié par page)
     for (const page of validPages) {
-      // 🎯 Prompt optimisé pour SDXL : LA SCÈNE D'ABORD, le personnage ensuite, avec le STYLE demandé
+      // 🎯 PROMPT BASÉ SUR LE TEXTE DE LA PAGE - C'est le texte qui dicte l'image
       const imagePrompt = `${styleInstructions.imageStyle}, full scene composition, wide shot showing complete environment.
-SCENE: ${page.sceneDescription}.
-The main character (${characterData.description}) is integrated naturally in this scene, not in close-up portrait.
-Detailed background with rich environmental elements, whimsical, innocent, cute, highly detailed, family-friendly art for ages 3-8, trending on artstation, G-rated content.`;
+
+STORY TEXT TO ILLUSTRATE (THIS IS THE PRIMARY REFERENCE): "${page.text}"
+
+SCENE DETAILS: ${page.sceneDescription}.
+
+MAIN CHARACTER (ONLY THIS CHARACTER unless others are explicitly mentioned in the text): ${characterData.name} - ${characterData.description}
+
+CRITICAL RULES:
+- The illustration MUST show EXACTLY what happens in the story text above
+- DO NOT add any characters that are not mentioned in the story text
+- DO NOT add random animals, people, or creatures
+- If the text mentions only ${characterData.name}, show ONLY ${characterData.name}
+- Background elements should match the setting described in the text
+
+Style: whimsical, innocent, cute, highly detailed, family-friendly art for ages 3-8, G-rated content.`;
 
       console.log(`🖼️ Génération image page ${page.pageNumber}`);
 
@@ -799,28 +821,27 @@ Maximum 100 caractères. Action unique et différente.`;
     for (let i = 1; i <= numberOfPages; i++) {
       const text = pageTexts[i - 1] || `Page ${i} de l'histoire`;
 
-      // 🎬 Demander une description de scène UNIQUE avec contexte global
+      // 🎬 Demander une description de scène UNIQUE basée sur le texte
       const scenePrompt = `You are creating page ${i}/${numberOfPages} of a children's story.
 
 CHARACTER: ${characterData.name} (${characterData.description})
-PAGE TEXT: "${text}"
-FULL STORY CONTEXT: ${storyPlan}
+PAGE TEXT TO ILLUSTRATE: "${text}"
 
-🎯 CREATE A UNIQUE, DETAILED SCENE for THIS SPECIFIC PAGE:
+🎯 CREATE A SCENE DESCRIPTION THAT MATCHES EXACTLY THE TEXT ABOVE:
 
 CRITICAL RULES:
-1. UNIQUE ACTION: The character must do a SPECIFIC action never repeated in the story
-   ${usedActions.size > 0 ? `ALREADY USED ACTIONS (DO NOT REUSE): ${Array.from(usedActions).join(', ')}` : ''}
-2. RICH ENVIRONMENT: Include 3-5 specific environmental elements
-3. SPECIFIC OBJECTS: Name concrete objects in the scene
-4. CINEMATIC COMPOSITION: Wide shot, NOT close-up portrait
-5. VISUAL ATMOSPHERE: Describe lighting, colors, mood
-6. MINIMUM 35 WORDS
+1. ILLUSTRATE EXACTLY what the text says - nothing more, nothing less
+2. ONLY ${characterData.name} appears in the scene UNLESS other characters are mentioned in the text
+3. DO NOT add random animals, birds, butterflies, or other creatures not in the text
+4. DO NOT add random people or characters not in the text
+5. The scene must be a VISUAL TRANSLATION of the text
+6. Include environment details but only those that fit the text context
+7. MINIMUM 35 WORDS
+
+${usedActions.size > 0 ? `ALREADY USED ACTIONS (DO NOT REUSE): ${Array.from(usedActions).join(', ')}` : ''}
 
 OUTPUT FORMAT:
-[Character name] [specific unique action verb], [detailed environment with 3+ elements], [specific objects], [spatial composition], [lighting/atmosphere]
-
-Example: "Léo carefully stepping into a mysterious cave entrance, holding a glowing lantern, surrounded by moss-covered boulders and hanging vines, sparkling crystals in walls, warm afternoon sunlight filtering through, wide shot, atmosphere of adventure"`;
+${characterData.name} [action from the text], [environment matching text context], [objects mentioned or implied], [composition], [atmosphere]`;
 
       const sceneDescription = await this.generateText(scenePrompt);
 
@@ -831,9 +852,15 @@ Example: "Léo carefully stepping into a mysterious cave entrance, holding a glo
       }
 
       const imgPrompt = `${style.imageStyle}, full scene composition, wide shot showing complete environment.
-SCENE: ${sceneDescription}.
-The main character (${characterData.description}) is integrated naturally in this scene, not in close-up portrait.
-Detailed background with rich environmental elements, whimsical, innocent, cute, highly detailed, family-friendly art for ages 3-8, trending on artstation, G-rated content.`;
+
+STORY TEXT TO ILLUSTRATE (PRIMARY REFERENCE): "${text}"
+
+SCENE DETAILS: ${sceneDescription}.
+
+MAIN CHARACTER (ONLY THIS CHARACTER unless others mentioned in text): ${characterData.name} - ${characterData.description}
+
+CRITICAL: Illustrate EXACTLY what the story text describes. Do NOT add characters or elements not mentioned.
+Style: whimsical, innocent, cute, highly detailed, family-friendly art for ages 3-8, G-rated content.`;
 
       console.log(`🖼️ Génération image page ${i}`);
 

@@ -467,7 +467,15 @@ The user chose these elements for a reason. RESPECT their creative vision.
 - ZERO change in clothing, colors, or accessories from start to finish
 - If the character changes visually, the story is REJECTED
 
-🔴 RULE #3: ABSOLUTE ACTION DIVERSITY (ZERO REPETITION)
+🔴 RULE #3: SCENE MUST MATCH TEXT EXACTLY (CRITICAL!)
+- The sceneDescription MUST illustrate EXACTLY what is written in the "text" field
+- If the text says "${characterData.name} finds a treasure", the scene MUST show ${characterData.name} finding a treasure
+- DO NOT add characters, animals, or people that are NOT mentioned in the text
+- DO NOT add random elements (birds, butterflies, other animals) unless the text mentions them
+- The sceneDescription is a VISUAL TRANSLATION of the text - nothing more, nothing less
+- ONLY ${characterData.name} appears in the scene UNLESS the text explicitly mentions other characters
+
+🔴 RULE #4: ABSOLUTE ACTION DIVERSITY (ZERO REPETITION)
 You must create a mental checklist before each page:
 ✓ Actions already used: [list]
 ✓ New action: [DIFFERENT from all previous ones]
@@ -479,7 +487,7 @@ VARIED ACTIONS BY PHASE:
 
 FORBIDDEN to repeat: walk, look, stay, observe, be somewhere
 
-🔴 RULE #4: CINEMATIC SCENES (NO STATIC PORTRAITS)
+🔴 RULE #5: CINEMATIC SCENES (NO STATIC PORTRAITS)
 Each illustration = A FILM SCENE with:
 1. Precise DYNAMIC ACTION (specific verb + object of action)
 2. RICH ENVIRONMENT (minimum 4 detailed decor elements)
@@ -488,12 +496,12 @@ Each illustration = A FILM SCENE with:
 5. Visual ATMOSPHERE (day/evening light, weather, dominant colors)
 6. FRAMING: wide shot or medium shot (NEVER close-up of face)
 
-🔴 RULE #5: SELLABLE NARRATIVE STRUCTURE
+🔴 RULE #6: SELLABLE NARRATIVE STRUCTURE
 - CAPTIVATING beginning (pages 1-2): Who? Where? What problem/desire?
 - THRILLING middle (pages 3-${numberOfPages-2}): Varied twists, obstacles, discoveries
 - SATISFYING end (pages ${numberOfPages-1}-${numberOfPages}): Resolution + positive message + emotion
 
-🔴 RULE #6: EDITORIAL QUALITY
+🔴 RULE #7: EDITORIAL QUALITY
 - Short but IMPACTFUL text (80-100 characters) in ${language}
 - Rich vocabulary adapted for ages 3-8
 - Clear emotional progression
@@ -512,6 +520,8 @@ Each illustration = A FILM SCENE with:
 - Text exceeding 100 characters
 - SceneDescription less than 35 words
 - No clear narrative progression
+- SceneDescription shows characters NOT mentioned in the text (random animals, people, creatures)
+- SceneDescription does not match what the text describes
 </forbidden>
 
 <quality_examples>
@@ -594,11 +604,18 @@ Now generate the ${numberOfPages} pages respecting ALL these professional requir
 
     // ✅ Étape 3 : Générer les images avec le personnage cohérent
     for (const page of storyData.pages.slice(0, numberOfPages)) {
-      // 🎯 PROMPT COHÉRENT : Inclure la description du personnage + éléments utilisateur
+      // 🎯 PROMPT BASÉ SUR LE TEXTE DE LA PAGE - C'est le texte qui dicte l'image
       const imagePrompt = `Children's book illustration, watercolor style, bright pastel colors.
-Main character: ${characterData.description}, consistent design across all pages.
-Scene: ${page.sceneDescription}.
-${userVisualElements ? `User-specified elements to include: ${userVisualElements}.` : ''}
+
+STORY TEXT TO ILLUSTRATE (PRIMARY REFERENCE): "${page.text}"
+
+SCENE DETAILS: ${page.sceneDescription}.
+
+MAIN CHARACTER (ONLY THIS CHARACTER unless others are explicitly mentioned): ${characterData.name} - ${characterData.description}
+
+${userVisualElements ? `User-specified elements (only if mentioned in text): ${userVisualElements}.` : ''}
+
+CRITICAL: Illustrate EXACTLY what the story text describes. Do NOT add characters or elements not mentioned in the text.
 Style: soft edges, friendly, whimsical, storybook art.`;
       
       console.log(`🖼️ Génération image page ${page.pageNumber}`);
@@ -746,10 +763,17 @@ Retourne UNIQUEMENT le teaser, sans guillemets ni explication.
       const textPrompt = `Write page ${i} of ${numberOfPages} of a children's story with the character ${characterData.name}. Theme: "${prompt}". ${storyContext ? `IMPORTANT: ${storyContext}.` : ''} Write ONLY the text in ${language} language, VERY SHORT (maximum 100 characters).`;
       const text = await this.generateText(textPrompt);
 
+      // 🎯 PROMPT BASÉ SUR LE TEXTE DE LA PAGE
       const imgPrompt = `Children's book illustration, watercolor style, bright pastel colors.
-Main character: ${characterData.description}, consistent design.
-${userVisualElements ? `User elements: ${userVisualElements}.` : ''}
-Simple scene, friendly, whimsical storybook art.`;
+
+STORY TEXT TO ILLUSTRATE (PRIMARY REFERENCE): "${text}"
+
+MAIN CHARACTER (ONLY THIS CHARACTER unless others mentioned in text): ${characterData.name} - ${characterData.description}
+
+${userVisualElements ? `User elements (only if relevant to text): ${userVisualElements}.` : ''}
+
+CRITICAL: Illustrate EXACTLY what the story text describes. Do NOT add characters or elements not mentioned in the text.
+Style: soft edges, friendly, whimsical storybook art.`;
 
       console.log(`🖼️ Génération image page ${i}`);
 
