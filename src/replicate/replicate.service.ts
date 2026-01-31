@@ -101,8 +101,8 @@ export class ReplicateService {
               height: 768,
               num_outputs: 1,
               scheduler: "DPMSolverMultistep",
-              num_inference_steps: 30,
-              guidance_scale: 7.5,
+              num_inference_steps: 35,
+              guidance_scale: 9,
               seed: finalSeed,
             },
           }
@@ -728,18 +728,9 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
 
     // ✅ Étape 3 : Générer les images fidèles au texte
     for (const page of validPages) {
-      // 🎯 PROMPT DÉTAILLÉ - Inclut le texte ET la scène pour ne rien oublier
-      const imagePrompt = `${styleInstructions.imageStyle}, children's book illustration, dynamic action scene.
-
-MAIN CHARACTER (must appear): ${characterData.name}, ${characterData.description}.
-
-STORY TEXT TO ILLUSTRATE (include ALL elements mentioned): "${page.text}"
-
-SCENE DETAILS: ${page.sceneDescription}.
-
-IMPORTANT: Show ${characterData.name} ACTIVELY DOING the action described, not standing still or looking at camera. Include ALL objects and elements mentioned in the text (balls, trees, toys, etc). The character must be interacting with the scene, not posing.
-
-Style: children's book illustration, dynamic pose, action scene, highly detailed, warm colors, soft lighting.`;
+      // 🎯 PROMPT SDXL - Format descriptif simple (pas d'instructions)
+      // SDXL comprend les descriptions, pas les commandes
+      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${characterData.name} who is ${characterData.description}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
 
 
       // ✅ Passe le numéro de page comme variation
@@ -764,19 +755,9 @@ Style: children's book illustration, dynamic pose, action scene, highly detailed
     console.log(`⏳ Attente de 12 secondes avant la génération de la couverture...`);
     await this.delay(12000);
 
-    // 📕 Prompt pour une couverture centrée sur le personnage principal
+    // 📕 Prompt couverture - format descriptif SDXL
     const finalTitle = userTitle || storyData.title;
-    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover illustration.
-
-SINGLE CHARACTER COVER - ONLY ONE CHARACTER ALLOWED: ${characterData.name}, ${characterData.description}.
-
-The cover shows ONLY ${characterData.name} as the single subject, in a friendly dynamic pose, looking happy and adventurous. Medium shot, centered composition.
-
-Background: Simple colorful gradient or soft nature scene that complements the character. Empty space at top for title.
-
-CRITICAL: Only ${characterData.name} appears on this cover. No other characters, no other animals, no people, no children. Just ${characterData.name} alone.
-
-Style: Professional children's book cover, vibrant colors, warm lighting, inviting atmosphere, high quality illustration.`;
+    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
 
     const coverBase64 = await this.generateImage(coverPrompt, characterSeed, 999); // Seed spécial pour la cover
     const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
@@ -936,18 +917,8 @@ ${characterData.name} [action from the text], [environment matching text context
         usedActions.add(actionMatch[1].toLowerCase());
       }
 
-      // ✅ Prompt détaillé avec texte et action
-      const imgPrompt = `${style.imageStyle}, children's book illustration, dynamic action scene.
-
-MAIN CHARACTER (must appear): ${characterData.name}, ${characterData.description}.
-
-STORY TEXT TO ILLUSTRATE (include ALL elements mentioned): "${text}"
-
-SCENE DETAILS: ${sceneDescription}.
-
-IMPORTANT: Show ${characterData.name} ACTIVELY DOING the action described, not standing still or looking at camera. Include ALL objects and elements mentioned in the text. The character must be interacting with the scene, not posing.
-
-Style: children's book illustration, dynamic pose, action scene, highly detailed, warm colors, soft lighting.`;
+      // ✅ Prompt SDXL - format descriptif simple
+      const imgPrompt = `${style.imageStyle}, ${sceneDescription}, ${characterData.name} who is ${characterData.description}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
 
       const base64 = await this.generateImage(imgPrompt, characterSeed, i);
       const imageUrl = await this.saveImage(base64, `page_${i}.png`, storyId);
@@ -964,18 +935,8 @@ Style: children's book illustration, dynamic pose, action scene, highly detailed
     await this.delay(12000);
 
     const finalTitle = userTitle || `Histoire de ${characterData.name}`;
-    // ✅ Couverture centrée sur le personnage principal uniquement
-    const coverPrompt = `${style.imageStyle}, children's book cover illustration.
-
-SINGLE CHARACTER COVER - ONLY ONE CHARACTER ALLOWED: ${characterData.name}, ${characterData.description}.
-
-The cover shows ONLY ${characterData.name} as the single subject, in a friendly dynamic pose, looking happy and adventurous. Medium shot, centered composition.
-
-Background: Simple colorful gradient or soft nature scene that complements the character. Empty space at top for title.
-
-CRITICAL: Only ${characterData.name} appears on this cover. No other characters, no other animals, no people, no children. Just ${characterData.name} alone.
-
-Style: Professional children's book cover, vibrant colors, warm lighting, inviting atmosphere, high quality illustration.`;
+    // ✅ Prompt couverture - format descriptif SDXL
+    const coverPrompt = `${style.imageStyle}, children's book cover, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
 
     const coverBase64 = await this.generateImage(coverPrompt, characterSeed, 999);
     const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
