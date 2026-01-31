@@ -73,37 +73,35 @@ export class ReplicateService {
   // 🎨 Génère une image avec Stable Diffusion (Replicate)
   // ======================================================
   async generateImage(prompt: string, baseSeed?: number, pageVariation?: number): Promise<string> {
-    const maxRetries = 3; // 3 tentatives en cas d'erreur NSFW
+    const maxRetries = 3;
     let retryCount = 0;
 
     while (retryCount < maxRetries) {
       try {
-        console.log('📤 Envoi requête à Replicate...');
-        console.log(`📝 Prompt: ${prompt.substring(0, 100)}...`);
+        console.log('📤 Envoi requête à Replicate (Flux Dev)...');
+        console.log(`📝 Prompt: ${prompt.substring(0, 150)}...`);
 
-        // 🎲 Si on a un baseSeed, on ajoute une variation par page pour éviter les doublons
-        // En cas de retry NSFW, on ajoute un offset aléatoire
+        // 🎲 Seed pour cohérence
         const retryOffset = retryCount > 0 ? Math.floor(Math.random() * 100000) : 0;
         const finalSeed = baseSeed
           ? baseSeed + (pageVariation || 0) * 100 + retryOffset
           : Math.floor(Math.random() * 1000000);
 
-        console.log(`🎲 Seed utilisé: ${finalSeed} (base: ${baseSeed}, variation: ${pageVariation}, retry: ${retryCount})`);
+        console.log(`🎲 Seed: ${finalSeed}`);
 
-        // 🎨 Modèle SDXL - Excellente qualité pour les illustrations
+        // 🎨 Modèle Flux Dev - Meilleure qualité et suivi du prompt
         const output = await this.replicate.run(
-          "stability-ai/sdxl:39ed52f2a78e934b3ba6e2a89f5b1c712de7dfea535525255b1aa35c5565e08b",
+          "black-forest-labs/flux-dev",
           {
             input: {
               prompt: prompt,
-              negative_prompt: "ugly, blurry, poor quality, distorted, deformed, duplicate, watermark, signature, text, words, low resolution, pixelated, nsfw, adult content, inappropriate, crowd, extra characters, additional animals, random animals, birds, butterflies, insects, other people, bystanders, background characters, second character, third character, extra person, extra animal",
-              width: 1344,
-              height: 768,
+              aspect_ratio: "16:9",
               num_outputs: 1,
-              scheduler: "DPMSolverMultistep",
-              num_inference_steps: 35,
-              guidance_scale: 9,
+              num_inference_steps: 28,
+              guidance: 3.5,
               seed: finalSeed,
+              output_format: "png",
+              output_quality: 90,
             },
           }
         );
