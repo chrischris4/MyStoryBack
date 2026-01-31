@@ -198,6 +198,7 @@ export class StoryService {
     const story = await this.prisma.story.findUnique({
       where: { id: storyId },
       include: {
+        character: true,
         pages: { orderBy: { pageIndex: 'asc' } },
         user: {
           include: {
@@ -259,6 +260,7 @@ export class StoryService {
     return this.prisma.story.findMany({
       where: { isShared: true },
       include: {
+        character: true,
         pages: { orderBy: { pageIndex: 'asc' } },
         user: {
           include: {
@@ -277,6 +279,7 @@ export class StoryService {
     return this.prisma.story.findMany({
       where: { userId },
       include: {
+        character: true,
         pages: { orderBy: { pageIndex: 'asc' } },
         user: {
           include: {
