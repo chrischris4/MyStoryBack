@@ -307,7 +307,6 @@ export class StoryService {
             profil: {
               select: {
                 name: true,
-                imageUrl: true,
               },
             },
           },
@@ -340,6 +339,16 @@ export class StoryService {
         isShared: true,
         createdAt: true,
         style: true,
+        user: {
+          select: {
+            id: true,
+            profil: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
         character: {
           select: {
             id: true,
