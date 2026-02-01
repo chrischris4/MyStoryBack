@@ -282,15 +282,39 @@ export class StoryService {
     return deletedStory;
   }
 
-  async findAllShared(): Promise<Story[]> {
+  async findAllShared() {
     return this.prisma.story.findMany({
       where: { isShared: true },
-      include: {
-        character: true,
-        pages: { orderBy: { pageIndex: 'asc' } },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        coverUrl: true,
+        isShared: true,
+        createdAt: true,
+        style: true,
+        character: {
+          select: {
+            id: true,
+            name: true,
+            imageUrl: true,
+            type: true,
+          },
+        },
         user: {
-          include: {
-            profil: true,
+          select: {
+            id: true,
+            profil: {
+              select: {
+                name: true,
+                imageUrl: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            favoriteBy: true, // ✅ favoriteCount
           },
         },
       },
@@ -302,18 +326,31 @@ export class StoryService {
    * Récupère toutes les histoires d'un utilisateur via son userId
    * Exclut les histoires marquées comme supprimées par le propriétaire
    */
-  async findAllByUserId(userId: number): Promise<Story[]> {
+  async findAllByUserId(userId: number) {
     return this.prisma.story.findMany({
       where: {
         userId,
-        isDeletedByOwner: false, // ✅ Exclure les histoires "soft deleted"
+        isDeletedByOwner: false,
       },
-      include: {
-        character: true,
-        pages: { orderBy: { pageIndex: 'asc' } },
-        user: {
-          include: {
-            profil: true,
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        coverUrl: true,
+        isShared: true,
+        createdAt: true,
+        style: true,
+        character: {
+          select: {
+            id: true,
+            name: true,
+            imageUrl: true,
+            type: true,
+          },
+        },
+        _count: {
+          select: {
+            favoriteBy: true,
           },
         },
       },
