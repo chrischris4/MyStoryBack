@@ -299,6 +299,7 @@ export class StoryService {
             name: true,
             imageUrl: true,
             type: true,
+            animalType: true,
           },
         },
         user: {
@@ -355,6 +356,7 @@ export class StoryService {
             name: true,
             imageUrl: true,
             type: true,
+            animalType: true,
           },
         },
         _count: {
