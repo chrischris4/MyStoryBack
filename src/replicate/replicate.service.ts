@@ -167,44 +167,6 @@ export class ReplicateService {
   }
 
   // ======================================================
-  // 🌍 Traduit et nettoie une description de personnage en anglais pur
-  // ======================================================
-  private async cleanCharacterDescription(name: string, description: string): Promise<string> {
-    const cleanPrompt = `
-You are a professional character description translator for SDXL image generation.
-
-CHARACTER NAME: ${name}
-ORIGINAL DESCRIPTION (may contain French or mixed languages): "${description}"
-
-YOUR MISSION: Create a CLEAN, PURE ENGLISH description optimized for SDXL image generation.
-
-RULES:
-1. Translate ALL French text to English
-2. Keep ONLY visual, physical details (colors, fur, size, markings, accessories)
-3. Remove redundant phrases
-4. Use simple, clear English that SDXL understands
-5. Structure: "[animal type], [color/fur details], [distinctive markings], [size], [any accessories]"
-
-EXAMPLE:
-Input: "Anton is a dog OLD MALE with white fur . C'est un jack russel, il est blanc avec des tâches marron clairs"
-Output: "a small Jack Russell terrier dog, white fur with light brown patches and spots, elderly male, friendly expression, short smooth coat"
-
-Return ONLY the clean English description, nothing else.
-`.trim();
-
-    try {
-      const cleaned = await this.generateText(cleanPrompt);
-      console.log(`🧹 Description nettoyée: ${cleaned}`);
-      return cleaned.trim().replace(/^["']|["']$/g, '');
-    } catch (err) {
-      console.warn('⚠️ Erreur nettoyage description, extraction manuelle...');
-      // Fallback: extraction basique
-      const englishParts = description.match(/[a-zA-Z][a-zA-Z\s,]+/g) || [];
-      return englishParts.join(', ').trim() || description;
-    }
-  }
-
-  // ======================================================
   // 🧹 Nettoie et valide le JSON pour gérer les guillemets dans les dialogues
   // ======================================================
   private cleanAndParseJson(jsonString: string): any {
@@ -409,18 +371,14 @@ Return ONLY the clean English description, nothing else.
 
     let characterData: any;
 
-    // ✅ Si un personnage est fourni, on nettoie sa description
+    // ✅ Si un personnage est fourni, on utilise sa description directement
     if (providedCharacter) {
-      // 🧹 Nettoyer la description en anglais pur pour SDXL
-      const cleanedDescription = await this.cleanCharacterDescription(
-        providedCharacter.name,
-        providedCharacter.description
-      );
-
       characterData = {
         name: providedCharacter.name,
-        description: cleanedDescription
+        description: providedCharacter.description
       };
+      console.log(`👤 Personnage fourni: ${characterData.name}`);
+      console.log(`🎨 Description: ${characterData.description}`);
     } else {
       // ✅ Sinon, on génère un personnage avec l'IA
       const characterPrompt = `
@@ -772,14 +730,98 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
     }
     console.log(`📊 =============================================\n`);
 
-    // ✅ Étape 3 : Générer les images fidèles au texte
-    console.log(`\n🎨 ========== GÉNÉRATION DES IMAGES ==========`);
-    for (const page of validPages) {
-      console.log(`\n🖼️ Génération image pour page ${page.pageNumber}/${validPages.length}...`);
-      // 🎯 PROMPT SDXL - Format descriptif simple (pas d'instructions)
-      // SDXL comprend les descriptions, pas les commandes
-      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${characterData.name} who is ${characterData.description}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
+    // 🔄 RÉCUPÉRATION: Générer les pages manquantes si nécessaire
+    if (validPages.length < numberOfPages) {
+      console.log(`\n🔄 ========== GÉNÉRATION DES PAGES MANQUANTES ==========`);
+      const missingCount = numberOfPages - validPages.length;
+      console.log(`🔄 ${missingCount} pages à générer pour compléter l'histoire...`);
 
+      // Récupérer le contexte des pages existantes pour la continuité
+      const existingPagesContext = validPages
+        .map((p: any) => `Page ${p.pageNumber}: ${p.text}`)
+        .join('\n');
+
+      for (let i = validPages.length + 1; i <= numberOfPages; i++) {
+        const isLastPage = i === numberOfPages;
+
+        const missingPagePrompt = `
+You are continuing a children's story. Generate page ${i} of ${numberOfPages}.
+
+CHARACTER: ${characterData.name} (${characterData.description})
+THEME: "${prompt}"
+LANGUAGE: ${language}
+
+EXISTING PAGES:
+${existingPagesContext}
+
+${isLastPage ? '⚠️ THIS IS THE LAST PAGE - Create a satisfying conclusion!' : ''}
+
+Generate ONLY this JSON for page ${i}:
+{
+  "pageNumber": ${i},
+  "text": "Short text in ${language} (max 100 characters)",
+  "sceneDescription": "Detailed English scene description (min 35 words) showing ${characterData.name} in action with environment"
+}
+
+RULES:
+- Text MUST be in ${language}
+- sceneDescription MUST be in English
+- Action must be DIFFERENT from previous pages
+- ${isLastPage ? 'End the story with a positive message' : 'Continue the adventure'}
+`.trim();
+
+        try {
+          console.log(`🔄 Génération de la page ${i}/${numberOfPages}...`);
+          const missingPageJson = await this.generateText(missingPagePrompt, 500);
+          const cleanedJson = missingPageJson
+            .replace(/```json\n?/g, '')
+            .replace(/```\n?/g, '')
+            .trim();
+
+          const jsonMatch = cleanedJson.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            const missingPage = JSON.parse(jsonMatch[0]);
+
+            if (missingPage.text && missingPage.sceneDescription) {
+              missingPage.pageNumber = i; // Forcer le bon numéro
+              validPages.push(missingPage);
+              console.log(`✅ Page ${i} générée avec succès`);
+            } else {
+              throw new Error('Page incomplète');
+            }
+          } else {
+            throw new Error('JSON non trouvé');
+          }
+        } catch (err) {
+          console.error(`❌ Erreur génération page ${i}:`, err.message);
+          // Créer une page de secours
+          const fallbackPage = {
+            pageNumber: i,
+            text: isLastPage
+              ? `${characterData.name} rentre à la maison, heureux de sa belle journée.`
+              : `${characterData.name} continue son aventure avec enthousiasme.`,
+            sceneDescription: isLastPage
+              ? `${characterData.name} walking happily toward a cozy home at sunset, warm golden light, peaceful atmosphere, satisfying ending scene, wide shot`
+              : `${characterData.name} exploring with excitement, colorful environment, adventure scene, wide shot showing full scene`
+          };
+          validPages.push(fallbackPage);
+          console.log(`⚠️ Page ${i} créée avec fallback`);
+        }
+      }
+
+      console.log(`✅ Récupération terminée: ${validPages.length}/${numberOfPages} pages`);
+      console.log(`🔄 =============================================\n`);
+    }
+
+    // ✅ Étape 3 : Générer les images fidèles au texte
+    console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES ==========`);
+    for (let pageIndex = 0; pageIndex < validPages.length; pageIndex++) {
+      const page = validPages[pageIndex];
+      const isLastPage = pageIndex === validPages.length - 1;
+
+      console.log(`\n🖼️ Génération image pour page ${page.pageNumber}/${validPages.length}...`);
+      // 🎯 PROMPT Flux - Format descriptif simple
+      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${characterData.name} who is ${characterData.description}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
 
       // ✅ Passe le numéro de page comme variation
       const base64 = await this.generateImage(imagePrompt, characterSeed, page.pageNumber);
@@ -795,7 +837,7 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
       console.log(`✅ Page ${page.pageNumber} ajoutée avec succès (${pages.length}/${validPages.length} complétées)`);
 
       // ⏱️ Délai de 12s pour respecter la limite de 6 requêtes/minute de Replicate
-      if (page.pageNumber < numberOfPages) {
+      if (!isLastPage) {
         console.log(`⏳ Attente de 12 secondes avant la prochaine image...`);
         await this.delay(12000);
       }
@@ -848,11 +890,12 @@ Return ONLY the teaser text in ${language}, no quotes, no explanation.
     console.log(`\n📊 ========== RÉSUMÉ FINAL GÉNÉRATION ==========`);
     console.log(`📊 Titre: ${finalTitle}`);
     console.log(`📊 Pages demandées: ${numberOfPages}`);
-    console.log(`📊 Pages JSON valides: ${validPages.length}`);
     console.log(`📊 Pages générées avec images: ${pages.length}`);
     console.log(`📊 Couverture: ${coverUrl ? 'OK' : 'MANQUANTE'}`);
-    if (pages.length < numberOfPages) {
-      console.warn(`⚠️ ATTENTION: Seulement ${pages.length}/${numberOfPages} pages générées!`);
+    if (pages.length === numberOfPages) {
+      console.log(`✅ SUCCÈS: Toutes les ${numberOfPages} pages ont été générées!`);
+    } else {
+      console.error(`❌ ERREUR: Seulement ${pages.length}/${numberOfPages} pages générées!`);
     }
     console.log(`📊 ==============================================\n`);
 

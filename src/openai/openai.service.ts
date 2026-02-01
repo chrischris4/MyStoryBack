@@ -147,7 +147,7 @@ RESPECTE TOUJOURS la limite de 100 caractères pour le texte, mais sois GÉNÉRE
 
   /**
    * Génère du JSON structuré avec validation stricte
-   * Force OpenAI à retourner du JSON valide
+   * Force OpenAI à retourner du JSON valide avec TOUTES les pages demandées
    * @param prompt Le prompt complet (incluant les instructions JSON)
    * @param maxTokens Limite de tokens
    * @returns Le JSON parsé en objet
@@ -159,7 +159,40 @@ RESPECTE TOUJOURS la limite de 100 caractères pour le texte, mais sois GÉNÉRE
         messages: [
           {
             role: 'system',
-            content: 'You are a JSON generator. You ONLY output valid JSON. Never output text before or after the JSON. Never use markdown code blocks.',
+            content: `You are a professional children's book story generator that outputs ONLY valid JSON.
+
+⚠️ CRITICAL RULES - FAILURE TO FOLLOW = REJECTED OUTPUT:
+
+1. PAGE COUNT: Generate the EXACT number of pages requested - NO EXCEPTIONS
+   - If 10 pages requested → output EXACTLY 10 pages
+   - NEVER stop early, NEVER generate fewer pages
+   - Count your pages before finishing
+
+2. EVERY PAGE MUST HAVE ALL 3 FIELDS (no exceptions):
+   - "pageNumber": integer (1, 2, 3... up to requested count)
+   - "text": non-empty string in the requested language (max 100 chars)
+   - "sceneDescription": detailed English description (MINIMUM 35 words)
+
+3. JSON STRUCTURE REQUIRED:
+{
+  "title": "Story title in requested language",
+  "pages": [
+    {"pageNumber": 1, "text": "...", "sceneDescription": "..."},
+    {"pageNumber": 2, "text": "...", "sceneDescription": "..."},
+    ... continue until ALL pages are generated
+  ]
+}
+
+4. BEFORE OUTPUTTING, VERIFY:
+   ☑ "pages" array has EXACTLY the number requested
+   ☑ EVERY page has "pageNumber" (number, not null, not undefined)
+   ☑ EVERY page has "text" (non-empty string)
+   ☑ EVERY page has "sceneDescription" (non-empty string, 35+ words)
+   ☑ "title" is present and non-empty
+
+5. OUTPUT ONLY THE JSON - no markdown, no explanation, no text before/after
+
+IMPORTANT: If you run low on tokens, prioritize completing ALL pages with shorter but valid content rather than leaving pages incomplete or missing.`,
           },
           {
             role: 'user',
@@ -167,10 +200,10 @@ RESPECTE TOUJOURS la limite de 100 caractères pour le texte, mais sois GÉNÉRE
           },
         ],
         max_tokens: maxTokens,
-        temperature: 0.8,
-        top_p: 1,
-        frequency_penalty: 0.7,
-        presence_penalty: 0.5,
+        temperature: 0.7, // Légèrement réduit pour plus de fiabilité
+        top_p: 0.95,
+        frequency_penalty: 0.3, // Réduit pour éviter de couper la génération
+        presence_penalty: 0.2, // Réduit pour s'assurer que toutes les pages sont générées
         response_format: { type: 'json_object' }, // 🎯 Force le mode JSON structuré
       });
 
@@ -182,6 +215,15 @@ RESPECTE TOUJOURS la limite de 100 caractères pour le texte, mais sois GÉNÉRE
 
       // Parser directement (devrait toujours fonctionner avec response_format: json_object)
       const parsedJson = JSON.parse(jsonString);
+
+      // ✅ Validation basique de la structure
+      if (!parsedJson.pages || !Array.isArray(parsedJson.pages)) {
+        console.error('❌ Structure JSON invalide: "pages" manquant ou non-array');
+        throw new Error('Structure JSON invalide: "pages" manquant ou non-array');
+      }
+
+      // Log pour debug
+      console.log(`📊 OpenAI JSON généré: ${parsedJson.pages.length} pages, title: "${parsedJson.title || 'MANQUANT'}"`);
 
       return parsedJson;
     } catch (error) {
