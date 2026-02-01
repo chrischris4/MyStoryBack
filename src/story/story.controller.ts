@@ -98,8 +98,14 @@ export class StoryController {
   // }
 
   @Delete(':id')
-  async remove(@Param('id', ParseIntPipe) id: number) {
-    return this.storyService.remove(id);
+  async remove(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: any
+  ) {
+    if (!user.userId) {
+      throw new UnauthorizedException('Utilisateur non authentifié');
+    }
+    return this.storyService.remove(id, user.userId);
   }
 
   @Patch(':id/toggle-shared')

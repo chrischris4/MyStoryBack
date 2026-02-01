@@ -238,17 +238,48 @@ export class StoryService {
     throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
   }
 
-  async remove(storyId: number): Promise<Story> {
+  async remove(storyId: number, userId: number): Promise<Story> {
+    // Récupérer l'histoire pour vérifier son statut
+    const story = await this.prisma.story.findUnique({
+      where: { id: storyId },
+    });
+
+    if (!story) {
+      throw new NotFoundException('Histoire introuvable');
+    }
+
+    // Vérifier que l'histoire appartient à l'utilisateur
+    if (story.userId !== userId) {
+      throw new ForbiddenException('Non autorisé à supprimer cette histoire');
+    }
+
+    // ✅ Si l'histoire est partagée : soft delete (elle reste visible publiquement)
+    if (story.isShared) {
+      // Supprimer des favoris du créateur
+      await this.prisma.favoriteStory.deleteMany({
+        where: { storyId, userId },
+      });
+
+      // Marquer comme supprimée par le propriétaire
+      const updatedStory = await this.prisma.story.update({
+        where: { id: storyId },
+        data: { isDeletedByOwner: true },
+      });
+
+      return updatedStory;
+    }
+
+    // ✅ Si l'histoire n'est pas partagée : hard delete
     // Supprime les pages associées
     await this.prisma.page.deleteMany({
       where: { storyId },
     });
 
-    const story = await this.prisma.story.delete({
+    const deletedStory = await this.prisma.story.delete({
       where: { id: storyId },
     });
 
-    return story;
+    return deletedStory;
   }
 
   async findAllShared(): Promise<Story[]> {
@@ -269,10 +300,14 @@ export class StoryService {
 
   /**
    * Récupère toutes les histoires d'un utilisateur via son userId
+   * Exclut les histoires marquées comme supprimées par le propriétaire
    */
   async findAllByUserId(userId: number): Promise<Story[]> {
     return this.prisma.story.findMany({
-      where: { userId },
+      where: {
+        userId,
+        isDeletedByOwner: false, // ✅ Exclure les histoires "soft deleted"
+      },
       include: {
         character: true,
         pages: { orderBy: { pageIndex: 'asc' } },
@@ -335,7 +370,8 @@ export class StoryService {
 
 
   /**
-   * Bascule le statut isShared d'une histoire (true ↔ false)
+   * Partage une histoire de façon définitive (false → true uniquement)
+   * Une fois partagée, une histoire ne peut plus être dé-partagée
    */
   async toggleShared(storyId: number, userId: number) {
     // Vérifier que l'histoire appartient à l'utilisateur
@@ -344,20 +380,23 @@ export class StoryService {
     });
 
     if (!story) {
-      throw new Error('Histoire introuvable');
+      throw new NotFoundException('Histoire introuvable');
     }
 
     // Vérifier que l'histoire appartient bien à l'utilisateur
     if (story.userId !== userId) {
-      throw new Error('Non autorisé à modifier cette histoire');
+      throw new ForbiddenException('Non autorisé à modifier cette histoire');
     }
 
-    const newIsShared = !story.isShared;
+    // ✅ Si déjà partagée, on ne peut plus revenir en arrière
+    if (story.isShared) {
+      throw new ForbiddenException('Cette histoire est déjà partagée. Le partage est définitif.');
+    }
 
-    // Basculer isShared
+    // Partager l'histoire (définitif)
     const updatedStory = await this.prisma.story.update({
       where: { id: storyId },
-      data: { isShared: newIsShared },
+      data: { isShared: true },
       include: {
         pages: { orderBy: { pageIndex: 'asc' } },
         user: {
@@ -368,11 +407,8 @@ export class StoryService {
       },
     });
 
-    // ✅ Vérifier les challenges si la story vient d'être partagée
-    let challengeResult: { unlockedChallenges: any[]; totalReward: number } | null = null;
-    if (newIsShared) {
-      challengeResult = await this.challengeService.checkAndUnlockChallenges(userId);
-    }
+    // ✅ Vérifier les challenges maintenant que la story est partagée
+    const challengeResult = await this.challengeService.checkAndUnlockChallenges(userId);
 
     return {
       story: updatedStory,

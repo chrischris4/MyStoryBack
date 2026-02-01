@@ -208,6 +208,9 @@ Return ONLY the clean English description, nothing else.
   // 🧹 Nettoie et valide le JSON pour gérer les guillemets dans les dialogues
   // ======================================================
   private cleanAndParseJson(jsonString: string): any {
+    console.log(`\n🔧 ========== PARSING JSON ==========`);
+    console.log(`🔧 Taille du JSON brut: ${jsonString.length} caractères`);
+
     try {
       // 1. Supprimer les markdown code blocks
       let cleaned = jsonString
@@ -250,7 +253,10 @@ Return ONLY the clean English description, nothing else.
 
       // 4. Première tentative de parsing
       try {
-        return JSON.parse(cleaned);
+        const parsed = JSON.parse(cleaned);
+        console.log(`✅ JSON parsé avec succès (1ère tentative)`);
+        console.log(`🔧 Structure: title=${parsed.title ? 'OK' : 'MANQUANT'}, pages=${parsed.pages?.length || 0}`);
+        return parsed;
       } catch (firstError) {
         console.log('⚠️ Première tentative échouée. Réparation des guillemets...');
 
@@ -276,7 +282,10 @@ Return ONLY the clean English description, nothing else.
 
         // 5. Deuxième tentative après réparation
         try {
-          return JSON.parse(cleaned);
+          const parsed = JSON.parse(cleaned);
+          console.log(`✅ JSON parsé avec succès (2ème tentative - après réparation guillemets)`);
+          console.log(`🔧 Structure: title=${parsed.title ? 'OK' : 'MANQUANT'}, pages=${parsed.pages?.length || 0}`);
+          return parsed;
         } catch (secondError) {
           console.log('⚠️ Deuxième tentative échouée. Dernière tentative avec réparation agressive...');
 
@@ -331,6 +340,8 @@ Return ONLY the clean English description, nothing else.
               const titleMatch = cleaned.match(/"title"\s*:\s*"([^"]*)"/);
               const title = titleMatch ? titleMatch[1] : 'Histoire';
 
+              console.log(`✅ JSON reconstruit manuellement (3ème tentative)`);
+              console.log(`🔧 Structure: title=${title}, pages=${pageObjects.length}`);
               return {
                 title,
                 pages: pageObjects
@@ -338,6 +349,7 @@ Return ONLY the clean English description, nothing else.
             }
           } catch (thirdError) {
             console.error('❌ Toutes les tentatives de réparation ont échoué');
+            console.error(`❌ Erreur: ${thirdError.message}`);
             throw thirdError;
           }
 
@@ -639,14 +651,22 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
       console.log('🎯 Génération JSON structuré avec OpenAI...');
       storyData = await this.openaiService.generateStructuredJson(storyPrompt, 4000);
 
+      console.log(`\n📊 ========== RÉPONSE OPENAI (JSON STRUCTURÉ) ==========`);
+      console.log(`📊 Title reçu: ${storyData.title ? 'OK' : 'MANQUANT'}`);
+      console.log(`📊 Pages reçues: ${storyData.pages?.length || 0}`);
+
       // ✅ Validation de la structure
       if (!storyData.pages || !Array.isArray(storyData.pages) || storyData.pages.length === 0) {
+        console.error('❌ Structure JSON invalide: pages manquantes ou vides');
         throw new Error('Structure JSON invalide: pages manquantes ou vides');
       }
 
       if (!storyData.title || typeof storyData.title !== 'string') {
+        console.error('❌ Structure JSON invalide: title manquant');
         throw new Error('Structure JSON invalide: title manquant');
       }
+
+      console.log(`✅ JSON structuré validé: ${storyData.pages.length} pages`);
 
     } catch (err) {
       console.error('❌ Erreur génération JSON structuré:', err.message);
@@ -656,12 +676,14 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
 
       try {
         const storyJson = await this.generateText(storyPrompt, 4000);
+        console.log(`📊 Réponse texte reçue: ${storyJson.length} caractères`);
 
         // 🧹 Utiliser la méthode de nettoyage avancée qui gère les guillemets dans les dialogues
         storyData = this.cleanAndParseJson(storyJson);
 
         // ✅ Validation de la structure
         if (!storyData.pages || !Array.isArray(storyData.pages) || storyData.pages.length === 0) {
+          console.error('❌ Structure JSON invalide après parsing fallback: pages manquantes ou vides');
           throw new Error('Structure JSON invalide: pages manquantes ou vides');
         }
 
@@ -676,9 +698,21 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
 
     const pages: StoryPage[] = [];
 
+    // 📊 LOG: Nombre de pages reçues du JSON
+    console.log(`\n📊 ========== ANALYSE DES PAGES JSON ==========`);
+    console.log(`📊 Nombre de pages reçues: ${storyData.pages?.length || 0}`);
+    console.log(`📊 Nombre de pages demandées: ${numberOfPages}`);
+
+    // Log détaillé de chaque page brute
+    if (storyData.pages && Array.isArray(storyData.pages)) {
+      storyData.pages.forEach((page: any, idx: number) => {
+        console.log(`📄 Page brute ${idx + 1}: pageNumber=${page?.pageNumber}, text=${page?.text ? `"${page.text.substring(0, 50)}..."` : 'MANQUANT'}, sceneDescription=${page?.sceneDescription ? 'OK' : 'MANQUANT'}`);
+      });
+    }
+
     // 🧹 Normaliser et valider les pages avant traitement
     const validPages = storyData.pages
-      .map((page: any) => {
+      .map((page: any, index: number) => {
         // Essayer de normaliser les clés malformées
         if (page && typeof page === 'object') {
           const normalized: any = {};
@@ -693,37 +727,55 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
           normalized.sceneDescription = page.sceneDescription || page.SceneDescription ||
             page['+SceneDescription+'] || page["'SceneDescription'"];
 
+          console.log(`📄 Page ${index + 1} normalisée: pageNumber=${normalized.pageNumber}, text=${normalized.text ? 'OK' : 'MANQUANT'}, sceneDescription=${normalized.sceneDescription ? 'OK' : 'MANQUANT'}`);
+
           return normalized;
         }
+        console.warn(`⚠️ Page ${index + 1} ignorée: non-objet ou null`);
         return page;
       })
-      .filter((page: any) => {
+      .filter((page: any, filterIndex: number) => {
         // Vérifier que la page a toutes les propriétés requises
         if (!page || typeof page !== 'object') {
-          console.warn('⚠️ Page invalide (non objet):', page);
+          console.warn(`❌ Page index ${filterIndex} REJETÉE: non objet ou null`);
           return false;
         }
         if (!page.pageNumber || (typeof page.pageNumber !== 'number' && isNaN(parseInt(page.pageNumber)))) {
-          console.warn('⚠️ Page avec pageNumber invalide:', page);
+          console.warn(`❌ Page index ${filterIndex} REJETÉE: pageNumber invalide (valeur: ${page.pageNumber})`);
           return false;
         }
         // Convertir en nombre si c'est une string
         page.pageNumber = typeof page.pageNumber === 'number' ? page.pageNumber : parseInt(page.pageNumber);
 
         if (!page.text || typeof page.text !== 'string') {
-          console.warn('⚠️ Page avec text invalide:', page);
+          console.warn(`❌ Page index ${filterIndex} (pageNumber: ${page.pageNumber}) REJETÉE: text manquant ou invalide`);
+          console.warn(`   Text reçu: ${JSON.stringify(page.text)}`);
           return false;
         }
         if (!page.sceneDescription || typeof page.sceneDescription !== 'string') {
-          console.warn('⚠️ Page avec sceneDescription invalide:', page);
+          console.warn(`❌ Page index ${filterIndex} (pageNumber: ${page.pageNumber}) REJETÉE: sceneDescription manquante ou invalide`);
+          console.warn(`   SceneDescription reçue: ${JSON.stringify(page.sceneDescription)}`);
           return false;
         }
+        console.log(`✅ Page ${page.pageNumber} VALIDÉE`);
         return true;
       })
       .slice(0, numberOfPages); // Limiter au nombre de pages demandé
 
+    // 📊 RÉSUMÉ VALIDATION
+    console.log(`\n📊 ========== RÉSUMÉ VALIDATION JSON ==========`);
+    console.log(`📊 Pages reçues du JSON: ${storyData.pages?.length || 0}`);
+    console.log(`📊 Pages valides après filtrage: ${validPages.length}`);
+    console.log(`📊 Pages demandées: ${numberOfPages}`);
+    if (validPages.length < numberOfPages) {
+      console.warn(`⚠️ ATTENTION: ${numberOfPages - validPages.length} pages manquantes!`);
+    }
+    console.log(`📊 =============================================\n`);
+
     // ✅ Étape 3 : Générer les images fidèles au texte
+    console.log(`\n🎨 ========== GÉNÉRATION DES IMAGES ==========`);
     for (const page of validPages) {
+      console.log(`\n🖼️ Génération image pour page ${page.pageNumber}/${validPages.length}...`);
       // 🎯 PROMPT SDXL - Format descriptif simple (pas d'instructions)
       // SDXL comprend les descriptions, pas les commandes
       const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${characterData.name} who is ${characterData.description}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
@@ -739,6 +791,8 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
         imagePrompt,
         imageUrl
       });
+
+      console.log(`✅ Page ${page.pageNumber} ajoutée avec succès (${pages.length}/${validPages.length} complétées)`);
 
       // ⏱️ Délai de 12s pour respecter la limite de 6 requêtes/minute de Replicate
       if (page.pageNumber < numberOfPages) {
@@ -761,26 +815,23 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
 
     // ✅ Étape 5 : Générer le TEASER/DESCRIPTION de l'histoire
     const teaserPrompt = `
-Tu es un expert en marketing de livres pour enfants. Crée un TEASER accrocheur pour cette histoire.
+⚠️⚠️⚠️ CRITICAL: You MUST write in ${language.toUpperCase()} language ONLY ⚠️⚠️⚠️
 
-TITRE: "${finalTitle}"
-PERSONNAGE PRINCIPAL: ${characterData.name}
-THÈME: ${prompt}
+You are a children's book marketing expert. Create a catchy TEASER for this story.
 
-RÈGLES:
-- Écris en ${language}
-- Maximum 150 caractères (très court!)
-- Donne envie de lire sans spoiler la fin
-- Mentionne le personnage principal
-- Crée du mystère ou de l'excitation
-- Style: accrocheur, adapté aux enfants 3-8 ans
+TITLE: "${finalTitle}"
+MAIN CHARACTER: ${characterData.name}
+THEME: ${prompt}
 
-EXEMPLES DE BONS TEASERS:
-- "Milo le chat découvre une carte mystérieuse... Où mènera-t-elle?"
-- "Quand Luna trouve une étoile tombée du ciel, l'aventure commence!"
-- "Un trésor caché, un ami inattendu, et une aventure magique!"
+STRICT RULES:
+1. ⚠️ LANGUAGE: Write ONLY in ${language} - this is MANDATORY
+2. Maximum 150 characters (very short!)
+3. Make readers want to read without spoiling the ending
+4. Mention the main character
+5. Create mystery or excitement
+6. Style: catchy, suitable for children ages 3-8
 
-Retourne UNIQUEMENT le teaser, sans guillemets ni explication.
+Return ONLY the teaser text in ${language}, no quotes, no explanation.
 `.trim();
 
     let description = '';
@@ -792,6 +843,18 @@ Retourne UNIQUEMENT le teaser, sans guillemets ni explication.
       console.warn('⚠️ Erreur génération teaser, utilisation du thème par défaut');
       description = prompt;
     }
+
+    // 📊 RÉSUMÉ FINAL
+    console.log(`\n📊 ========== RÉSUMÉ FINAL GÉNÉRATION ==========`);
+    console.log(`📊 Titre: ${finalTitle}`);
+    console.log(`📊 Pages demandées: ${numberOfPages}`);
+    console.log(`📊 Pages JSON valides: ${validPages.length}`);
+    console.log(`📊 Pages générées avec images: ${pages.length}`);
+    console.log(`📊 Couverture: ${coverUrl ? 'OK' : 'MANQUANTE'}`);
+    if (pages.length < numberOfPages) {
+      console.warn(`⚠️ ATTENTION: Seulement ${pages.length}/${numberOfPages} pages générées!`);
+    }
+    console.log(`📊 ==============================================\n`);
 
     return {
       title: finalTitle,
@@ -938,13 +1001,19 @@ ${characterData.name} [action from the text], [environment matching text context
     const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
 
     const teaserPrompt = `
-Crée un TEASER très court (max 150 caractères) pour une histoire pour enfants.
-TITRE: "${finalTitle}"
-PERSONNAGE: ${characterData.name}
-THÈME: ${prompt}
+⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️
 
-Écris en ${language}. Donne envie de lire sans spoiler. Style accrocheur pour enfants 3-8 ans.
-Retourne UNIQUEMENT le teaser.
+Create a very short TEASER (max 150 characters) for a children's story.
+TITLE: "${finalTitle}"
+CHARACTER: ${characterData.name}
+THEME: ${prompt}
+
+RULES:
+1. Write ONLY in ${language} - MANDATORY
+2. Make readers want to read without spoiling
+3. Catchy style for children 3-8 years old
+
+Return ONLY the teaser text in ${language}.
 `.trim();
 
     let description = '';

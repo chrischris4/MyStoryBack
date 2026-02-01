@@ -119,21 +119,22 @@ model Character {
 }
 
 model Story {
-  id           Int             @id @default(autoincrement())
-  title        String
-  description  String?         @db.Text // Petit résumé/teaser de l'histoire
-  coverUrl     String? // URL de la couverture de l'histoire
-  userId       Int
-  user         User            @relation(fields: [userId], references: [id])
-  characterId  Int? // Personnage principal (optionnel)
-  character    Character?      @relation(fields: [characterId], references: [id])
-  pages        Page[]
-  favoriteBy   FavoriteStory[]
-  groupStories GroupStory[] // Groupes dans lesquels cette histoire est partagée
-  style        StoryStyles     @default(UNDEFINED)
-  isShared     Boolean         @default(false)
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  id               Int             @id @default(autoincrement())
+  title            String
+  description      String?         @db.Text // Petit résumé/teaser de l'histoire
+  coverUrl         String? // URL de la couverture de l'histoire
+  userId           Int
+  user             User            @relation(fields: [userId], references: [id])
+  characterId      Int? // Personnage principal (optionnel)
+  character        Character?      @relation(fields: [characterId], references: [id])
+  pages            Page[]
+  favoriteBy       FavoriteStory[]
+  groupStories     GroupStory[] // Groupes dans lesquels cette histoire est partagée
+  style            StoryStyles     @default(UNDEFINED)
+  isShared         Boolean         @default(false)
+  isDeletedByOwner Boolean         @default(false) // Si true, l'histoire n'apparaît plus pour le créateur mais reste visible publiquement
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 }
 
 //////////////////////
