@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { StoryService } from './story.service';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import { Story, StoryStyles } from 'generated/prisma/client';
+import { StoryStyles } from 'generated/prisma/client';
 
 @Controller('story')
 export class StoryController {
@@ -49,7 +49,7 @@ export class StoryController {
   }
 
   @Get('shared')
-  async findAllShared(): Promise<Story[]> {
+  async findAllShared() {
     return this.storyService.findAllShared();
   }
 
