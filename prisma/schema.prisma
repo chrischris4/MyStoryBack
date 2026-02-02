@@ -23,7 +23,11 @@ model Notification {
 model User {
   id                  Int               @id @default(autoincrement())
   email               String            @unique
-  password            String
+  password            String?
+  googleId            String?           @unique
+  facebookId          String?           @unique
+  resetCode           String?
+  resetCodeExpiry     DateTime?
   subscriptionPlan    PlanTypes         @default(FREE)
   storyCoin           Int               @default(0)
   createdAt           DateTime          @default(now())

@@ -1,6 +1,8 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { CreateAuthDto } from './dto/create-auth.dto';
+import { OAuthLoginDto } from './dto/oauth.dto';
+import { ForgotPasswordDto, VerifyResetCodeDto, ResetPasswordDto } from './dto/forgot-password.dto';
 import { IsPublic } from 'src/common/decorators/is-public.decorator';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { JwtRefreshGuard } from 'src/common/guards/jwt-refresh.guard';
@@ -32,6 +34,44 @@ export class AuthController {
   @Post('logout')
   logout(@CurrentUser() user: any) {
     return this.authService.logout(user.userId);
+  }
+
+  /**
+   * OAuth Login - Google ou Facebook
+   * Le frontend envoie le token OAuth obtenu du provider
+   */
+  @IsPublic()
+  @Post('oauth')
+  oauthLogin(@Body() dto: OAuthLoginDto) {
+    return this.authService.oauthLogin(dto);
+  }
+
+  /**
+   * Demande de réinitialisation de mot de passe
+   * Envoie un code à 6 chiffres par email
+   */
+  @IsPublic()
+  @Post('forgot-password')
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(dto);
+  }
+
+  /**
+   * Vérifie si un code de réinitialisation est valide
+   */
+  @IsPublic()
+  @Post('verify-reset-code')
+  verifyResetCode(@Body() dto: VerifyResetCodeDto) {
+    return this.authService.verifyResetCode(dto);
+  }
+
+  /**
+   * Réinitialise le mot de passe avec un code valide
+   */
+  @IsPublic()
+  @Post('reset-password')
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto);
   }
 
 }
