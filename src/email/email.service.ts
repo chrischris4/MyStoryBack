@@ -16,7 +16,7 @@ export class EmailService {
     try {
       const { error } = await this.resend.emails.send({
         from: process.env.EMAIL_FROM || 'MyStory <noreply@mystory.app>',
-        to: 'contact.flun@gmail.com', // À remplacer par "email" en production
+        to: email,
         subject: 'Réinitialisation de votre mot de passe Flun',
         html: this.getPasswordResetTemplate(code, userName),
       });
