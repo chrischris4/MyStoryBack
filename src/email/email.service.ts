@@ -15,9 +15,9 @@ export class EmailService {
   async sendPasswordResetEmail(email: string, code: string, userName?: string): Promise<boolean> {
     try {
       const { error } = await this.resend.emails.send({
-        from: process.env.EMAIL_FROM || 'MyStory <noreply@mystory.app>',
+        from: process.env.EMAIL_FROM || 'Flun <noreply@flunapp.com>',
         to: email,
-        subject: 'Réinitialisation de votre mot de passe Flun',
+        subject: 'Réinitialisation de ton mot de passe Flun',
         html: this.getPasswordResetTemplate(code, userName),
       });
 
@@ -38,11 +38,10 @@ export class EmailService {
    * Template HTML pour l'email de réinitialisation
    */
   private getPasswordResetTemplate(code: string, userName?: string): string {
-    const name = userName || 'Cher utilisateur';
+    const name = userName || 'Cher Fluner';
 
     return `
-<!DOCTYPE html>
-<html>
+<!DOCTYPE html><html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -51,22 +50,22 @@ export class EmailService {
 <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f4;">
   <table role="presentation" style="width: 100%; border-collapse: collapse;">
     <tr>
-      <td align="center" style="padding: 40px 0;">
+      <td align="center" style="padding: 20px;">
         <table role="presentation" style="width: 600px; border-collapse: collapse; background-color: #ffffff; border-radius: 16px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); overflow: hidden;">
           
           <tr>
             <td style="padding: 40px 40px 20px; text-align: center; background-color: #5FD5FF;">
-              <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: 600;">Flun</h1>
-              <p style="margin: 10px 0 0; color: #ffffff; font-size: 14px;">Créez des histoires magiques pour vos enfants</p>
+              <img src="https://pub-4440daff467b4f9da84a0416a4dc8269.r2.dev/profiles/Flun%20(6)%20(2).png" alt="Flun" width="120" style="display: block; margin: 0 auto 10px;">
+              <p style="margin: 10px 0 0; color: #ffffff; font-size: 14px;">Créez des histoires uniques et personnalisées.</p>
             </td>
           </tr>
 
           <tr>
             <td style="padding: 40px;">
-              <h2 style="margin: 0 0 20px; color: #333333; font-size: 22px; font-weight: 600;">Bonjour ${name},</h2>
+              <h2 style="margin: 0 0 20px; color: #333333; font-size: 22px; font-weight: 600;">Bonjour ${name} !</h2>
 
               <p style="margin: 0 0 20px; color: #666666; font-size: 16px; line-height: 1.6;">
-                Vous avez demandé à réinitialiser votre mot de passe. Voici votre code de vérification :
+                Tu as demandé à réinitialiser ton mot de passe. Voici ton code de vérification :
               </p>
 
               <div style="background-color: #5FD5FF; border-radius: 12px; padding: 30px; text-align: center; margin: 30px 0;">
@@ -79,7 +78,7 @@ export class EmailService {
               </p>
 
               <p style="margin: 0 0 10px; color: #999999; font-size: 14px; line-height: 1.6;">
-                Si vous n'avez pas demandé cette réinitialisation, vous pouvez ignorer cet email.
+                Si tu n'as pas demandé cette réinitialisation, tu peux ignorer cet email.
               </p>
             </td>
           </tr>
@@ -111,8 +110,8 @@ export class EmailService {
           </tr>
 
           <tr>
-            <td style="padding: 20px 40px; text-align: center;">
-              <p style="margin: 0; color: #999999; font-size: 12px;">
+            <td style="background-color: #5FD5FF; padding: 20px 40px; text-align: center;">
+              <p style="margin: 0; color: #ffffff; font-size: 12px;">
                 © 2026 Flun. Tous droits réservés.
               </p>
             </td>
