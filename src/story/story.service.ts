@@ -68,6 +68,7 @@ export class StoryService {
         userId,
         style,
         characterId,
+        numberOfPages,
         isShared: isFirstStory,
       },
     });
@@ -293,6 +294,7 @@ export class StoryService {
         isShared: true,
         createdAt: true,
         style: true,
+        numberOfPages: true,
         character: {
           select: {
             id: true,
@@ -340,6 +342,7 @@ export class StoryService {
         isShared: true,
         createdAt: true,
         style: true,
+        numberOfPages: true,
         user: {
           select: {
             id: true,

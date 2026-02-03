@@ -135,6 +135,7 @@ model Story {
   favoriteBy       FavoriteStory[]
   groupStories     GroupStory[] // Groupes dans lesquels cette histoire est partagée
   style            StoryStyles     @default(UNDEFINED)
+  numberOfPages    Int             @default(0)
   isShared         Boolean         @default(false)
   isDeletedByOwner Boolean         @default(false) // Si true, l'histoire n'apparaît plus pour le créateur mais reste visible publiquement
   createdAt        DateTime        @default(now())
