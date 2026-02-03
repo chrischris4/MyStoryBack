@@ -218,6 +218,7 @@ enum StoryStyles {
   CLASSIQUE
   REALIST
   MANGA
+  WATERCOLOR
   UNDEFINED
 }
 

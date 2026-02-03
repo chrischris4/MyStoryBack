@@ -125,8 +125,8 @@ export class ReplicateService {
         // 🔄 Gérer erreur 429 (Rate Limit)
         if (errorStatus === 429) {
           const retryAfter = err.response?.headers?.['retry-after'] ||
-                            err.response?.headers?.['ratelimit-reset'] ||
-                            12;
+            err.response?.headers?.['ratelimit-reset'] ||
+            12;
           const waitTime = Math.max(parseInt(retryAfter) * 1000, 12000); // Min 12s
 
           console.log(`⏳ Rate limit atteint. Attente de ${waitTime / 1000}s avant retry...`);
@@ -335,10 +335,10 @@ export class ReplicateService {
           characterStyle: 'classic children\'s book illustration style, soft watercolor, storybook art, warm and friendly, hand-drawn quality',
           imageStyle: 'Classic children\'s book illustration, watercolor and gouache painting style, soft edges, warm pastel colors, storybook art, gentle and whimsical, hand-painted quality, traditional illustration technique',
         };
-      case 'REALIST':
+      case 'WATERCOLOR':
         return {
-          characterStyle: 'realistic digital art style, detailed and lifelike, photorealistic rendering, natural lighting, high detail',
-          imageStyle: 'Realistic digital illustration, photorealistic style, detailed textures, natural lighting, high quality rendering, lifelike characters and environments, professional digital art',
+          characterStyle: 'soft watercolor painting style, delicate brushstrokes, gentle color blending, dreamy and ethereal, hand-painted look',
+          imageStyle: 'Watercolor illustration, soft and dreamy atmosphere, delicate brushstrokes, pastel colors, gentle color washes, hand-painted aesthetic, whimsical and poetic style, children book illustration',
         };
       case 'MANGA':
         return {
@@ -503,9 +503,9 @@ Each illustration = FILM FREEZE-FRAME with:
 6. DISTANCE: wide shot / medium shot (NEVER close-up of face)
 
 🔴 RULE #6: SELLABLE AND CAPTIVATING NARRATIVE STRUCTURE
-Pages 1-${Math.ceil(numberOfPages/4)}: Captivating initial situation + endearing character presentation
-Pages ${Math.ceil(numberOfPages/4)+1}-${Math.ceil(numberOfPages*3/4)}: Thrilling adventure + varied twists + overcome obstacles
-Pages ${Math.ceil(numberOfPages*3/4)+1}-${numberOfPages}: Satisfying resolution + positive message + memorable emotion
+Pages 1-${Math.ceil(numberOfPages / 4)}: Captivating initial situation + endearing character presentation
+Pages ${Math.ceil(numberOfPages / 4) + 1}-${Math.ceil(numberOfPages * 3 / 4)}: Thrilling adventure + varied twists + overcome obstacles
+Pages ${Math.ceil(numberOfPages * 3 / 4) + 1}-${numberOfPages}: Satisfying resolution + positive message + memorable emotion
 → Must be a complete story that parents will want to buy and reread
 </critical_rules>
 
