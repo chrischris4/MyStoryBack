@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateFavoriteStoryDto } from './dto/create-favorite-story.dto';
-import { Story } from 'generated/prisma';
 import { NotificationService } from '../notification/notification.service';
 
 @Injectable()
@@ -66,16 +65,42 @@ export class FavoriteStoryService {
     return { deleted: result.count };
   }
 
-  async findFavoritesByUserId(userId: number): Promise<Story[]> {
+  async findFavoritesByUserId(userId: number) {
     const favorites = await this.prisma.favoriteStory.findMany({
       where: { userId },
-      include: {
+      select: {
         story: {
-          include: {
-            pages: { orderBy: { pageIndex: 'asc' } },
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            coverUrl: true,
+            isShared: true,
+            createdAt: true,
+            style: true,
+            numberOfPages: true,
+            character: {
+              select: {
+                id: true,
+                name: true,
+                imageUrl: true,
+                type: true,
+                animalType: true,
+              },
+            },
             user: {
-              include: {
-                profil: true,
+              select: {
+                id: true,
+                profil: {
+                  select: {
+                    name: true,
+                  },
+                },
+              },
+            },
+            _count: {
+              select: {
+                favoriteBy: true,
               },
             },
           },
