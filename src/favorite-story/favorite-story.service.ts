@@ -125,7 +125,7 @@ export class FavoriteStoryService {
       },
     });
 
-    return !!favorite; // Retourne true si existe, false sinon
+    return !!favorite;
   }
 
 }
