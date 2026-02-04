@@ -89,6 +89,7 @@ export class FavoriteStoryService {
                     skinColor: true,
                     hairColor: true,
                     eyeColor: true,
+                    gender: true,
                     type: true,
                     animalType: true,
                   },
