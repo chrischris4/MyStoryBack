@@ -441,9 +441,15 @@ Retourne UNIQUEMENT un JSON :
     } // ✅ Fin du else (génération de personnage)
 
     // ✅ Construire les descriptions pour les prompts
-    const characterNames = charactersData.map(c => c.name).join(', ');
+    const characterNames = charactersData.map(c => c.name).join(' and ');
     const characterDescriptions = charactersData.map(c => `${c.name}: ${c.description}`).join('\n');
-    const mainCharacter = charactersData[0]; // Premier personnage = personnage principal pour rétrocompatibilité
+    const mainCharacter = charactersData[0]; // Premier personnage
+    const secondCharacter = charactersData[1]; // Deuxième personnage (optionnel)
+
+    // ✅ Description combinée pour les prompts d'images
+    const allCharactersForImage = secondCharacter
+      ? `${mainCharacter.name} who is ${mainCharacter.description}, together with ${secondCharacter.name} who is ${secondCharacter.description}`
+      : `${mainCharacter.name} who is ${mainCharacter.description}`;
 
     // 🎲 Seed fixe pour cohérence du personnage
     const characterSeed = Math.floor(Math.random() * 1000000);
@@ -478,7 +484,10 @@ ${characterDescriptions}
 
 🔴 RULE #2: ABSOLUTE VISUAL CONSISTENCY
 - ${mainCharacter.name} keeps the appearance described above on EVERY page
-- In each sceneDescription, INCLUDE: "the character ${mainCharacter.name} with ${mainCharacter.description.split(',')[0]}"
+${secondCharacter ? `- ${secondCharacter.name} keeps the appearance described above on EVERY page` : ''}
+- In each sceneDescription, INCLUDE the FULL description of each character present
+- For ${mainCharacter.name}: "${mainCharacter.description}"
+${secondCharacter ? `- For ${secondCharacter.name}: "${secondCharacter.description}"` : ''}
 - No change in clothing, colors, accessories from start to finish
 
 🔴 RULE #3: SCENE MUST MATCH TEXT EXACTLY (CRITICAL!)
@@ -827,7 +836,7 @@ RULES:
 
       console.log(`\n🖼️ Génération image pour page ${page.pageNumber}/${validPages.length}...`);
       // 🎯 PROMPT Flux - Format descriptif simple
-      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${mainCharacter.name} who is ${mainCharacter.description}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
+      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${allCharactersForImage}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
 
       // ✅ Passe le numéro de page comme variation
       const base64 = await this.generateImage(imagePrompt, characterSeed, page.pageNumber);
@@ -855,7 +864,7 @@ RULES:
 
     // 📕 Prompt couverture - format descriptif SDXL
     const finalTitle = userTitle || storyData.title;
-    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${mainCharacter.name} who is ${mainCharacter.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
+    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
 
     const coverBase64 = await this.generateImage(coverPrompt, characterSeed, 999); // Seed spécial pour la cover
     const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
