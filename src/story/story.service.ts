@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Story, StoryStyles } from '../../generated/prisma';
+import { Story, StoryStyles, AgeGroup } from '../../generated/prisma';
 import { ReplicateService } from 'src/replicate/replicate.service';
 import { ChallengeService } from 'src/challenge/challenge.service';
 
@@ -19,7 +19,8 @@ export class StoryService {
     numberOfPages: number,
     style: StoryStyles = StoryStyles.UNDEFINED,
     language = 'french',
-    characterIds?: number[], // ✅ Plusieurs personnages optionnels
+    characterIds?: number[],
+    ageGroup: AgeGroup = AgeGroup.PRESCHOOL, // ✅ Tranche d'âge cible
   ) {
 
     // ✅ Vérifier que l'utilisateur a au moins 1 storyCoin
@@ -70,6 +71,7 @@ export class StoryService {
         title,
         userId,
         style,
+        ageGroup,
         numberOfPages,
         isShared: isFirstStory,
         // ✅ Créer les relations avec les personnages
@@ -88,7 +90,8 @@ export class StoryService {
         style,
         title,
         language,
-        providedCharacters.length > 0 ? providedCharacters : undefined, // ✅ Passer les personnages au service
+        providedCharacters.length > 0 ? providedCharacters : undefined,
+        ageGroup, // ✅ Passer la tranche d'âge au service
       );
 
       // ✅ Mettre à jour la couverture et la description (teaser)
@@ -303,6 +306,7 @@ export class StoryService {
         coverUrl: true,
         isShared: true,
         createdAt: true,
+        ageGroup: true,
         style: true,
         numberOfPages: true,
         characters: {
@@ -358,6 +362,7 @@ export class StoryService {
         description: true,
         coverUrl: true,
         isShared: true,
+        ageGroup: true,
         createdAt: true,
         style: true,
         numberOfPages: true,

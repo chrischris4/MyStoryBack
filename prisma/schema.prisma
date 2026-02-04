@@ -147,6 +147,7 @@ model Story {
   favoriteBy       FavoriteStory[]
   groupStories     GroupStory[] // Groupes dans lesquels cette histoire est partagée
   style            StoryStyles      @default(UNDEFINED)
+  ageGroup         AgeGroup         @default(PRESCHOOL) // Tranche d'âge cible
   numberOfPages    Int              @default(0)
   isShared         Boolean          @default(false)
   isDeletedByOwner Boolean          @default(false) // Si true, l'histoire n'apparaît plus pour le créateur mais reste visible publiquement
@@ -232,6 +233,13 @@ enum StoryStyles {
   MANGA
   WATERCOLOR
   UNDEFINED
+}
+
+enum AgeGroup {
+  TODDLER      // 2-3 ans : phrases très courtes (max 50 car), mots simples, répétitions
+  PRESCHOOL    // 4-5 ans : phrases courtes (max 80 car), vocabulaire basique
+  EARLY_SCHOOL // 6-7 ans : phrases moyennes (max 100 car), vocabulaire enrichi
+  SCHOOL       // 8+ ans : phrases plus complexes (max 120 car), vocabulaire varié
 }
 
 enum PlanTypes {

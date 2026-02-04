@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { StoryService } from './story.service';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import { StoryStyles } from 'generated/prisma/client';
+import { StoryStyles, AgeGroup } from 'generated/prisma/client';
 
 @Controller('story')
 export class StoryController {
@@ -26,7 +26,8 @@ export class StoryController {
       numberOfPages: number;
       style?: StoryStyles;
       language?: string;
-      characterIds?: number[]; // ✅ Plusieurs personnages optionnels
+      characterIds?: number[];
+      ageGroup?: AgeGroup; // ✅ Tranche d'âge cible
     }
   ) {
     if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
@@ -38,7 +39,8 @@ export class StoryController {
       body.numberOfPages,
       body.style ?? StoryStyles.UNDEFINED,
       body.language ?? 'french',
-      body.characterIds, // ✅ Passer les characterIds au service
+      body.characterIds,
+      body.ageGroup ?? AgeGroup.PRESCHOOL, // ✅ Par défaut 4-5 ans
     );
   }
 

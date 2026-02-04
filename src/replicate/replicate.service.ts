@@ -354,6 +354,54 @@ export class ReplicateService {
   }
 
   // ======================================================
+  // 👶 Instructions selon la tranche d'âge
+  // ======================================================
+  private getAgeInstructions(ageGroup: string): {
+    maxChars: number;
+    vocabulary: string;
+    sentenceStructure: string;
+    ageRange: string;
+  } {
+    switch (ageGroup) {
+      case 'TODDLER': // 2-3 ans
+        return {
+          maxChars: 50,
+          vocabulary: 'Use ONLY very simple words (mom, dad, cat, dog, ball, eat, sleep, play). No complex vocabulary.',
+          sentenceStructure: 'Use VERY SHORT sentences (3-5 words max). Simple subject-verb structure. Use repetition.',
+          ageRange: '2-3 years old toddlers',
+        };
+      case 'PRESCHOOL': // 4-5 ans
+        return {
+          maxChars: 80,
+          vocabulary: 'Use simple, everyday words. Basic emotions (happy, sad, scared). Simple actions.',
+          sentenceStructure: 'Use SHORT sentences (5-8 words). Simple sentence structure. One idea per sentence.',
+          ageRange: '4-5 years old preschoolers',
+        };
+      case 'EARLY_SCHOOL': // 6-7 ans
+        return {
+          maxChars: 100,
+          vocabulary: 'Use enriched vocabulary with some descriptive words. Can include simple adjectives.',
+          sentenceStructure: 'Use MEDIUM sentences (8-12 words). Can have compound sentences. More narrative flow.',
+          ageRange: '6-7 years old early readers',
+        };
+      case 'SCHOOL': // 8+ ans
+        return {
+          maxChars: 120,
+          vocabulary: 'Use varied vocabulary with descriptive adjectives and adverbs. Can include some challenging words.',
+          sentenceStructure: 'Use LONGER sentences (10-15 words). Complex sentence structures allowed. Rich narrative.',
+          ageRange: '8+ years old fluent readers',
+        };
+      default:
+        return {
+          maxChars: 80,
+          vocabulary: 'Use simple, everyday words.',
+          sentenceStructure: 'Use short sentences.',
+          ageRange: '4-5 years old',
+        };
+    }
+  }
+
+  // ======================================================
   // 📚 Génère une histoire complète avec cohérence visuelle + couverture
   // ======================================================
   async generateStory(
@@ -363,11 +411,15 @@ export class ReplicateService {
     style?: string,
     userTitle?: string,
     language: string = 'french',
-    providedCharacters?: { name: string; description: string }[], // ✅ Plusieurs personnages fournis
+    providedCharacters?: { name: string; description: string }[],
+    ageGroup: string = 'PRESCHOOL', // ✅ Tranche d'âge cible
   ): Promise<StoryResult> {
 
     // 🎨 Obtenir les instructions de style
     const styleInstructions = this.getStyleInstructions(style);
+
+    // 👶 Obtenir les instructions selon l'âge
+    const ageInstructions = this.getAgeInstructions(ageGroup);
 
     let charactersData: { name: string; description: string }[] = [];
 
@@ -474,13 +526,21 @@ ${characterDescriptions}
 
 <theme>"${prompt}"</theme>
 
-<target>${numberOfPages} pages for children ages 3-8</target>
+<target>${numberOfPages} pages for ${ageInstructions.ageRange}</target>
+
+<age_appropriate_writing>
+⚠️ CRITICAL - ADAPT TEXT FOR ${ageInstructions.ageRange.toUpperCase()}:
+- VOCABULARY: ${ageInstructions.vocabulary}
+- SENTENCES: ${ageInstructions.sentenceStructure}
+- MAX CHARACTERS PER PAGE: ${ageInstructions.maxChars} characters (STRICT LIMIT)
+</age_appropriate_writing>
 
 <critical_rules>
 🔴 RULE #1: LANGUAGE - ALL TEXT IN ${language.toUpperCase()}
 - The "text" field on EVERY page MUST be written in ${language}
 - The "title" MUST be written in ${language}
 - ONLY sceneDescription stays in English
+- Text must be under ${ageInstructions.maxChars} characters
 
 🔴 RULE #2: ABSOLUTE VISUAL CONSISTENCY
 - ${mainCharacter.name} keeps the appearance described above on EVERY page
@@ -533,7 +593,7 @@ Pages ${Math.ceil(numberOfPages * 3 / 4) + 1}-${numberOfPages}: Satisfying resol
 - Facial portrait without environment
 - Character changes appearance between pages
 - Less than 35 words in a sceneDescription
-- Text > 100 characters
+- Text > ${ageInstructions.maxChars} characters
 - No clear narrative progression (beginning/middle/end)
 - SceneDescription shows characters NOT mentioned in the text (random animals, people, creatures)
 - SceneDescription does not match what the text describes
@@ -577,7 +637,7 @@ EXACT STRUCTURE (copy this):
   "pages": [
     {
       "pageNumber": 1,
-      "text": "Text in ${language} under 100 characters",
+      "text": "Text in ${language} under ${ageInstructions.maxChars} characters",
       "sceneDescription": "Detailed English scene: character identity + specific unique action verb + rich environment (minimum 3 elements) + specific objects + spatial composition + lighting/atmosphere + camera angle (30-50 words minimum)"
     }
   ]
@@ -665,7 +725,7 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
       } catch (fallbackErr) {
         console.error('❌ Fallback échoué:', fallbackErr.message);
         console.warn('⚠️ Utilisation de generateSimpleStory (qualité améliorée).');
-        return this.generateSimpleStory(prompt, numberOfPages, mainCharacter, characterSeed, storyId, styleInstructions, userTitle, language);
+        return this.generateSimpleStory(prompt, numberOfPages, mainCharacter, characterSeed, storyId, styleInstructions, userTitle, language, ageGroup);
       }
     }
 
@@ -774,7 +834,7 @@ ${isLastPage ? '⚠️ THIS IS THE LAST PAGE - Create a satisfying conclusion!' 
 Generate ONLY this JSON for page ${i}:
 {
   "pageNumber": ${i},
-  "text": "Short text in ${language} (max 100 characters)",
+  "text": "Short text in ${language} (max ${ageInstructions.maxChars} characters)",
   "sceneDescription": "Detailed English scene description (min 35 words) showing ${mainCharacter.name} in action with environment"
 }
 
@@ -933,13 +993,17 @@ Return ONLY the teaser text in ${language}, no quotes, no explanation.
     storyId?: number,
     styleInstructions?: { characterStyle: string; imageStyle: string },
     userTitle?: string,
-    language: string = 'french'
+    language: string = 'french',
+    ageGroup: string = 'PRESCHOOL'
   ): Promise<StoryResult> {
 
     const pages: StoryPage[] = [];
 
     // 🎨 Utiliser le style par défaut si non fourni
     const style = styleInstructions || this.getStyleInstructions();
+
+    // 👶 Obtenir les instructions selon l'âge
+    const ageInstructions = this.getAgeInstructions(ageGroup);
 
     // 🧠 NOUVELLE APPROCHE : Générer TOUTE l'histoire en une seule fois (comme méthode principale)
     // mais sans demander le JSON complet - juste le plan narratif
@@ -951,14 +1015,16 @@ Theme: "${prompt}"
 Pages: ${numberOfPages}
 Language: ${language}
 
-🎯 MISSION: Create a complete story in ${numberOfPages} pages
+🎯 MISSION: Create a complete story in ${numberOfPages} pages for ${ageInstructions.ageRange}
 
 STRICT RULES:
 1. ACTION DIVERSITY: Each page must have a UNIQUE and DIFFERENT action
 2. NARRATIVE STRUCTURE: Captivating beginning → Adventure → Satisfying resolution
-3. SHORT TEXT: Maximum 100 characters per page
-4. CONSISTENCY: The character keeps the same appearance throughout
-5. LANGUAGE: ALL text MUST be written in ${language}
+3. TEXT LENGTH: Maximum ${ageInstructions.maxChars} characters per page
+4. VOCABULARY: ${ageInstructions.vocabulary}
+5. SENTENCES: ${ageInstructions.sentenceStructure}
+6. CONSISTENCY: The character keeps the same appearance throughout
+7. LANGUAGE: ALL text MUST be written in ${language}
 
 List of VARIED actions to use (ALL DIFFERENT):
 • Pages 1-2: discover, wake up, leave, prepare, meet
@@ -966,7 +1032,7 @@ List of VARIED actions to use (ALL DIFFERENT):
 • End: share, celebrate, learn, accomplish, return, sleep
 
 Generate ${numberOfPages} numbered pages with:
-- Page X: [short text < 100 characters in ${language}]
+- Page X: [short text < ${ageInstructions.maxChars} characters in ${language}]
 
 Example (adapt to ${language}):
 - Page 1: Léo discovers a mysterious cave.
@@ -990,9 +1056,9 @@ Example (adapt to ${language}):
     if (pageTexts.length < numberOfPages) {
       console.warn('⚠️ Extraction incomplète du plan. Génération page par page...');
       for (let i = 1; i <= numberOfPages; i++) {
-        const textPrompt = `Écris UNIQUEMENT le texte (pas de numéro) de la page ${i} sur ${numberOfPages} d'une histoire pour enfants avec ${characterData.name}.
+        const textPrompt = `Écris UNIQUEMENT le texte (pas de numéro) de la page ${i} sur ${numberOfPages} d'une histoire pour enfants (${ageInstructions.ageRange}) avec ${characterData.name}.
 Thème: "${prompt}".
-Maximum 100 caractères. Action unique et différente.`;
+Maximum ${ageInstructions.maxChars} caractères. ${ageInstructions.vocabulary} Action unique et différente.`;
         const text = await this.generateText(textPrompt);
         pageTexts.push(text.trim());
       }

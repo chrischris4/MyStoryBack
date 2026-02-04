@@ -77,6 +77,7 @@ export class FavoriteStoryService {
             coverUrl: true,
             isShared: true,
             createdAt: true,
+            ageGroup: true,
             style: true,
             numberOfPages: true,
             characters: {
