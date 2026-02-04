@@ -26,7 +26,7 @@ export class StoryController {
       numberOfPages: number;
       style?: StoryStyles;
       language?: string;
-      characterId?: number; // ✅ Personnage optionnel
+      characterIds?: number[]; // ✅ Plusieurs personnages optionnels
     }
   ) {
     if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
@@ -38,7 +38,7 @@ export class StoryController {
       body.numberOfPages,
       body.style ?? StoryStyles.UNDEFINED,
       body.language ?? 'french',
-      body.characterId, // ✅ Passer le characterId au service
+      body.characterIds, // ✅ Passer les characterIds au service
     );
   }
 

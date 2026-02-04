@@ -363,22 +363,22 @@ export class ReplicateService {
     style?: string,
     userTitle?: string,
     language: string = 'french',
-    providedCharacter?: { name: string; description: string }, // ✅ Personnage fourni
+    providedCharacters?: { name: string; description: string }[], // ✅ Plusieurs personnages fournis
   ): Promise<StoryResult> {
 
     // 🎨 Obtenir les instructions de style
     const styleInstructions = this.getStyleInstructions(style);
 
-    let characterData: any;
+    let charactersData: { name: string; description: string }[] = [];
 
-    // ✅ Si un personnage est fourni, on utilise sa description directement
-    if (providedCharacter) {
-      characterData = {
-        name: providedCharacter.name,
-        description: providedCharacter.description
-      };
-      console.log(`👤 Personnage fourni: ${characterData.name}`);
-      console.log(`🎨 Description: ${characterData.description}`);
+    // ✅ Si des personnages sont fournis, on utilise leurs descriptions directement
+    if (providedCharacters && providedCharacters.length > 0) {
+      charactersData = providedCharacters.map(char => ({
+        name: char.name,
+        description: char.description
+      }));
+      console.log(`👤 ${charactersData.length} personnage(s) fourni(s): ${charactersData.map(c => c.name).join(', ')}`);
+      charactersData.forEach(c => console.log(`🎨 ${c.name}: ${c.description}`));
     } else {
       // ✅ Sinon, on génère un personnage avec l'IA
       const characterPrompt = `
@@ -427,17 +427,23 @@ Retourne UNIQUEMENT un JSON :
 
       try {
         const cleanJson = characterJson.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-        characterData = JSON.parse(cleanJson);
-        console.log('👤 Personnage généré:', characterData.name);
-        console.log('🎨 Description:', characterData.description);
+        const generatedCharacter = JSON.parse(cleanJson);
+        charactersData = [generatedCharacter];
+        console.log('👤 Personnage généré:', generatedCharacter.name);
+        console.log('🎨 Description:', generatedCharacter.description);
       } catch (err) {
         console.warn('⚠️ Erreur parsing character. Utilisation description par défaut enrichie.');
-        characterData = {
+        charactersData = [{
           name: "Léo",
           description: "a cheerful young fox with bright orange fur and white chest, wearing a green explorer's vest with multiple pockets, a yellow bandana around the neck, carrying a small brown backpack, with large curious emerald eyes and a friendly smile, medium-sized with a fluffy tail, distinctive white-tipped ears, children's book illustration style"
-        };
+        }];
       }
     } // ✅ Fin du else (génération de personnage)
+
+    // ✅ Construire les descriptions pour les prompts
+    const characterNames = charactersData.map(c => c.name).join(', ');
+    const characterDescriptions = charactersData.map(c => `${c.name}: ${c.description}`).join('\n');
+    const mainCharacter = charactersData[0]; // Premier personnage = personnage principal pour rétrocompatibilité
 
     // 🎲 Seed fixe pour cohérence du personnage
     const characterSeed = Math.floor(Math.random() * 1000000);
@@ -454,11 +460,11 @@ This is MANDATORY - any text not in ${language} will be REJECTED.
 The sceneDescription field must remain in English (for image generation).
 </language>
 
-<character>
-Name: ${characterData.name}
-Fixed physical description: ${characterData.description}
-⚠️ THIS DESCRIPTION NEVER CHANGES - Repeat it exactly in each sceneDescription
-</character>
+<characters>
+${charactersData.length > 1 ? `Main characters: ${characterNames}` : `Main character: ${mainCharacter.name}`}
+${characterDescriptions}
+⚠️ THESE DESCRIPTIONS NEVER CHANGE - Repeat them exactly in each sceneDescription when the character appears
+</characters>
 
 <theme>"${prompt}"</theme>
 
@@ -471,17 +477,17 @@ Fixed physical description: ${characterData.description}
 - ONLY sceneDescription stays in English
 
 🔴 RULE #2: ABSOLUTE VISUAL CONSISTENCY
-- ${characterData.name} keeps the appearance described above on EVERY page
-- In each sceneDescription, INCLUDE: "the character ${characterData.name} with ${characterData.description.split(',')[0]}"
+- ${mainCharacter.name} keeps the appearance described above on EVERY page
+- In each sceneDescription, INCLUDE: "the character ${mainCharacter.name} with ${mainCharacter.description.split(',')[0]}"
 - No change in clothing, colors, accessories from start to finish
 
 🔴 RULE #3: SCENE MUST MATCH TEXT EXACTLY (CRITICAL!)
 - The sceneDescription MUST illustrate EXACTLY what is written in the "text" field
-- If the text says "${characterData.name} finds a key", the scene MUST show ${characterData.name} finding a key
+- If the text says "${mainCharacter.name} finds a key", the scene MUST show ${mainCharacter.name} finding a key
 - DO NOT add characters, animals, or people that are NOT mentioned in the text
 - DO NOT add random elements (birds, butterflies, other animals) unless the text mentions them
 - The sceneDescription is a VISUAL TRANSLATION of the text - nothing more, nothing less
-- ONLY ${characterData.name} appears in the scene UNLESS the text explicitly mentions other characters
+- ONLY ${mainCharacter.name} appears in the scene UNLESS the text explicitly mentions other characters
 
 🔴 RULE #4: ACTION DIVERSITY (ZERO REPETITION)
 BEFORE creating each page, verify the action is UNIQUE:
@@ -528,13 +534,13 @@ Pages ${Math.ceil(numberOfPages * 3 / 4) + 1}-${numberOfPages}: Satisfying resol
 ✅ EXCELLENT EXAMPLE - Page 1 (text MUST be in ${language}):
 {
   "text": "[Short engaging text in ${language} describing the action]",
-  "sceneDescription": "The character ${characterData.name} with ${characterData.description.split(',')[0]} is carefully stepping into a mysterious cave entrance, holding a glowing golden lantern in the right paw, surrounded by moss-covered boulders and hanging emerald vines, with sparkling amethyst crystals embedded in the rocky cave walls, warm shafts of afternoon sunlight filtering through the entrance creating dramatic shadows, wide shot showing the character against the towering cave opening, atmosphere of adventure and wonder"
+  "sceneDescription": "The character ${mainCharacter.name} with ${mainCharacter.description.split(',')[0]} is carefully stepping into a mysterious cave entrance, holding a glowing golden lantern in the right paw, surrounded by moss-covered boulders and hanging emerald vines, with sparkling amethyst crystals embedded in the rocky cave walls, warm shafts of afternoon sunlight filtering through the entrance creating dramatic shadows, wide shot showing the character against the towering cave opening, atmosphere of adventure and wonder"
 }
 
 ✅ EXCELLENT EXAMPLE - Page 2 (text MUST be in ${language}):
 {
   "text": "[Short engaging text in ${language} describing the action]",
-  "sceneDescription": "The character ${characterData.name} with ${characterData.description.split(',')[0]} is climbing up ancient stone steps carved into the cave wall, reaching toward a glowing treasure chest on a high ledge, backpack bouncing on shoulders, surrounded by underground waterfalls cascading down crystalline rocks, bioluminescent mushrooms providing blue-green ambient light, rope and climbing gear visible, medium-wide shot from below showing the vertical ascent, atmosphere of excitement and challenge"
+  "sceneDescription": "The character ${mainCharacter.name} with ${mainCharacter.description.split(',')[0]} is climbing up ancient stone steps carved into the cave wall, reaching toward a glowing treasure chest on a high ledge, backpack bouncing on shoulders, surrounded by underground waterfalls cascading down crystalline rocks, bioluminescent mushrooms providing blue-green ambient light, rope and climbing gear visible, medium-wide shot from below showing the vertical ascent, atmosphere of excitement and challenge"
 }
 
 ❌ BAD EXAMPLE:
@@ -594,7 +600,7 @@ BEFORE SENDING: Ask yourself:
 Before generating, mentally verify:
 ☑ Is ALL text (title + text fields) written in ${language}?
 ☑ Is each action unique?
-☑ Does each sceneDescription contain "${characterData.name} with ${characterData.description.split(',')[0]}"?
+☑ Does each sceneDescription contain "${mainCharacter.name} with ${mainCharacter.description.split(',')[0]}"?
 ☑ Does each scene have a rich environment (3+ elements)?
 ☑ No facial portrait alone?
 ☑ Clear narrative progression?
@@ -650,7 +656,7 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
       } catch (fallbackErr) {
         console.error('❌ Fallback échoué:', fallbackErr.message);
         console.warn('⚠️ Utilisation de generateSimpleStory (qualité améliorée).');
-        return this.generateSimpleStory(prompt, numberOfPages, characterData, characterSeed, storyId, styleInstructions, userTitle, language);
+        return this.generateSimpleStory(prompt, numberOfPages, mainCharacter, characterSeed, storyId, styleInstructions, userTitle, language);
       }
     }
 
@@ -747,7 +753,7 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
         const missingPagePrompt = `
 You are continuing a children's story. Generate page ${i} of ${numberOfPages}.
 
-CHARACTER: ${characterData.name} (${characterData.description})
+CHARACTER: ${mainCharacter.name} (${mainCharacter.description})
 THEME: "${prompt}"
 LANGUAGE: ${language}
 
@@ -760,7 +766,7 @@ Generate ONLY this JSON for page ${i}:
 {
   "pageNumber": ${i},
   "text": "Short text in ${language} (max 100 characters)",
-  "sceneDescription": "Detailed English scene description (min 35 words) showing ${characterData.name} in action with environment"
+  "sceneDescription": "Detailed English scene description (min 35 words) showing ${mainCharacter.name} in action with environment"
 }
 
 RULES:
@@ -798,11 +804,11 @@ RULES:
           const fallbackPage = {
             pageNumber: i,
             text: isLastPage
-              ? `${characterData.name} rentre à la maison, heureux de sa belle journée.`
-              : `${characterData.name} continue son aventure avec enthousiasme.`,
+              ? `${mainCharacter.name} rentre à la maison, heureux de sa belle journée.`
+              : `${mainCharacter.name} continue son aventure avec enthousiasme.`,
             sceneDescription: isLastPage
-              ? `${characterData.name} walking happily toward a cozy home at sunset, warm golden light, peaceful atmosphere, satisfying ending scene, wide shot`
-              : `${characterData.name} exploring with excitement, colorful environment, adventure scene, wide shot showing full scene`
+              ? `${mainCharacter.name} walking happily toward a cozy home at sunset, warm golden light, peaceful atmosphere, satisfying ending scene, wide shot`
+              : `${mainCharacter.name} exploring with excitement, colorful environment, adventure scene, wide shot showing full scene`
           };
           validPages.push(fallbackPage);
           console.log(`⚠️ Page ${i} créée avec fallback`);
@@ -821,7 +827,7 @@ RULES:
 
       console.log(`\n🖼️ Génération image pour page ${page.pageNumber}/${validPages.length}...`);
       // 🎯 PROMPT Flux - Format descriptif simple
-      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${characterData.name} who is ${characterData.description}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
+      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${mainCharacter.name} who is ${mainCharacter.description}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
 
       // ✅ Passe le numéro de page comme variation
       const base64 = await this.generateImage(imagePrompt, characterSeed, page.pageNumber);
@@ -849,7 +855,7 @@ RULES:
 
     // 📕 Prompt couverture - format descriptif SDXL
     const finalTitle = userTitle || storyData.title;
-    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
+    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${mainCharacter.name} who is ${mainCharacter.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
 
     const coverBase64 = await this.generateImage(coverPrompt, characterSeed, 999); // Seed spécial pour la cover
     const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
@@ -862,7 +868,7 @@ RULES:
 You are a children's book marketing expert. Create a catchy TEASER for this story.
 
 TITLE: "${finalTitle}"
-MAIN CHARACTER: ${characterData.name}
+MAIN CHARACTER: ${mainCharacter.name}
 THEME: ${prompt}
 
 STRICT RULES:

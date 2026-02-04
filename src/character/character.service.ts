@@ -43,10 +43,14 @@ export class CharacterService {
       include: {
         stories: {
           select: {
-            id: true,
-            title: true,
-            coverUrl: true,
-            createdAt: true,
+            story: {
+              select: {
+                id: true,
+                title: true,
+                coverUrl: true,
+                createdAt: true,
+              },
+            },
           },
           orderBy: { createdAt: 'desc' },
         },

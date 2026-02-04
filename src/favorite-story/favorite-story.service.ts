@@ -79,13 +79,17 @@ export class FavoriteStoryService {
             createdAt: true,
             style: true,
             numberOfPages: true,
-            character: {
+            characters: {
               select: {
-                id: true,
-                name: true,
-                imageUrl: true,
-                type: true,
-                animalType: true,
+                character: {
+                  select: {
+                    id: true,
+                    name: true,
+                    imageUrl: true,
+                    type: true,
+                    animalType: true,
+                  },
+                },
               },
             },
             user: {

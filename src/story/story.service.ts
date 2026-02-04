@@ -19,7 +19,7 @@ export class StoryService {
     numberOfPages: number,
     style: StoryStyles = StoryStyles.UNDEFINED,
     language = 'french',
-    characterId?: number, // ✅ Personnage optionnel
+    characterIds?: number[], // ✅ Plusieurs personnages optionnels
   ) {
 
     // ✅ Vérifier que l'utilisateur a au moins 1 storyCoin
@@ -36,26 +36,29 @@ export class StoryService {
       throw new Error('Solde insuffisant. Vous devez avoir au moins 1 StoryCoin pour créer une histoire.');
     }
 
-    // ✅ Récupérer le personnage si fourni
-    let providedCharacter: { name: string; description: string } | undefined;
-    if (characterId) {
-      const character = await this.prisma.character.findUnique({
-        where: { id: characterId },
+    // ✅ Récupérer les personnages si fournis
+    let providedCharacters: { name: string; description: string }[] = [];
+    if (characterIds && characterIds.length > 0) {
+      const characters = await this.prisma.character.findMany({
+        where: { id: { in: characterIds } },
       });
 
-      if (!character) {
-        throw new NotFoundException('Personnage introuvable');
+      // Vérifier que tous les personnages existent
+      if (characters.length !== characterIds.length) {
+        throw new NotFoundException('Un ou plusieurs personnages introuvables');
       }
 
-      if (character.userId !== userId) {
-        throw new ForbiddenException('Ce personnage ne vous appartient pas');
+      // Vérifier que tous les personnages appartiennent à l'utilisateur
+      const unauthorizedCharacter = characters.find(c => c.userId !== userId);
+      if (unauthorizedCharacter) {
+        throw new ForbiddenException('Un ou plusieurs personnages ne vous appartiennent pas');
       }
 
-      // ✅ Construire l'objet personnage avec nom et description
-      providedCharacter = {
+      // ✅ Construire les objets personnages avec nom et description
+      providedCharacters = characters.map(character => ({
         name: character.name,
         description: this.buildCharacterDescription(character),
-      };
+      }));
     }
 
     // ✅ Première story = partagée par défaut
@@ -67,14 +70,17 @@ export class StoryService {
         title,
         userId,
         style,
-        characterId,
         numberOfPages,
         isShared: isFirstStory,
+        // ✅ Créer les relations avec les personnages
+        characters: characterIds && characterIds.length > 0 ? {
+          create: characterIds.map(characterId => ({ characterId })),
+        } : undefined,
       },
     });
 
     try {
-      // Génère l'histoire avec Replicate (passe le personnage si fourni)
+      // Génère l'histoire avec Replicate (passe les personnages si fournis)
       const result = await this.replicateService.generateStory(
         prompt,
         numberOfPages,
@@ -82,7 +88,7 @@ export class StoryService {
         style,
         title,
         language,
-        providedCharacter, // ✅ Passer le personnage au service
+        providedCharacters.length > 0 ? providedCharacters : undefined, // ✅ Passer les personnages au service
       );
 
       // ✅ Mettre à jour la couverture et la description (teaser)
@@ -194,7 +200,11 @@ export class StoryService {
     const story = await this.prisma.story.findUnique({
       where: { id: storyId },
       include: {
-        character: true,
+        characters: {
+          include: {
+            character: true,
+          },
+        },
         pages: { orderBy: { pageIndex: 'asc' } },
         user: {
           include: {
@@ -295,13 +305,17 @@ export class StoryService {
         createdAt: true,
         style: true,
         numberOfPages: true,
-        character: {
+        characters: {
           select: {
-            id: true,
-            name: true,
-            imageUrl: true,
-            type: true,
-            animalType: true,
+            character: {
+              select: {
+                id: true,
+                name: true,
+                imageUrl: true,
+                type: true,
+                animalType: true,
+              },
+            },
           },
         },
         user: {
@@ -353,13 +367,17 @@ export class StoryService {
             },
           },
         },
-        character: {
+        characters: {
           select: {
-            id: true,
-            name: true,
-            imageUrl: true,
-            type: true,
-            animalType: true,
+            character: {
+              select: {
+                id: true,
+                name: true,
+                imageUrl: true,
+                type: true,
+                animalType: true,
+              },
+            },
           },
         },
         _count: {
