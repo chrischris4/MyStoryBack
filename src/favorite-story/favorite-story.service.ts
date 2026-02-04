@@ -8,7 +8,7 @@ export class FavoriteStoryService {
   constructor(
     private prisma: PrismaService,
     private notificationService: NotificationService,
-  ) {}
+  ) { }
 
   async addFavorite(userId: number, storyId: number) {
     // Vérifier si le favori existe déjà
@@ -86,6 +86,9 @@ export class FavoriteStoryService {
                     id: true,
                     name: true,
                     imageUrl: true,
+                    skinColor: true,
+                    hairColor: true,
+                    eyeColor: true,
                     type: true,
                     animalType: true,
                   },
