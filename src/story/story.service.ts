@@ -72,6 +72,7 @@ export class StoryService {
         userId,
         style,
         ageGroup,
+        language,
         numberOfPages,
         isShared: isFirstStory,
         // ✅ Créer les relations avec les personnages
@@ -176,6 +177,12 @@ export class StoryService {
       where: { id: storyId },
       include: {
         pages: { orderBy: { pageIndex: 'asc' } },
+        _count: {
+          select: {
+            favoriteBy: true, // ✅ favoriteCount
+          },
+        },
+        favoriteBy: true, // ✅ Inclure les favoris pour vérifier si l'utilisateur a favorisé cette histoire
         user: {
           include: {
             profil: true,
@@ -208,6 +215,12 @@ export class StoryService {
             character: true,
           },
         },
+        _count: {
+          select: {
+            favoriteBy: true, // ✅ favoriteCount
+          },
+        },
+        favoriteBy: true, // ✅ Inclure les favoris pour vérifier si l'utilisateur a favorisé cette histoire
         pages: { orderBy: { pageIndex: 'asc' } },
         user: {
           include: {
@@ -407,47 +420,47 @@ export class StoryService {
  * Récupérer les groupes où une histoire est partagée
  * (seulement les groupes dont l'utilisateur est membre)
  */async getStoryGroups(storyId: number, userId: number) {
-  // Vérifier que l'histoire existe et appartient à l'utilisateur
-  const story = await this.prisma.story.findUnique({
-    where: { id: storyId },
-  });
+    // Vérifier que l'histoire existe et appartient à l'utilisateur
+    const story = await this.prisma.story.findUnique({
+      where: { id: storyId },
+    });
 
-  if (!story) {
-    throw new NotFoundException('Histoire non trouvée');
+    if (!story) {
+      throw new NotFoundException('Histoire non trouvée');
+    }
+
+    if (story.userId !== userId) {
+      throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
+    }
+
+    // Récupérer les groupes où cette histoire est partagée
+    // via la table de jointure GroupStory
+    const groups = await this.prisma.group.findMany({
+      where: {
+        stories: {
+          some: {
+            storyId: storyId, // GroupStory.storyId
+          },
+        },
+        members: {
+          some: {
+            userId: userId, // L'utilisateur doit être membre du groupe
+          },
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+        _count: {
+          select: {
+            members: true,
+          },
+        },
+      },
+    });
+
+    return groups;
   }
-
-  if (story.userId !== userId) {
-    throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
-  }
-
-  // Récupérer les groupes où cette histoire est partagée
-  // via la table de jointure GroupStory
-  const groups = await this.prisma.group.findMany({
-    where: {
-      stories: {
-        some: {
-          storyId: storyId, // GroupStory.storyId
-        },
-      },
-      members: {
-        some: {
-          userId: userId, // L'utilisateur doit être membre du groupe
-        },
-      },
-    },
-    select: {
-      id: true,
-      name: true,
-      _count: {
-        select: {
-          members: true,
-        },
-      },
-    },
-  });
-
-  return groups;
-}
 
 
 
