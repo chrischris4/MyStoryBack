@@ -320,6 +320,7 @@ export class StoryService {
         isShared: true,
         createdAt: true,
         ageGroup: true,
+        language: true,
         style: true,
         numberOfPages: true,
         characters: {
@@ -377,6 +378,7 @@ export class StoryService {
         isShared: true,
         ageGroup: true,
         createdAt: true,
+        language: true,
         style: true,
         numberOfPages: true,
         user: {
