@@ -522,6 +522,44 @@ export class GroupService {
     return groupStory;
   }
 
+  /**
+   * Retirer une histoire partagée d'un groupe
+   */
+  async unshareStory(groupId: number, userId: number, storyId: number): Promise<void> {
+    // Vérifier que l'utilisateur est membre du groupe
+    const isMember = await this.isMember(groupId, userId);
+    if (!isMember) {
+      throw new ForbiddenException('Vous devez être membre du groupe pour retirer une histoire');
+    }
+
+    // Vérifier que l'histoire est bien partagée dans ce groupe
+    const existingShare = await this.prisma.groupStory.findUnique({
+      where: {
+        groupId_storyId: {
+          groupId,
+          storyId,
+        },
+      },
+    });
+
+    if (!existingShare) {
+      throw new NotFoundException('Cette histoire n\'est pas partagée dans ce groupe');
+    }
+
+    // Seul celui qui a partagé l'histoire peut la retirer
+    if (existingShare.sharedById !== userId) {
+      throw new ForbiddenException('Vous ne pouvez retirer que les histoires que vous avez partagées');
+    }
+
+    await this.prisma.groupStory.delete({
+      where: {
+        groupId_storyId: {
+          groupId,
+          storyId,
+        },
+      },
+    });
+  }
 
   /**
    * Quitter un groupe

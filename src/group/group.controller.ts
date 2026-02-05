@@ -144,6 +144,19 @@ export class GroupController {
   }
 
   /**
+   * Retirer une histoire partagée du groupe
+   */
+  @Delete(':id/share')
+  unshareStory(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: any,
+    @Body() dto: ShareStoryDto,
+  ) {
+    if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
+    return this.groupService.unshareStory(id, user.userId, dto.storyId);
+  }
+
+  /**
    * Quitter un groupe
    */
   @Post(':id/leave')
