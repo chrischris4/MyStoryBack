@@ -891,41 +891,41 @@ RULES:
       console.log(`🔄 =============================================\n`);
     }
 
-    // ✅ Étape 3 : Générer les images fidèles au texte
-    console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES ==========`);
-    for (let pageIndex = 0; pageIndex < validPages.length; pageIndex++) {
-      const page = validPages[pageIndex];
+    // ✅ Étape 3 : Générer les images en PARALLÈLE avec Promise.all
+    console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES (PARALLÈLE) ==========`);
 
-      console.log(`\n🖼️ Génération image pour page ${page.pageNumber}/${validPages.length}...`);
-      // 🎯 PROMPT Flux - Format descriptif simple
+    const imagePromises = validPages.map((page: any) => {
       const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${allCharactersForImage}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
 
-      // ✅ Passe le numéro de page comme variation
-      const base64 = await this.generateImage(imagePrompt, characterSeed, page.pageNumber);
-      const imageUrl = await this.saveImage(base64, `page_${page.pageNumber}.png`, storyId);
+      console.log(`🖼️ Lancement génération image page ${page.pageNumber}/${validPages.length}...`);
 
-      pages.push({
-        page: page.pageNumber,
-        text: page.text,
-        imagePrompt,
-        imageUrl
-      });
+      return this.generateImage(imagePrompt, characterSeed, page.pageNumber)
+        .then(base64 => this.saveImage(base64, `page_${page.pageNumber}.png`, storyId))
+        .then(imageUrl => {
+          console.log(`✅ Page ${page.pageNumber} image générée`);
+          return {
+            page: page.pageNumber,
+            text: page.text,
+            imagePrompt,
+            imageUrl,
+          };
+        });
+    });
 
-      console.log(`✅ Page ${page.pageNumber} ajoutée avec succès (${pages.length}/${validPages.length} complétées)`);
+    const generatedPages = await Promise.all(imagePromises);
 
-    }
+    // Trier par numéro de page et ajouter au résultat
+    generatedPages
+      .sort((a, b) => a.page - b.page)
+      .forEach(p => pages.push(p));
 
-    // ✅ Étape 4 : Générer la COUVERTURE professionnelle
+    console.log(`✅ ${pages.length}/${validPages.length} pages générées en parallèle`);
 
-    // 📕 Prompt couverture - format descriptif SDXL
+    // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || storyData.title;
+
     const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
 
-    const coverBase64 = await this.generateImage(coverPrompt, characterSeed, 999); // Seed spécial pour la cover
-    const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
-
-
-    // ✅ Étape 5 : Générer le TEASER/DESCRIPTION de l'histoire
     const teaserPrompt = `
 ⚠️⚠️⚠️ CRITICAL: You MUST write in ${language.toUpperCase()} language ONLY ⚠️⚠️⚠️
 
@@ -946,15 +946,21 @@ STRICT RULES:
 Return ONLY the teaser text in ${language}, no quotes, no explanation.
 `.trim();
 
-    let description = '';
-    try {
-      description = await this.generateText(teaserPrompt);
-      description = description.trim().replace(/^["']|["']$/g, ''); // Enlever les guillemets éventuels
-      console.log(`✅ Teaser généré: ${description}`);
-    } catch (err) {
-      console.warn('⚠️ Erreur génération teaser, utilisation du thème par défaut');
-      description = prompt;
-    }
+    // Lancer couverture + teaser en parallèle
+    const [coverUrl, description] = await Promise.all([
+      this.generateImage(coverPrompt, characterSeed, 999)
+        .then(base64 => this.saveImage(base64, 'cover.png', storyId)),
+      this.generateText(teaserPrompt)
+        .then(text => {
+          const cleaned = text.trim().replace(/^["']|["']$/g, '');
+          console.log(`✅ Teaser généré: ${cleaned}`);
+          return cleaned;
+        })
+        .catch(() => {
+          console.warn('⚠️ Erreur génération teaser, utilisation du thème par défaut');
+          return prompt;
+        }),
+    ]);
 
     // 📊 RÉSUMÉ FINAL
     console.log(`\n📊 ========== RÉSUMÉ FINAL GÉNÉRATION ==========`);
@@ -1059,13 +1065,13 @@ Maximum ${ageInstructions.maxChars} caractères. ${ageInstructions.vocabulary} A
       }
     }
 
-    // 🎬 Maintenant générer les scènes et images avec le contexte complet
-    const usedActions = new Set<string>(); // Pour tracker les actions et éviter doublons
+    // 🎬 Étape 1 : Générer les descriptions de scènes (séquentiel pour cohérence narrative)
+    const usedActions = new Set<string>();
+    const sceneData: { pageNum: number; text: string; imgPrompt: string }[] = [];
 
     for (let i = 1; i <= numberOfPages; i++) {
       const text = pageTexts[i - 1] || `Page ${i} de l'histoire`;
 
-      // 🎬 Demander une description de scène UNIQUE basée sur le texte
       const scenePrompt = `You are creating page ${i}/${numberOfPages} of a children's story.
 
 CHARACTER: ${characterData.name} (${characterData.description})
@@ -1089,27 +1095,38 @@ ${characterData.name} [action from the text], [environment matching text context
 
       const sceneDescription = await this.generateText(scenePrompt);
 
-      // Extraire le verbe d'action pour éviter la répétition
       const actionMatch = sceneDescription.match(/\b(discover|climb|build|swim|fly|dig|paint|dance|jump|explore|read|draw|cook|celebrate|learn|share|step|reach|hold|walk|stand|look|run|sit)ing?\b/i);
       if (actionMatch) {
         usedActions.add(actionMatch[1].toLowerCase());
       }
 
-      // ✅ Prompt SDXL - format descriptif simple
       const imgPrompt = `${style.imageStyle}, ${sceneDescription}, ${characterData.name} who is ${characterData.description}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
 
-      const base64 = await this.generateImage(imgPrompt, characterSeed, i);
-      const imageUrl = await this.saveImage(base64, `page_${i}.png`, storyId);
-
-      pages.push({ page: i, text, imagePrompt: imgPrompt, imageUrl });
+      sceneData.push({ pageNum: i, text, imgPrompt });
     }
 
-    const finalTitle = userTitle || `Histoire de ${characterData.name}`;
-    // ✅ Prompt couverture - format descriptif SDXL
-    const coverPrompt = `${style.imageStyle}, children's book cover, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
+    // 🎨 Étape 2 : Générer toutes les images en PARALLÈLE
+    console.log(`\n🎨 ========== GÉNÉRATION DES ${sceneData.length} IMAGES (PARALLÈLE) ==========`);
 
-    const coverBase64 = await this.generateImage(coverPrompt, characterSeed, 999);
-    const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
+    const imagePromises = sceneData.map(({ pageNum, text, imgPrompt }) => {
+      console.log(`🖼️ Lancement génération image page ${pageNum}/${numberOfPages}...`);
+
+      return this.generateImage(imgPrompt, characterSeed, pageNum)
+        .then(base64 => this.saveImage(base64, `page_${pageNum}.png`, storyId))
+        .then(imageUrl => {
+          console.log(`✅ Page ${pageNum} image générée`);
+          return { page: pageNum, text, imagePrompt: imgPrompt, imageUrl };
+        });
+    });
+
+    const generatedPages = await Promise.all(imagePromises);
+    generatedPages.sort((a, b) => a.page - b.page).forEach(p => pages.push(p));
+
+    console.log(`✅ ${pages.length}/${numberOfPages} pages générées en parallèle`);
+
+    const finalTitle = userTitle || `Histoire de ${characterData.name}`;
+
+    const coverPrompt = `${style.imageStyle}, children's book cover, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️
@@ -1127,14 +1144,21 @@ RULES:
 Return ONLY the teaser text in ${language}.
 `.trim();
 
-    let description = '';
-    try {
-      description = await this.generateText(teaserPrompt);
-      description = description.trim().replace(/^["']|["']$/g, '');
-    } catch (err) {
-      console.warn('⚠️ Erreur génération teaser');
-      description = prompt;
-    }
+    // Lancer couverture + teaser en parallèle
+    const [coverUrl, description] = await Promise.all([
+      this.generateImage(coverPrompt, characterSeed, 999)
+        .then(base64 => this.saveImage(base64, 'cover.png', storyId)),
+      this.generateText(teaserPrompt)
+        .then(text => {
+          const cleaned = text.trim().replace(/^["']|["']$/g, '');
+          console.log(`✅ Teaser généré: ${cleaned}`);
+          return cleaned;
+        })
+        .catch(() => {
+          console.warn('⚠️ Erreur génération teaser');
+          return prompt;
+        }),
+    ]);
 
     return {
       title: finalTitle,
