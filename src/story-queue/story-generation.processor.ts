@@ -4,7 +4,7 @@ import { Job } from 'bullmq';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ReplicateService } from 'src/replicate/replicate.service';
 import { ChallengeService } from 'src/challenge/challenge.service';
-import { STORY_GENERATION_QUEUE } from './story-queue.module';
+import { STORY_GENERATION_QUEUE } from './constants';
 import { StoryStyles, AgeGroup, StoryStatus } from '../../generated/prisma';
 
 export interface StoryGenerationJobData {

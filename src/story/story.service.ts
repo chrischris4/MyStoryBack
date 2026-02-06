@@ -4,7 +4,7 @@ import { Queue } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service';
 import { Story, StoryStyles, AgeGroup, StoryStatus } from '../../generated/prisma';
 import { ChallengeService } from 'src/challenge/challenge.service';
-import { STORY_GENERATION_QUEUE } from 'src/story-queue/story-queue.module';
+import { STORY_GENERATION_QUEUE } from 'src/story-queue/constants';
 import { StoryGenerationJobData } from 'src/story-queue/story-generation.processor';
 
 @Injectable()

@@ -4,8 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { StoryGenerationProcessor } from './story-generation.processor';
 import { ReplicateModule } from 'src/replicate/replicate.module';
 import { ChallengeModule } from 'src/challenge/challenge.module';
-
-export const STORY_GENERATION_QUEUE = 'story-generation';
+import { STORY_GENERATION_QUEUE } from './constants';
 
 @Module({
   imports: [
