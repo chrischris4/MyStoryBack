@@ -182,7 +182,9 @@ export class StoryService {
             favoriteBy: true,
           },
         },
-        favoriteBy: true,
+        favoriteBy: {
+          where: { userId: userId },
+        },
         user: {
           select: {
             id: true,
@@ -222,11 +224,12 @@ export class StoryService {
         },
         _count: {
           select: {
-            favoriteBy: true, // ✅ favoriteCount
+            favoriteBy: true,
           },
         },
-        favoriteBy: true, // ✅ Inclure les favoris pour vérifier si l'utilisateur a favorisé cette histoire
-        pages: { orderBy: { pageIndex: 'asc' } },
+        favoriteBy: {
+          where: { userId: userId },
+        }, pages: { orderBy: { pageIndex: 'asc' } },
         user: {
           select: {
             id: true,
