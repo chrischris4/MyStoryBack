@@ -459,7 +459,9 @@ RÈGLES DE CRÉATION :
 
 4. DÉTAILS À INCLURE OBLIGATOIREMENT :
    - Nom créatif et mémorable
-   - Type/espèce précis
+   - Type/espèce précis (HUMAN or ANIMAL - state it clearly at the start of the description)
+   - If HUMAN: specify "100% human child, NO animal features, NO tail, NO animal ears, NO fur, NO wings" + two hands, two arms, two legs, normal human ears
+   - If ANIMAL: specify the exact animal species and its natural anatomy
    - Couleurs exactes (pelage/peau, yeux, vêtements)
    - Vêtements spécifiques (forme, couleur, style)
    - Accessoires distinctifs (chapeau, sac, bijou, etc.)
@@ -533,6 +535,9 @@ ${characterDescriptions}
 - VOCABULARY: ${ageInstructions.vocabulary}
 - SENTENCES: ${ageInstructions.sentenceStructure}
 - MAX CHARACTERS PER PAGE: ${ageInstructions.maxChars} characters (STRICT LIMIT)
+- DIALOGUE: Include character dialogue on at least 2-3 pages (use single quotes: 'Hello!'). Dialogue makes stories engaging and alive for children.
+- ONOMATOPOEIA: Use fun sound words when appropriate (Splash! Boom! Crack! Whoosh! Poof! Miam!). Children LOVE sound effects — use at least 1-2 across the story.
+- RHYTHM: Vary between narration, dialogue, and action. Do NOT write ${numberOfPages} pages of pure narration.
 </age_appropriate_writing>
 
 <critical_rules>
@@ -542,7 +547,7 @@ ${characterDescriptions}
 - ONLY sceneDescription stays in English
 - Text must be under ${ageInstructions.maxChars} characters
 
-🔴 RULE #2: ABSOLUTE VISUAL CONSISTENCY
+🔴 RULE #2: ABSOLUTE VISUAL CONSISTENCY & ANATOMICAL ACCURACY
 - ${mainCharacter.name} keeps the appearance described above on EVERY page
 ${secondCharacter ? `- ${secondCharacter.name} keeps the appearance described above on EVERY page` : ''}
 - In each sceneDescription, INCLUDE the FULL description of each character present
@@ -551,6 +556,10 @@ ${secondCharacter ? `- For ${secondCharacter.name}: "${secondCharacter.descripti
 - No change in clothing, colors, accessories from start to finish
 - Each character is UNIQUE and appears ONLY ONCE per scene - NEVER duplicate a character in the same image
 - In the sceneDescription, mention each character by name EXACTLY ONCE to avoid the AI drawing them multiple times
+- ANATOMICAL ACCURACY: Characters must have correct anatomy - two hands, two arms, two legs, complete body
+- HUMAN characters must look 100% HUMAN: NO animal ears, NO tail, NO fur, NO wings, NO claws, NO snout
+- ANIMAL characters must look like their species: correct number of legs, tail, ears matching the animal type
+- Always describe the character as FULL BODY in the scene (not cropped, not partial)
 
 🔴 RULE #3: SCENE MUST MATCH TEXT EXACTLY (CRITICAL!)
 - The sceneDescription MUST illustrate EXACTLY what is written in the "text" field
@@ -579,12 +588,36 @@ Each illustration = FILM FREEZE-FRAME with:
 4. Spatial COMPOSITION (where is the character in the scene)
 5. Visual ATMOSPHERE (light, weather, dominant colors)
 6. DISTANCE: wide shot / medium shot (NEVER close-up of face)
+7. FULL BODY: The character must be shown from head to toe, complete and intact, with all limbs visible
 
 🔴 RULE #6: SELLABLE AND CAPTIVATING NARRATIVE STRUCTURE
 Pages 1-${Math.ceil(numberOfPages / 4)}: Captivating initial situation + endearing character presentation
 Pages ${Math.ceil(numberOfPages / 4) + 1}-${Math.ceil(numberOfPages * 3 / 4)}: Thrilling adventure + varied twists + overcome obstacles
 Pages ${Math.ceil(numberOfPages * 3 / 4) + 1}-${numberOfPages}: Satisfying resolution + positive message + memorable emotion
 → Must be a complete story that parents will want to buy and reread
+
+🔴 RULE #7: EMOTIONS MUST MATCH BETWEEN TEXT AND SCENE
+- If the text says the character is sad, scared, or surprised → the sceneDescription MUST describe the matching FACIAL EXPRESSION
+- Happy text → smiling, cheerful expression, bright eyes
+- Sad text → tearful eyes, drooping posture, downcast look
+- Scared text → wide eyes, tense posture, hiding or stepping back
+- Surprised text → wide open mouth, raised eyebrows, startled pose
+- Proud/accomplished text → chest puffed out, big smile, confident stance
+- NEVER show a smiling character when the text describes sadness or fear
+
+🔴 RULE #8: POSITIVE VALUES AND EDUCATIONAL MESSAGE
+- The story MUST convey at least ONE positive value: friendship, courage, sharing, curiosity, kindness, perseverance, self-confidence, respect for nature, or empathy
+- The value should emerge NATURALLY through the character's actions (show, don't tell)
+- The ending should reinforce the value with a warm, satisfying conclusion
+- NO violence, NO scary monsters, NO danger without resolution — this is for young children
+- Characters should model good behavior: helping others, being polite, never giving up
+
+🔴 RULE #9: WORLD CONSISTENCY (SAME UNIVERSE)
+- The story takes place in ONE coherent universe/setting (forest, city, underwater, space, etc.)
+- If the story starts in a magical forest, it stays in or near that forest — no random teleportation
+- Location changes MUST be justified by the text (the character walks to, flies to, enters a new room, etc.)
+- The COLOR PALETTE and ATMOSPHERE should be consistent across all sceneDescriptions (same time of day, similar lighting unless the story progresses through time)
+- Environmental elements introduced early (a big oak tree, a river, a castle) can reappear on later pages for continuity
 </critical_rules>
 
 <forbidden>
@@ -600,26 +633,39 @@ Pages ${Math.ceil(numberOfPages * 3 / 4) + 1}-${numberOfPages}: Satisfying resol
 - No clear narrative progression (beginning/middle/end)
 - SceneDescription shows characters NOT mentioned in the text (random animals, people, creatures)
 - SceneDescription does not match what the text describes
+- Character emotion in sceneDescription does NOT match the emotion in the text (smiling when text says sad)
+- Story has NO dialogue at all (at least 2 pages should include character speech)
+- Story setting changes randomly without any transition in the text
+- Story has no positive message or educational value
 </forbidden>
 
 <examples>
-✅ EXCELLENT EXAMPLE - Page 1 (text MUST be in ${language}):
+✅ EXCELLENT EXAMPLE - Page 1 (narration + onomatopoeia, text in ${language}):
 {
-  "text": "[Short engaging text in ${language} describing the action]",
-  "sceneDescription": "The character ${mainCharacter.name} with ${mainCharacter.description.split(',')[0]} is carefully stepping into a mysterious cave entrance, holding a glowing golden lantern in the right paw, surrounded by moss-covered boulders and hanging emerald vines, with sparkling amethyst crystals embedded in the rocky cave walls, warm shafts of afternoon sunlight filtering through the entrance creating dramatic shadows, wide shot showing the character against the towering cave opening, atmosphere of adventure and wonder"
+  "pageNumber": 1,
+  "text": "One sunny morning, little Milo opened his eyes. 'What a beautiful day!' Cric crac! He jumped out of bed.",
+  "sceneDescription": "${mainCharacter.name} with ${mainCharacter.description.split(',')[0]}, full body visible from head to toe, stretching arms wide while jumping out of a small cozy wooden bed with a patchwork quilt, sunlight streaming through a round window with yellow curtains, a teddy bear on the pillow, wooden floor with a colorful rug, a shelf with picture books on the wall, cheerful happy expression with bright wide eyes and a big smile, warm golden morning light filling the room, wide shot showing the entire bedroom, atmosphere of joy and excitement"
 }
 
-✅ EXCELLENT EXAMPLE - Page 2 (text MUST be in ${language}):
+✅ EXCELLENT EXAMPLE - Page 2 (dialogue + emotion, text in ${language}):
 {
-  "text": "[Short engaging text in ${language} describing the action]",
-  "sceneDescription": "The character ${mainCharacter.name} with ${mainCharacter.description.split(',')[0]} is climbing up ancient stone steps carved into the cave wall, reaching toward a glowing treasure chest on a high ledge, backpack bouncing on shoulders, surrounded by underground waterfalls cascading down crystalline rocks, bioluminescent mushrooms providing blue-green ambient light, rope and climbing gear visible, medium-wide shot from below showing the vertical ascent, atmosphere of excitement and challenge"
+  "pageNumber": 2,
+  "text": "In the forest, a tiny bird was crying. 'Are you okay?' asked Milo softly. The bird had a hurt wing.",
+  "sceneDescription": "${mainCharacter.name} with ${mainCharacter.description.split(',')[0]}, full body visible from head to toe, kneeling gently on soft green moss beside a small blue bird with a bandaged wing, concerned and caring facial expression with soft worried eyes and slightly furrowed brows, surrounded by tall oak trees with golden autumn leaves, wild mushrooms growing at the base of tree trunks, dappled sunlight filtering through the canopy, a fallen log nearby covered in ivy, medium-wide shot showing both characters in the forest clearing, atmosphere of tenderness and empathy"
 }
 
-❌ BAD EXAMPLE:
+❌ BAD EXAMPLES:
 {
-  "text": "Text in wrong language or too vague",
-  "sceneDescription": "The character walking in a forest" // ❌ Too vague, not detailed enough, repetitive action
+  "text": "The character walked in the forest.",
+  "sceneDescription": "The character walking in a forest"
 }
+WHY IT'S BAD: text is too vague (no emotion, no dialogue, no action detail), sceneDescription is generic (no environment details, no expression, no atmosphere, under 35 words)
+
+{
+  "text": "Milo was very happy and found a treasure.",
+  "sceneDescription": "Milo smiling with a treasure in a happy scene with butterflies and birds and a rainbow"
+}
+WHY IT'S BAD: text has no dialogue/onomatopoeia, sceneDescription adds random elements (butterflies, birds, rainbow) NOT mentioned in the text
 </examples>
 
 <output_format>
@@ -671,11 +717,16 @@ BEFORE SENDING: Ask yourself:
 <verification>
 Before generating, mentally verify:
 ☑ Is ALL text (title + text fields) written in ${language}?
-☑ Is each action unique?
+☑ Is each action unique and different from other pages?
 ☑ Does each sceneDescription contain "${mainCharacter.name} with ${mainCharacter.description.split(',')[0]}"?
 ☑ Does each scene have a rich environment (3+ elements)?
-☑ No facial portrait alone?
-☑ Clear narrative progression?
+☑ No facial portrait alone? Full body visible?
+☑ Clear narrative progression (beginning → adventure → resolution)?
+☑ Does the character's FACIAL EXPRESSION in the scene match the EMOTION in the text?
+☑ Do at least 2-3 pages include dialogue (using single quotes)?
+☑ Is the setting/universe consistent across all pages?
+☑ Does the story convey a positive value (friendship, courage, kindness...)?
+☑ Are there 1-2 onomatopoeia/sound effects in the story?
 </verification>
 
 Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: text and title MUST be in ${language}.
@@ -895,7 +946,7 @@ RULES:
     console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES (PARALLÈLE) ==========`);
 
     const imagePromises = validPages.map((page: any) => {
-      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${allCharactersForImage}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
+      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${allCharactersForImage}, anatomically correct proportions, complete full body visible, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
 
       console.log(`🖼️ Lancement génération image page ${page.pageNumber}/${validPages.length}...`);
 
@@ -924,7 +975,7 @@ RULES:
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || storyData.title;
 
-    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
+    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, anatomically correct proportions, complete full body visible, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
 
     const teaserPrompt = `
 ⚠️⚠️⚠️ CRITICAL: You MUST write in ${language.toUpperCase()} language ONLY ⚠️⚠️⚠️
@@ -1100,7 +1151,7 @@ ${characterData.name} [action from the text], [environment matching text context
         usedActions.add(actionMatch[1].toLowerCase());
       }
 
-      const imgPrompt = `${style.imageStyle}, ${sceneDescription}, ${characterData.name} who is ${characterData.description}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
+      const imgPrompt = `${style.imageStyle}, ${sceneDescription}, ${characterData.name} who is ${characterData.description}, anatomically correct proportions, complete full body visible, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
@@ -1126,7 +1177,7 @@ ${characterData.name} [action from the text], [environment matching text context
 
     const finalTitle = userTitle || `Histoire de ${characterData.name}`;
 
-    const coverPrompt = `${style.imageStyle}, children's book cover, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
+    const coverPrompt = `${style.imageStyle}, children's book cover, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, anatomically correct proportions, complete full body visible, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️

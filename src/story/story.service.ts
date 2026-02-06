@@ -532,7 +532,7 @@ export class StoryService {
 
     // Type et informations de base
     if (character.type === 'HUMAN') {
-      parts.push('is a human character');
+      parts.push('is a HUMAN child (100% human, absolutely NO animal features, NO tail, NO animal ears, NO fur, NO wings, NO claws)');
 
       if (character.age) {
         parts.push(`${character.age} years old`);
@@ -556,6 +556,9 @@ export class StoryService {
       if (character.clothing) {
         parts.push(`wearing ${character.clothing}`);
       }
+
+      // Contraintes anatomiques pour les humains
+      parts.push(', complete full body with two hands, two arms, two legs, normal human ears, anatomically correct human child');
     } else if (character.type === 'ANIMAL') {
       // Type d'animal
       if (character.animalType) {
