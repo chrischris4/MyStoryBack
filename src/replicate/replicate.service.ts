@@ -895,7 +895,6 @@ RULES:
     console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES ==========`);
     for (let pageIndex = 0; pageIndex < validPages.length; pageIndex++) {
       const page = validPages[pageIndex];
-      const isLastPage = pageIndex === validPages.length - 1;
 
       console.log(`\n🖼️ Génération image pour page ${page.pageNumber}/${validPages.length}...`);
       // 🎯 PROMPT Flux - Format descriptif simple
@@ -914,16 +913,9 @@ RULES:
 
       console.log(`✅ Page ${page.pageNumber} ajoutée avec succès (${pages.length}/${validPages.length} complétées)`);
 
-      // ⏱️ Délai de 12s pour respecter la limite de 6 requêtes/minute de Replicate
-      if (!isLastPage) {
-        console.log(`⏳ Attente de 12 secondes avant la prochaine image...`);
-        await this.delay(12000);
-      }
     }
 
     // ✅ Étape 4 : Générer la COUVERTURE professionnelle
-    console.log(`⏳ Attente de 12 secondes avant la génération de la couverture...`);
-    await this.delay(12000);
 
     // 📕 Prompt couverture - format descriptif SDXL
     const finalTitle = userTitle || storyData.title;
@@ -1110,15 +1102,7 @@ ${characterData.name} [action from the text], [environment matching text context
       const imageUrl = await this.saveImage(base64, `page_${i}.png`, storyId);
 
       pages.push({ page: i, text, imagePrompt: imgPrompt, imageUrl });
-
-      // ⏱️ Délai de 12s pour respecter la limite de 6 requêtes/minute de Replicate
-      if (i < numberOfPages) {
-        console.log(`⏳ Attente de 12 secondes avant la prochaine image...`);
-        await this.delay(12000);
-      }
     }
-
-    await this.delay(12000);
 
     const finalTitle = userTitle || `Histoire de ${characterData.name}`;
     // ✅ Prompt couverture - format descriptif SDXL
