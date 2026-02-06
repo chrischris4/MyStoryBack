@@ -179,14 +179,19 @@ export class StoryService {
         pages: { orderBy: { pageIndex: 'asc' } },
         _count: {
           select: {
-            favoriteBy: true, // ✅ favoriteCount
+            favoriteBy: true,
           },
         },
-        favoriteBy: true, // ✅ Inclure les favoris pour vérifier si l'utilisateur a favorisé cette histoire
+        favoriteBy: true,
         user: {
-          include: {
-            profil: true,
-          },
+          select: {
+            id: true,
+            profil: {
+              select: {
+                name: true,
+              }
+            }
+          }
         },
       },
     });
@@ -223,9 +228,14 @@ export class StoryService {
         favoriteBy: true, // ✅ Inclure les favoris pour vérifier si l'utilisateur a favorisé cette histoire
         pages: { orderBy: { pageIndex: 'asc' } },
         user: {
-          include: {
-            profil: true,
-          },
+          select: {
+            id: true,
+            profil: {
+              select: {
+                name: true,
+              }
+            }
+          }
         },
         groupStories: {
           include: {
