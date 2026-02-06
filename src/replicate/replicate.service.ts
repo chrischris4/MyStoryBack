@@ -492,16 +492,54 @@ Retourne UNIQUEMENT un JSON :
       }
     } // ✅ Fin du else (génération de personnage)
 
+    // ✅ Détecter les personnages supplémentaires mentionnés dans le prompt
+    const knownNames = charactersData.map(c => c.name.toLowerCase());
+    const extractPrompt = `
+You are analyzing a children's story prompt to find ALL characters mentioned.
+
+Story prompt: "${prompt}"
+
+Already known characters: ${charactersData.map(c => c.name).join(', ')}
+
+Find any OTHER characters mentioned or implied in the prompt that are NOT in the known list.
+For each extra character, create a detailed visual description (40+ words in English) with:
+- Exact colors, species/type
+- Distinctive accessories and clothing
+- Visible personality traits
+- Consistent recognizable visual markers
+- Style: ${styleInstructions.characterStyle}
+
+Return ONLY valid JSON:
+{ "extraCharacters": [ { "name": "...", "description": "..." } ] }
+If no extra characters found, return: { "extraCharacters": [] }
+`.trim();
+
+    try {
+      const extractResult = await this.generateText(extractPrompt, 1500);
+      const cleanJson = extractResult.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      const parsed = JSON.parse(cleanJson);
+      if (parsed.extraCharacters && parsed.extraCharacters.length > 0) {
+        for (const extra of parsed.extraCharacters) {
+          if (extra.name && extra.description && !knownNames.includes(extra.name.toLowerCase())) {
+            charactersData.push({ name: extra.name, description: extra.description });
+            console.log(`👤 Personnage supplémentaire détecté: ${extra.name}`);
+            console.log(`🎨 Description: ${extra.description}`);
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('⚠️ Erreur extraction personnages supplémentaires, on continue sans:', err.message);
+    }
+
     // ✅ Construire les descriptions pour les prompts
     const characterNames = charactersData.map(c => c.name).join(' and ');
     const characterDescriptions = charactersData.map(c => `${c.name}: ${c.description}`).join('\n');
     const mainCharacter = charactersData[0]; // Premier personnage
-    const secondCharacter = charactersData[1]; // Deuxième personnage (optionnel)
 
     // ✅ Description combinée pour les prompts d'images
-    const allCharactersForImage = secondCharacter
-      ? `${mainCharacter.name} who is ${mainCharacter.description}, together with ${secondCharacter.name} who is ${secondCharacter.description}`
-      : `${mainCharacter.name} who is ${mainCharacter.description}`;
+    const allCharactersForImage = charactersData
+      .map(c => `${c.name} who is ${c.description}`)
+      .join(', together with ');
 
     // 🎲 Seed fixe pour cohérence du personnage
     const characterSeed = Math.floor(Math.random() * 1000000);
@@ -543,11 +581,9 @@ ${characterDescriptions}
 - Text must be under ${ageInstructions.maxChars} characters
 
 🔴 RULE #2: ABSOLUTE VISUAL CONSISTENCY
-- ${mainCharacter.name} keeps the appearance described above on EVERY page
-${secondCharacter ? `- ${secondCharacter.name} keeps the appearance described above on EVERY page` : ''}
+${charactersData.map(c => `- ${c.name} keeps the appearance described above on EVERY page`).join('\n')}
 - In each sceneDescription, INCLUDE the FULL description of each character present
-- For ${mainCharacter.name}: "${mainCharacter.description}"
-${secondCharacter ? `- For ${secondCharacter.name}: "${secondCharacter.description}"` : ''}
+${charactersData.map(c => `- For ${c.name}: "${c.description}"`).join('\n')}
 - No change in clothing, colors, accessories from start to finish
 
 🔴 RULE #3: SCENE MUST MATCH TEXT EXACTLY (CRITICAL!)
@@ -669,7 +705,7 @@ BEFORE SENDING: Ask yourself:
 Before generating, mentally verify:
 ☑ Is ALL text (title + text fields) written in ${language}?
 ☑ Is each action unique?
-☑ Does each sceneDescription contain "${mainCharacter.name} with ${mainCharacter.description.split(',')[0]}"?
+☑ Does each sceneDescription contain the full description of each character present in the scene?
 ☑ Does each scene have a rich environment (3+ elements)?
 ☑ No facial portrait alone?
 ☑ Clear narrative progression?
@@ -895,8 +931,14 @@ RULES:
       const isLastPage = pageIndex === validPages.length - 1;
 
       console.log(`\n🖼️ Génération image pour page ${page.pageNumber}/${validPages.length}...`);
+      // 🎯 Filtrer les personnages présents dans cette scène
+      const sceneLower = page.sceneDescription.toLowerCase();
+      const charactersInScene = charactersData.filter(c => sceneLower.includes(c.name.toLowerCase()));
+      const charactersForThisImage = (charactersInScene.length > 0 ? charactersInScene : [mainCharacter])
+        .map(c => `${c.name} who is ${c.description}`)
+        .join(', together with ');
       // 🎯 PROMPT Flux - Format descriptif simple
-      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${allCharactersForImage}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
+      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${charactersForThisImage}, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
 
       // ✅ Passe le numéro de page comme variation
       const base64 = await this.generateImage(imagePrompt, characterSeed, page.pageNumber);
@@ -924,7 +966,7 @@ RULES:
 
     // 📕 Prompt couverture - format descriptif SDXL
     const finalTitle = userTitle || storyData.title;
-    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
+    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${allCharactersForImage}, ${charactersData.length > 1 ? `${charactersData.length} characters together` : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
 
     const coverBase64 = await this.generateImage(coverPrompt, characterSeed, 999); // Seed spécial pour la cover
     const coverUrl = await this.saveImage(coverBase64, 'cover.png', storyId);
