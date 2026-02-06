@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { StoryModule } from './story/story.module';
@@ -21,7 +22,7 @@ import { ChallengeModule } from './challenge/challenge.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 
 @Module({
-  imports: [StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule, OpenAIModule, GroupModule, UserModule, CharacterModule, ChallengeModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule, OpenAIModule, GroupModule, UserModule, CharacterModule, ChallengeModule],
   controllers: [AppController],
   providers: [
     AppService,

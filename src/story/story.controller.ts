@@ -55,6 +55,15 @@ export class StoryController {
     return this.storyService.findAllShared();
   }
 
+  @Get(':id/status')
+  getStoryStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: any,
+  ) {
+    if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
+    return this.storyService.getStoryStatus(id, user.userId);
+  }
+
   @Get('/detail/:id')
   findOne(
     @Param('id', ParseIntPipe) id: number,

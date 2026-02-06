@@ -19,6 +19,7 @@ async function bootstrap() {
 
   app.useGlobalGuards(new JwtAuthGuard(reflector));
   app.enableCors();
+  app.enableShutdownHooks();
   app.use('/images', express.static(join(__dirname, '..', 'images')));
 
   await app.listen(process.env.PORT ?? 3000, '0.0.0.0');

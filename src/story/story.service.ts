@@ -1,14 +1,17 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service';
-import { Story, StoryStyles, AgeGroup } from '../../generated/prisma';
-import { ReplicateService } from 'src/replicate/replicate.service';
+import { Story, StoryStyles, AgeGroup, StoryStatus } from '../../generated/prisma';
 import { ChallengeService } from 'src/challenge/challenge.service';
+import { STORY_GENERATION_QUEUE } from 'src/story-queue/story-queue.module';
+import { StoryGenerationJobData } from 'src/story-queue/story-generation.processor';
 
 @Injectable()
 export class StoryService {
   constructor(
     private prisma: PrismaService,
-    private replicateService: ReplicateService,
+    @InjectQueue(STORY_GENERATION_QUEUE) private storyQueue: Queue,
     private challengeService: ChallengeService,
   ) { }
 
@@ -65,7 +68,7 @@ export class StoryService {
     // ✅ Première story = partagée par défaut
     const isFirstStory = user._count.stories === 0;
 
-    // 🆔 Créer l'histoire AVANT de générer les images pour avoir un ID unique
+    // Créer l'histoire avec status PENDING
     const story = await this.prisma.story.create({
       data: {
         title,
@@ -75,101 +78,91 @@ export class StoryService {
         language,
         numberOfPages,
         isShared: isFirstStory,
-        // ✅ Créer les relations avec les personnages
+        status: StoryStatus.PENDING,
+        prompt,
         characters: characterIds && characterIds.length > 0 ? {
           create: characterIds.map(characterId => ({ characterId })),
         } : undefined,
       },
     });
 
-    try {
-      // Génère l'histoire avec Replicate (passe les personnages si fournis)
-      const result = await this.replicateService.generateStory(
-        prompt,
-        numberOfPages,
-        story.id,
-        style,
-        title,
-        language,
-        providedCharacters.length > 0 ? providedCharacters : undefined,
-        ageGroup, // ✅ Passer la tranche d'âge au service
-      );
+    // 💰 Décrémenter le storyCoin AVANT l'enqueue (anti double-dépense)
+    // Sera remboursé si la génération échoue
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { storyCoin: { decrement: 1 } },
+    });
 
-      // ✅ Mettre à jour la couverture et la description (teaser)
-      await this.prisma.story.update({
-        where: { id: story.id },
-        data: {
-          coverUrl: result.coverUrl,
-          description: result.description, // Teaser généré par l'IA
-        },
-      });
+    // Ajouter le job dans la queue BullMQ
+    const jobData: StoryGenerationJobData = {
+      storyId: story.id,
+      userId,
+      title,
+      prompt,
+      numberOfPages,
+      style,
+      language,
+      ageGroup,
+      providedCharacters: providedCharacters.length > 0 ? providedCharacters : undefined,
+      isFirstStory,
+    };
 
-      // Sauvegarde les pages en BDD (avec validation stricte)
-      const validPagesToSave = result.pages.filter((page) => {
-        // Validation stricte pour éviter les erreurs Prisma
-        if (!page || typeof page !== 'object') {
-          console.warn('⚠️ Page invalide détectée (non objet):', page);
-          return false;
-        }
-        if (!page.page || typeof page.page !== 'number') {
-          console.warn('⚠️ Page avec pageIndex invalide:', page);
-          return false;
-        }
-        if (!page.text || typeof page.text !== 'string') {
-          console.warn('⚠️ Page avec text invalide:', page);
-          return false;
-        }
-        if (!page.imageUrl || typeof page.imageUrl !== 'string') {
-          console.warn('⚠️ Page avec imageUrl invalide:', page);
-          return false;
-        }
-        return true;
-      });
+    await this.storyQueue.add('generate', jobData, {
+      jobId: `story-${story.id}`,
+    });
 
-      if (validPagesToSave.length === 0) {
-        throw new Error('Aucune page valide générée. Impossible de créer l\'histoire.');
-      }
+    // Retourner immédiatement
+    return {
+      storyId: story.id,
+      status: 'PENDING',
+    };
+  }
 
-      console.log(`✅ Pages valides à sauvegarder: ${validPagesToSave.length}/${result.pages.length}`);
+  // Récupérer le status de génération d'une story
+  async getStoryStatus(storyId: number, userId: number) {
+    const story = await this.prisma.story.findUnique({
+      where: { id: storyId },
+      select: {
+        id: true,
+        status: true,
+        title: true,
+        coverUrl: true,
+        failureReason: true,
+        userId: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
 
-      await this.prisma.page.createMany({
-        data: validPagesToSave.map((page) => ({
-          storyId: story.id,
-          imageUrl: page.imageUrl || '', // Fallback sur chaîne vide si undefined
-          pageIndex: page.page,
-          text: page.text,
-        })),
-      });
-
-      // 💰 Décrémenter 1 storyCoin après la génération réussie
-      await this.prisma.user.update({
-        where: { id: userId },
-        data: { storyCoin: { decrement: 1 } },
-      });
-
-      // ✅ Vérifier les challenges si c'est la première story (auto-partagée)
-      let challengeResult: { unlockedChallenges: any[]; totalReward: number } | null = null;
-      if (isFirstStory) {
-        challengeResult = await this.challengeService.checkAndUnlockChallenges(userId);
-      }
-
-      // Retourne la story complète avec les pages
-      const completeStory = await this.prisma.story.findUnique({
-        where: { id: story.id },
-        include: { pages: { orderBy: { pageIndex: 'asc' } } },
-      });
-
-      return {
-        story: completeStory,
-        challengesUnlocked: challengeResult?.unlockedChallenges || [],
-        coinsEarned: challengeResult?.totalReward || 0,
-      };
-    } catch (error) {
-      // ❌ En cas d'erreur, supprimer l'histoire créée (rollback manuel)
-      console.error('❌ Erreur lors de la génération:', error);
-      await this.prisma.story.delete({ where: { id: story.id } }).catch(() => { });
-      throw error;
+    if (!story) {
+      throw new NotFoundException(`Story #${storyId} introuvable`);
     }
+
+    if (story.userId !== userId) {
+      throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
+    }
+
+    // Récupérer la progression depuis le job BullMQ
+    let progress: number | null = null;
+    try {
+      const job = await this.storyQueue.getJob(`story-${storyId}`);
+      if (job) {
+        progress = typeof job.progress === 'number' ? job.progress : null;
+      }
+    } catch {
+      // Job peut avoir été nettoyé
+    }
+
+    return {
+      storyId: story.id,
+      status: story.status,
+      title: story.title,
+      coverUrl: story.coverUrl,
+      failureReason: story.failureReason,
+      progress,
+      createdAt: story.createdAt,
+      updatedAt: story.updatedAt,
+    };
   }
 
   async findOne(storyId: number, userId: number): Promise<Story | null> {
@@ -324,7 +317,7 @@ export class StoryService {
 
   async findAllShared() {
     return this.prisma.story.findMany({
-      where: { isShared: true },
+      where: { isShared: true, status: StoryStatus.COMPLETED },
       select: {
         id: true,
         title: true,
@@ -394,6 +387,7 @@ export class StoryService {
         language: true,
         style: true,
         numberOfPages: true,
+        status: true,
         user: {
           select: {
             id: true,
