@@ -795,7 +795,7 @@ RULES:
     console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES (PARALLÈLE) ==========`);
 
     const imagePromises = validPages.map((page: any) => {
-      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, main character prominently in foreground, background extras small and blurred, anatomically correct proportions, full body visible head to feet, wide shot, detailed environment`;
+      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${allCharactersForImage}, main character prominently in foreground, background extras small and blurred, anatomically correct proportions, full body visible head to feet, wide shot, detailed environment`;
 
       console.log(`🖼️ Lancement génération image page ${page.pageNumber}/${validPages.length}...`);
 
