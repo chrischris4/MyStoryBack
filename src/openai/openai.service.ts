@@ -173,9 +173,8 @@ RESPECTE TOUJOURS la limite de 100 caractères pour le texte, mais sois GÉNÉRE
    - "text": non-empty string in the requested language (max 100 chars)
    - "sceneDescription": detailed English description (MINIMUM 35 words)
 
-3. JSON STRUCTURE REQUIRED:
+3. JSON STRUCTURE REQUIRED (NO "title" field — only "pages"):
 {
-  "title": "Story title in requested language",
   "pages": [
     {"pageNumber": 1, "text": "...", "sceneDescription": "..."},
     {"pageNumber": 2, "text": "...", "sceneDescription": "..."},
@@ -188,7 +187,6 @@ RESPECTE TOUJOURS la limite de 100 caractères pour le texte, mais sois GÉNÉRE
    ☑ EVERY page has "pageNumber" (number, not null, not undefined)
    ☑ EVERY page has "text" (non-empty string)
    ☑ EVERY page has "sceneDescription" (non-empty string, 35+ words)
-   ☑ "title" is present and non-empty
 
 5. OUTPUT ONLY THE JSON - no markdown, no explanation, no text before/after
 
@@ -223,7 +221,7 @@ IMPORTANT: If you run low on tokens, prioritize completing ALL pages with shorte
       }
 
       // Log pour debug
-      console.log(`📊 OpenAI JSON généré: ${parsedJson.pages.length} pages, title: "${parsedJson.title || 'MANQUANT'}"`);
+      console.log(`📊 OpenAI JSON généré: ${parsedJson.pages.length} pages`);
 
       return parsedJson;
     } catch (error) {

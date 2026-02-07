@@ -511,226 +511,81 @@ Retourne UNIQUEMENT un JSON :
 
     // ✅ Étape 2 : Générer l'histoire avec prompts optimisés
     const storyPrompt = `
-<role>You are a professional award-winning children's book author, specialized in creating captivating stories with perfect visual consistency.</role>
+<role>You are a professional children's book author creating visually consistent stories.</role>
 
 <language>
-⚠️⚠️⚠️ CRITICAL LANGUAGE REQUIREMENT ⚠️⚠️⚠️
-ALL story text ("text" field) and title MUST be written in: ${language}
-This is MANDATORY - any text not in ${language} will be REJECTED.
-The sceneDescription field must remain in English (for image generation).
+⚠️ CRITICAL: ALL "text" fields MUST be in ${language}. Only sceneDescription stays in English.
 </language>
 
 <characters>
-${charactersData.length > 1 ? `Main characters: ${characterNames}` : `Main character: ${mainCharacter.name}`}
-${characterDescriptions}
-⚠️ THESE DESCRIPTIONS NEVER CHANGE - Repeat them exactly in each sceneDescription when the character appears
+Main: ${mainCharacter.name} - ${mainCharacter.description}
+${secondCharacter ? `Secondary: ${secondCharacter.name} - ${secondCharacter.description}` : ''}
+⚠️ These descriptions NEVER change. Repeat them exactly in each sceneDescription.
 </characters>
 
 <theme>"${prompt}"</theme>
-
 <target>${numberOfPages} pages for ${ageInstructions.ageRange}</target>
 
-<age_appropriate_writing>
-⚠️ CRITICAL - ADAPT TEXT FOR ${ageInstructions.ageRange.toUpperCase()}:
-- VOCABULARY: ${ageInstructions.vocabulary}
-- SENTENCES: ${ageInstructions.sentenceStructure}
-- MAX CHARACTERS PER PAGE: ${ageInstructions.maxChars} characters (STRICT LIMIT)
-- DIALOGUE: Include character dialogue on at least 2-3 pages (use single quotes: 'Hello!'). Dialogue makes stories engaging and alive for children.
-- ONOMATOPOEIA: Use fun sound words when appropriate (Splash! Boom! Crack! Whoosh! Poof! Miam!). Children LOVE sound effects — use at least 1-2 across the story.
-- RHYTHM: Vary between narration, dialogue, and action. Do NOT write ${numberOfPages} pages of pure narration.
-</age_appropriate_writing>
-
 <critical_rules>
-🔴 RULE #1: LANGUAGE - ALL TEXT IN ${language.toUpperCase()}
-- The "text" field on EVERY page MUST be written in ${language}
-- The "title" MUST be written in ${language}
-- ONLY sceneDescription stays in English
-- Text must be under ${ageInstructions.maxChars} characters
+1. LANGUAGE: Text in ${language}, under ${ageInstructions.maxChars} chars. ${ageInstructions.vocabulary}. ${ageInstructions.sentenceStructure}.
 
-🔴 RULE #2: ABSOLUTE VISUAL CONSISTENCY & ANATOMICAL ACCURACY
-- ${mainCharacter.name} keeps the appearance described above on EVERY page
-${secondCharacter ? `- ${secondCharacter.name} keeps the appearance described above on EVERY page` : ''}
-- In each sceneDescription, INCLUDE the FULL description of each character present
-- For ${mainCharacter.name}: "${mainCharacter.description}"
-${secondCharacter ? `- For ${secondCharacter.name}: "${secondCharacter.description}"` : ''}
-- No change in clothing, colors, accessories from start to finish
-- Each character is UNIQUE and appears ONLY ONCE per scene - NEVER duplicate a character in the same image
-- In the sceneDescription, mention each character by name EXACTLY ONCE to avoid the AI drawing them multiple times
-- ANATOMICAL ACCURACY: Characters must have correct anatomy - two hands, two arms, two legs, complete body
-- HUMAN characters must look 100% HUMAN: NO animal ears, NO tail, NO fur, NO wings, NO claws, NO snout
-- ANIMAL characters must look like their species: correct number of legs, tail, ears matching the animal type
-- Always describe the character as FULL BODY in the scene (not cropped, not partial)
+2. VISUAL CONSISTENCY: Each sceneDescription must include FULL character description. Correct anatomy (2 hands/arms/legs). Humans = NO animal features. Animals = correct species anatomy. FULL BODY visible, NEVER cropped.
 
-🔴 RULE #3: SCENE MUST MATCH TEXT EXACTLY (CRITICAL!)
-- The sceneDescription MUST illustrate EXACTLY what is written in the "text" field
-- If the text says "${mainCharacter.name} finds a key", the scene MUST show ${mainCharacter.name} finding a key
-- DO NOT add characters, animals, or people that are NOT mentioned in the text
-- DO NOT add random elements (birds, butterflies, other animals) unless the text mentions them
-- The sceneDescription is a VISUAL TRANSLATION of the text - nothing more, nothing less
-- ONLY ${mainCharacter.name} appears in the scene UNLESS the text explicitly mentions other characters
-- NEVER show the same character twice in one scene - each character appears ONLY ONCE per image
+3. SCENE MATCHES TEXT: sceneDescription illustrates ONLY what's in "text". NO added characters/elements not mentioned. Each character appears ONCE per scene.
 
-🔴 RULE #4: ACTION DIVERSITY (ZERO REPETITION)
-BEFORE creating each page, verify the action is UNIQUE:
-- Make a mental list of actions already used
-- Choose a DIFFERENT action for the new page
+4. ZERO REPETITION: Each page = ONE new event. NEVER repeat same action/object across pages. Ask: "Did this already happen? Does this advance the story?"
 
-List of VARIED actions (use them all differently):
-• Pages 1-2: discover, wake up, start, leave, prepare
-• Middle: climb, build, cook, swim, fly, dig, paint, dance, sing, jump, hide-and-seek, explore, read, draw, garden
-• End: share, celebrate, learn, accomplish, return, sleep
+5. CINEMATIC SCENES: Action verb + 3-5 environment elements + objects + composition + lighting + wide/medium shot (NEVER close-up). 35+ words.
 
-🔴 RULE #5: CINEMATIC SCENES (NO PORTRAITS)
-Each illustration = FILM FREEZE-FRAME with:
-1. Dynamic ACTION of the character (precise verb)
-2. Rich ENVIRONMENT (3-5 decor elements minimum)
-3. Specific OBJECTS (tools, toys, nature)
-4. Spatial COMPOSITION (where is the character in the scene)
-5. Visual ATMOSPHERE (light, weather, dominant colors)
-6. DISTANCE: wide shot / medium shot (NEVER close-up of face)
-7. FULL BODY: The character must be shown from head to toe, complete and intact, with all limbs visible
+6. STORY STRUCTURE:
+   - Pages 1-${Math.ceil(numberOfPages / 4)}: Introduction
+   - Pages ${Math.ceil(numberOfPages / 4) + 1}-${Math.ceil(numberOfPages * 3 / 4)}: Adventure with varied obstacles
+   - Pages ${Math.ceil(numberOfPages * 3 / 4) + 1}-${numberOfPages}: Resolution with positive message
 
-🔴 RULE #6: SELLABLE AND CAPTIVATING NARRATIVE STRUCTURE
-Pages 1-${Math.ceil(numberOfPages / 4)}: Captivating initial situation + endearing character presentation
-Pages ${Math.ceil(numberOfPages / 4) + 1}-${Math.ceil(numberOfPages * 3 / 4)}: Thrilling adventure + varied twists + overcome obstacles
-Pages ${Math.ceil(numberOfPages * 3 / 4) + 1}-${numberOfPages}: Satisfying resolution + positive message + memorable emotion
-→ Must be a complete story that parents will want to buy and reread
+7. EMOTIONS MATCH: If text says "sad", scene shows sad expression (tearful, drooping). Happy text = smiling. Scared = wide eyes, tense.
 
-🔴 RULE #7: EMOTIONS MUST MATCH BETWEEN TEXT AND SCENE
-- If the text says the character is sad, scared, or surprised → the sceneDescription MUST describe the matching FACIAL EXPRESSION
-- Happy text → smiling, cheerful expression, bright eyes
-- Sad text → tearful eyes, drooping posture, downcast look
-- Scared text → wide eyes, tense posture, hiding or stepping back
-- Surprised text → wide open mouth, raised eyebrows, startled pose
-- Proud/accomplished text → chest puffed out, big smile, confident stance
-- NEVER show a smiling character when the text describes sadness or fear
+8. ENGAGEMENT: Include 2-3 pages with dialogue (use single quotes: 'Hello!'). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
 
-🔴 RULE #8: POSITIVE VALUES AND EDUCATIONAL MESSAGE
-- The story MUST convey at least ONE positive value: friendship, courage, sharing, curiosity, kindness, perseverance, self-confidence, respect for nature, or empathy
-- The value should emerge NATURALLY through the character's actions (show, don't tell)
-- The ending should reinforce the value with a warm, satisfying conclusion
-- NO violence, NO scary monsters, NO danger without resolution — this is for young children
-- Characters should model good behavior: helping others, being polite, never giving up
-
-🔴 RULE #9: WORLD CONSISTENCY (SAME UNIVERSE)
-- The story takes place in ONE coherent universe/setting (forest, city, underwater, space, etc.)
-- If the story starts in a magical forest, it stays in or near that forest — no random teleportation
-- Location changes MUST be justified by the text (the character walks to, flies to, enters a new room, etc.)
-- The COLOR PALETTE and ATMOSPHERE should be consistent across all sceneDescriptions (same time of day, similar lighting unless the story progresses through time)
-- Environmental elements introduced early (a big oak tree, a river, a castle) can reappear on later pages for continuity
+9. CONSISTENCY: Same universe throughout. Justified location changes. Consistent color palette/atmosphere.
 </critical_rules>
 
 <forbidden>
-❌ AUTOMATIC FAILURE IF (story rejected, not sellable):
-- Text NOT written in ${language}
-- Same action verb repeated twice
-- "the character walks/looks/stands" used more than once
-- Generic description like "the character in a [place]"
-- Facial portrait without environment
-- Character changes appearance between pages
-- Less than 35 words in a sceneDescription
-- Text > ${ageInstructions.maxChars} characters
-- No clear narrative progression (beginning/middle/end)
-- SceneDescription shows characters NOT mentioned in the text (random animals, people, creatures)
-- SceneDescription does not match what the text describes
-- Character emotion in sceneDescription does NOT match the emotion in the text (smiling when text says sad)
-- Story has NO dialogue at all (at least 2 pages should include character speech)
-- Story setting changes randomly without any transition in the text
-- Story has no positive message or educational value
+❌ INSTANT REJECTION:
+- Text not in ${language} or >${ageInstructions.maxChars} chars
+- Repeated actions/events across pages
+- SceneDescription <35 words or missing character description
+- Added elements not in text
+- Emotion mismatch between text and scene
+- No dialogue anywhere
+- Random setting changes
+- No positive message
 </forbidden>
 
-<examples>
-✅ EXCELLENT EXAMPLE - Page 1 (narration + onomatopoeia, text in ${language}):
-{
-  "pageNumber": 1,
-  "text": "One sunny morning, little Milo opened his eyes. 'What a beautiful day!' Cric crac! He jumped out of bed.",
-  "sceneDescription": "${mainCharacter.name} with ${mainCharacter.description.split(',')[0]}, full body visible from head to toe, stretching arms wide while jumping out of a small cozy wooden bed with a patchwork quilt, sunlight streaming through a round window with yellow curtains, a teddy bear on the pillow, wooden floor with a colorful rug, a shelf with picture books on the wall, cheerful happy expression with bright wide eyes and a big smile, warm golden morning light filling the room, wide shot showing the entire bedroom, atmosphere of joy and excitement"
-}
-
-✅ EXCELLENT EXAMPLE - Page 2 (dialogue + emotion, text in ${language}):
-{
-  "pageNumber": 2,
-  "text": "In the forest, a tiny bird was crying. 'Are you okay?' asked Milo softly. The bird had a hurt wing.",
-  "sceneDescription": "${mainCharacter.name} with ${mainCharacter.description.split(',')[0]}, full body visible from head to toe, kneeling gently on soft green moss beside a small blue bird with a bandaged wing, concerned and caring facial expression with soft worried eyes and slightly furrowed brows, surrounded by tall oak trees with golden autumn leaves, wild mushrooms growing at the base of tree trunks, dappled sunlight filtering through the canopy, a fallen log nearby covered in ivy, medium-wide shot showing both characters in the forest clearing, atmosphere of tenderness and empathy"
-}
-
-❌ BAD EXAMPLES:
-{
-  "text": "The character walked in the forest.",
-  "sceneDescription": "The character walking in a forest"
-}
-WHY IT'S BAD: text is too vague (no emotion, no dialogue, no action detail), sceneDescription is generic (no environment details, no expression, no atmosphere, under 35 words)
-
-{
-  "text": "Milo was very happy and found a treasure.",
-  "sceneDescription": "Milo smiling with a treasure in a happy scene with butterflies and birds and a rainbow"
-}
-WHY IT'S BAD: text has no dialogue/onomatopoeia, sceneDescription adds random elements (butterflies, birds, rainbow) NOT mentioned in the text
-</examples>
-
 <output_format>
-⚠️⚠️⚠️ CRITICAL JSON REQUIREMENTS ⚠️⚠️⚠️
-
-YOU MUST RETURN **ONLY** VALID JSON - NOTHING ELSE:
-❌ NO text before the opening {
-❌ NO text after the closing }
-❌ NO markdown code blocks (\`\`\`json)
-❌ NO explanations or comments
-❌ NO line breaks inside string values
-
-✅ ONLY pure JSON starting with { and ending with }
-
-EXACT STRUCTURE (copy this):
+RETURN ONLY VALID JSON (no markdown, no text before/after):
 {
-  "title": "Creative catchy title in ${language}",
   "pages": [
     {
       "pageNumber": 1,
-      "text": "Text in ${language} under ${ageInstructions.maxChars} characters",
-      "sceneDescription": "Detailed English scene: character identity + specific unique action verb + rich environment (minimum 3 elements) + specific objects + spatial composition + lighting/atmosphere + camera angle (30-50 words minimum)"
+      "text": "Text in ${language} (<${ageInstructions.maxChars} chars)",
+      "sceneDescription": "${mainCharacter.name} with ${mainCharacter.description.split(',')[0]}, full body visible, [unique action] + [3+ environment elements] + [objects] + [composition] + [lighting] + [camera angle] (35-50 words)"
     }
   ]
 }
 
-JSON SYNTAX RULES (causing 90% of errors):
-1. Use ONLY double quotes (") for JSON keys and string delimiters
-2. For dialogue in text, you have TWO OPTIONS:
-   OPTION A (PREFERRED): Use single quotes
-   OPTION B: Escape double quotes with backslash: \\"
-3. NO line breaks in string values (use spaces instead)
-4. NO trailing comma after last array/object element
-5. ALL strings must be on one line
-6. REMEMBER: text and title MUST be in ${language}
-
-EXAMPLES of CORRECT text with dialogue (adapt to ${language}):
-✅ GOOD (Option A - single quotes): "text": "Character says 'Hello!' and smiles."
-✅ GOOD (Option B - escaped): "text": "Character says \\"Hello!\\" and smiles."
-❌ BAD (not escaped): "text": "Character says "Hello!" and smiles."
-
-BEFORE SENDING: Ask yourself:
-- Does my response start with { ?
-- Does my response end with } ?
-- Did I use ONLY double quotes?
-- Are there NO line breaks in my strings?
+JSON RULES:
+- Use double quotes (") for keys/strings
+- Dialogue: use single quotes 'text' OR escape \\"text\\"
+- NO line breaks in strings
+- NO trailing commas
 </output_format>
 
 <verification>
-Before generating, mentally verify:
-☑ Is ALL text (title + text fields) written in ${language}?
-☑ Is each action unique and different from other pages?
-☑ Does each sceneDescription contain "${mainCharacter.name} with ${mainCharacter.description.split(',')[0]}"?
-☑ Does each scene have a rich environment (3+ elements)?
-☑ No facial portrait alone? Full body visible?
-☑ Clear narrative progression (beginning → adventure → resolution)?
-☑ Does the character's FACIAL EXPRESSION in the scene match the EMOTION in the text?
-☑ Do at least 2-3 pages include dialogue (using single quotes)?
-☑ Is the setting/universe consistent across all pages?
-☑ Does the story convey a positive value (friendship, courage, kindness...)?
-☑ Are there 1-2 onomatopoeia/sound effects in the story?
+Before sending, check:
+☑ Text in ${language}? Each page unique? Character description in each scene? 35+ words/scene? Emotions match? 2-3 dialogue pages? Positive message? Full body visible? NO repetition?
 </verification>
 
-Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: text and title MUST be in ${language}.
-`.trim();
+Generate ${numberOfPages} pages. NO "title" field.`.trim();
 
     // 🎯 MÉTHODE PRINCIPALE : Utiliser le mode JSON structuré d'OpenAI
     let storyData: any;
@@ -739,18 +594,12 @@ Now generate the ${numberOfPages} pages respecting ALL these rules. REMEMBER: te
       storyData = await this.openaiService.generateStructuredJson(storyPrompt, 4000);
 
       console.log(`\n📊 ========== RÉPONSE OPENAI (JSON STRUCTURÉ) ==========`);
-      console.log(`📊 Title reçu: ${storyData.title ? 'OK' : 'MANQUANT'}`);
       console.log(`📊 Pages reçues: ${storyData.pages?.length || 0}`);
 
       // ✅ Validation de la structure
       if (!storyData.pages || !Array.isArray(storyData.pages) || storyData.pages.length === 0) {
         console.error('❌ Structure JSON invalide: pages manquantes ou vides');
         throw new Error('Structure JSON invalide: pages manquantes ou vides');
-      }
-
-      if (!storyData.title || typeof storyData.title !== 'string') {
-        console.error('❌ Structure JSON invalide: title manquant');
-        throw new Error('Structure JSON invalide: title manquant');
       }
 
       console.log(`✅ JSON structuré validé: ${storyData.pages.length} pages`);
@@ -973,7 +822,7 @@ RULES:
     console.log(`✅ ${pages.length}/${validPages.length} pages générées en parallèle`);
 
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
-    const finalTitle = userTitle || storyData.title;
+    const finalTitle = userTitle || 'Story';
 
     const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, anatomically correct proportions, complete full body visible, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
 

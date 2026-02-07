@@ -32,11 +32,13 @@ export class StoryController {
   ) {
     if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
 
+    const numberOfPages = Math.min(body.numberOfPages, 12);
+
     return this.storyService.createStory(
       user.userId,
       body.title,
       body.prompt,
-      body.numberOfPages,
+      numberOfPages,
       body.style ?? StoryStyles.UNDEFINED,
       body.language ?? 'french',
       body.characterIds,

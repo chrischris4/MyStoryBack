@@ -21,7 +21,7 @@ export interface StoryGenerationJobData {
 }
 
 @Processor(STORY_GENERATION_QUEUE, {
-  concurrency: 3,
+  concurrency: 5,
 })
 export class StoryGenerationProcessor extends WorkerHost {
   private readonly logger = new Logger(StoryGenerationProcessor.name);
