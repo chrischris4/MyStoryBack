@@ -527,7 +527,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name} - ${secondCharacter.desc
 <critical_rules>
 1. LANGUAGE: Text in ${language}, under ${ageInstructions.maxChars} chars. ${ageInstructions.vocabulary}. ${ageInstructions.sentenceStructure}.
 
-2. VISUAL CONSISTENCY: Each sceneDescription must include FULL character description. Correct anatomy (2 hands/arms/legs). Humans = NO animal features. Animals = correct species anatomy. FULL BODY visible, NEVER cropped.
+2. VISUAL CONSISTENCY: Each sceneDescription must include FULL character description. Correct anatomy (2 hands/arms/legs). Humans = NO animal features. Animals = correct species anatomy. FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED: a baby stays a baby, a young child stays a young child, an adult stays an adult — their age NEVER changes throughout the story. Draw them at their EXACT age on EVERY page.
 
 3. SCENE MATCHES TEXT: sceneDescription illustrates ONLY what's in "text". Each character appears ONCE per scene.
 
@@ -924,7 +924,7 @@ STRICT RULES:
 3. TEXT LENGTH: Maximum ${ageInstructions.maxChars} characters per page
 4. VOCABULARY: ${ageInstructions.vocabulary}
 5. SENTENCES: ${ageInstructions.sentenceStructure}
-6. CONSISTENCY: The character keeps the same appearance throughout
+6. CONSISTENCY: The character keeps the same appearance AND AGE throughout. A baby stays a baby, a child stays a child, an adult stays an adult — age NEVER changes
 7. LANGUAGE: ALL text MUST be written in ${language}
 
 List of VARIED actions to use (ALL DIFFERENT):

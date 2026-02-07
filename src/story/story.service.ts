@@ -567,7 +567,7 @@ export class StoryService {
       }
 
       // Contraintes anatomiques pour les humains
-      parts.push(', complete full body with two hands, two arms, two legs, normal human ears, anatomically correct human child');
+      parts.push(`, complete full body with two hands, two arms, two legs, normal human ears, anatomically correct human ${ageLabel}`);
     } else if (character.type === 'ANIMAL') {
       // Type d'animal
       if (character.animalType) {
