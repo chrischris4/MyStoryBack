@@ -532,7 +532,16 @@ export class StoryService {
 
     // Type et informations de base
     if (character.type === 'HUMAN') {
-      parts.push('is a HUMAN child (100% human, absolutely NO animal features, NO tail, NO animal ears, NO fur, NO wings, NO claws)');
+      // Déterminer la tranche d'âge pour une description réaliste
+      let ageLabel = 'person';
+      if (character.age) {
+        if (character.age <= 2) ageLabel = 'baby';
+        else if (character.age <= 5) ageLabel = 'young child';
+        else if (character.age <= 12) ageLabel = 'child';
+        else if (character.age <= 17) ageLabel = 'teenager';
+        else ageLabel = 'adult';
+      }
+      parts.push(`is a HUMAN ${ageLabel} (100% human, absolutely NO animal features, NO tail, NO animal ears, NO fur, NO wings, NO claws)`);
 
       if (character.age) {
         parts.push(`${character.age} years old`);
@@ -568,7 +577,12 @@ export class StoryService {
       }
 
       if (character.animalAge) {
-        parts.push(`${character.animalAge}`);
+        const animalAgeMap: Record<string, string> = {
+          YOUNG: 'young/baby',
+          ADULT: 'adult',
+          OLD: 'elderly',
+        };
+        parts.push(`${animalAgeMap[character.animalAge] || character.animalAge}`);
       }
 
       if (character.gender) {

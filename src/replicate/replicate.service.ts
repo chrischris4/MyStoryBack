@@ -495,8 +495,6 @@ Retourne UNIQUEMENT un JSON :
     } // ✅ Fin du else (génération de personnage)
 
     // ✅ Construire les descriptions pour les prompts
-    const characterNames = charactersData.map(c => c.name).join(' and ');
-    const characterDescriptions = charactersData.map(c => `${c.name}: ${c.description}`).join('\n');
     const mainCharacter = charactersData[0]; // Premier personnage
     const secondCharacter = charactersData[1]; // Deuxième personnage (optionnel)
 
@@ -531,22 +529,24 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name} - ${secondCharacter.desc
 
 2. VISUAL CONSISTENCY: Each sceneDescription must include FULL character description. Correct anatomy (2 hands/arms/legs). Humans = NO animal features. Animals = correct species anatomy. FULL BODY visible, NEVER cropped.
 
-3. SCENE MATCHES TEXT: sceneDescription illustrates ONLY what's in "text". NO added characters/elements not mentioned. Each character appears ONCE per scene.
+3. SCENE MATCHES TEXT: sceneDescription illustrates ONLY what's in "text". Each character appears ONCE per scene.
 
-4. ZERO REPETITION: Each page = ONE new event. NEVER repeat same action/object across pages. Ask: "Did this already happen? Does this advance the story?"
+4. BACKGROUND CHARACTERS: Any character NOT listed in <characters> (villagers, animals, passersby) MUST be small, blurred, in the FAR BACKGROUND. ONLY the named main/secondary characters appear in the FOREGROUND. Background extras must NEVER be detailed, NEVER in focus, NEVER larger than the main characters.
 
-5. CINEMATIC SCENES: Action verb + 3-5 environment elements + objects + composition + lighting + wide/medium shot (NEVER close-up). 35+ words.
+5. ZERO REPETITION: Each page = ONE new event. NEVER repeat same action/object across pages. Ask: "Did this already happen? Does this advance the story?"
 
-6. STORY STRUCTURE:
+6. CINEMATIC SCENES: Action verb + 3-5 environment elements + objects + composition + lighting + wide/medium shot (NEVER close-up). 35+ words.
+
+7. STORY STRUCTURE:
    - Pages 1-${Math.ceil(numberOfPages / 4)}: Introduction
    - Pages ${Math.ceil(numberOfPages / 4) + 1}-${Math.ceil(numberOfPages * 3 / 4)}: Adventure with varied obstacles
    - Pages ${Math.ceil(numberOfPages * 3 / 4) + 1}-${numberOfPages}: Resolution with positive message
 
-7. EMOTIONS MATCH: If text says "sad", scene shows sad expression (tearful, drooping). Happy text = smiling. Scared = wide eyes, tense.
+8. EMOTIONS MATCH: If text says "sad", scene shows sad expression (tearful, drooping). Happy text = smiling. Scared = wide eyes, tense.
 
-8. ENGAGEMENT: Include 2-3 pages with dialogue (use single quotes: 'Hello!'). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
+9. ENGAGEMENT: Include 2-3 pages with dialogue (use single quotes: 'Hello!'). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
 
-9. CONSISTENCY: Same universe throughout. Justified location changes. Consistent color palette/atmosphere.
+10. CONSISTENCY: Same universe throughout. Justified location changes. Consistent color palette/atmosphere.
 </critical_rules>
 
 <forbidden>
@@ -554,7 +554,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name} - ${secondCharacter.desc
 - Text not in ${language} or >${ageInstructions.maxChars} chars
 - Repeated actions/events across pages
 - SceneDescription <35 words or missing character description
-- Added elements not in text
+- Non-main characters appearing in foreground or in detail (extras = blurred background ONLY)
 - Emotion mismatch between text and scene
 - No dialogue anywhere
 - Random setting changes
@@ -795,7 +795,7 @@ RULES:
     console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES (PARALLÈLE) ==========`);
 
     const imagePromises = validPages.map((page: any) => {
-      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ${allCharactersForImage}, anatomically correct proportions, complete full body visible, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
+      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, main character prominently in foreground, background extras small and blurred, anatomically correct proportions, full body visible head to feet, wide shot, detailed environment`;
 
       console.log(`🖼️ Lancement génération image page ${page.pageNumber}/${validPages.length}...`);
 
@@ -824,7 +824,7 @@ RULES:
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || 'Story';
 
-    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, anatomically correct proportions, complete full body visible, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
+    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, ONLY these named characters visible, no other characters, friendly happy expression, dynamic adventurous pose, anatomically correct proportions, humans have exactly 2 arms 2 legs 2 hands no tail no animal features, animals have correct species anatomy, complete full body visible, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
 
     const teaserPrompt = `
 ⚠️⚠️⚠️ CRITICAL: You MUST write in ${language.toUpperCase()} language ONLY ⚠️⚠️⚠️
@@ -981,12 +981,13 @@ PAGE TEXT TO ILLUSTRATE: "${text}"
 
 CRITICAL RULES:
 1. ILLUSTRATE EXACTLY what the text says - nothing more, nothing less
-2. ONLY ${characterData.name} appears in the scene UNLESS other characters are mentioned in the text
-3. DO NOT add random animals, birds, butterflies, or other creatures not in the text
-4. DO NOT add random people or characters not in the text
+2. ONLY ${characterData.name} appears in the FOREGROUND. Any other characters/creatures must be small, blurred, in the FAR BACKGROUND only
+3. DO NOT add random animals, birds, butterflies, or other creatures in the foreground
+4. DO NOT add random people or characters in the foreground
 5. The scene must be a VISUAL TRANSLATION of the text
 6. Include environment details but only those that fit the text context
 7. MINIMUM 35 WORDS
+8. ANATOMY: If human character, they must have exactly 2 arms, 2 legs, 2 hands, no tail, no animal features. If animal, correct species anatomy
 
 ${usedActions.size > 0 ? `ALREADY USED ACTIONS (DO NOT REUSE): ${Array.from(usedActions).join(', ')}` : ''}
 
@@ -1000,7 +1001,7 @@ ${characterData.name} [action from the text], [environment matching text context
         usedActions.add(actionMatch[1].toLowerCase());
       }
 
-      const imgPrompt = `${style.imageStyle}, ${sceneDescription}, ${characterData.name} who is ${characterData.description}, anatomically correct proportions, complete full body visible, wide shot showing full scene with environment and background, children's book illustration, storybook art, detailed background, detailed environment, high quality, warm colors, soft lighting`;
+      const imgPrompt = `${style.imageStyle}, ${sceneDescription}, ${characterData.name} who is ${characterData.description}, main character prominently in foreground, background extras small and blurred, anatomically correct proportions, full body visible head to feet, wide shot, detailed environment`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
@@ -1026,7 +1027,7 @@ ${characterData.name} [action from the text], [environment matching text context
 
     const finalTitle = userTitle || `Histoire de ${characterData.name}`;
 
-    const coverPrompt = `${style.imageStyle}, children's book cover, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, anatomically correct proportions, complete full body visible, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
+    const coverPrompt = `${style.imageStyle}, children's book cover, ${characterData.name} who is ${characterData.description}, ONLY this character visible, no other characters, single character portrait, friendly happy expression, dynamic adventurous pose, anatomically correct proportions, humans have exactly 2 arms 2 legs 2 hands no tail no animal features, animals have correct species anatomy, complete full body visible, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️
