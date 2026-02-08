@@ -99,11 +99,6 @@ export class EmailService {
                       <img src="https://img.icons8.com/material-sharp/48/ffffff/twitterx--v2.png" width="30" height="30" alt="X" style="display: block; border: 0;">
                     </a>
                   </td>
-                  <td style="padding: 0 12px;">
-                    <a href="#" style="text-decoration: none;">
-                      <img src="https://img.icons8.com/ios-glyphs/60/ffffff/facebook-f.png" width="30" height="30" alt="Facebook" style="display: block; border: 0;">
-                    </a>
-                  </td>
                 </tr>
               </table>
             </td>

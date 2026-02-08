@@ -78,7 +78,7 @@ export class AuthService {
     if (!user.password) {
       throw new ForbiddenException({
         code: 'OAUTH_USER',
-        message: 'Ce compte utilise une connexion Google ou Facebook. Veuillez vous connecter via OAuth.',
+        message: 'Ce compte utilise une connexion Google. Veuillez vous connecter via OAuth.',
       });
     }
 
@@ -179,7 +179,7 @@ export class AuthService {
   }
 
   /**
-   * OAuth Login - Google ou Facebook
+   * OAuth Login - Google
    * Vérifie le token et crée/connecte l'utilisateur
    */
   async oauthLogin(dto: OAuthLoginDto) {
@@ -187,9 +187,8 @@ export class AuthService {
 
     if (dto.provider === OAuthProvider.GOOGLE) {
       oauthUser = await this.verifyGoogleToken(dto.accessToken);
-    } else if (dto.provider === OAuthProvider.FACEBOOK) {
-      oauthUser = await this.verifyFacebookToken(dto.accessToken);
-    } else {
+    }
+    else {
       throw new BadRequestException('Provider OAuth non supporté');
     }
 
@@ -238,29 +237,6 @@ export class AuthService {
   }
 
   /**
-   * Vérifie un token Facebook et retourne les infos utilisateur
-   */
-  private async verifyFacebookToken(accessToken: string): Promise<{ id: string; email: string; name?: string }> {
-    try {
-      // Récupérer les infos utilisateur via l'API Facebook
-      const response = await axios.get(
-        `https://graph.facebook.com/me?fields=id,email,name&access_token=${accessToken}`,
-      );
-
-      const { id, email, name } = response.data;
-
-      if (!email) {
-        throw new UnauthorizedException('Email non disponible. Assurez-vous d\'autoriser l\'accès à l\'email.');
-      }
-
-      return { id, email, name };
-    } catch (error) {
-      console.error('❌ Erreur vérification Facebook:', error.message);
-      throw new UnauthorizedException('Token Facebook invalide');
-    }
-  }
-
-  /**
    * Trouve ou crée un utilisateur OAuth
    */
   private async findOrCreateOAuthUser(
@@ -270,7 +246,7 @@ export class AuthService {
     name: string,
   ) {
     // 1. Chercher par OAuth ID
-    const oauthField = provider === OAuthProvider.GOOGLE ? 'googleId' : 'facebookId';
+    const oauthField = provider === OAuthProvider.GOOGLE ? 'googleId' : '';
 
     let user = await this.prisma.user.findFirst({
       where: { [oauthField]: oauthId },
@@ -342,10 +318,10 @@ export class AuthService {
     }
 
     // Vérifier que l'utilisateur n'est pas un utilisateur OAuth sans mot de passe
-    if (!user.password && (user.googleId || user.facebookId)) {
+    if (!user.password && user.googleId) {
       throw new BadRequestException({
         code: 'OAUTH_USER',
-        message: 'Ce compte utilise une connexion Google ou Facebook. Veuillez vous connecter via votre provider.',
+        message: 'Ce compte utilise une connexion Google. Veuillez vous connecter via votre provider.',
       });
     }
 

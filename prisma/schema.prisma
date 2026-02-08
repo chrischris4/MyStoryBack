@@ -25,7 +25,6 @@ model User {
   email               String            @unique
   password            String?
   googleId            String?           @unique
-  facebookId          String?           @unique
   resetCode           String?
   resetCodeExpiry     DateTime?
   subscriptionPlan    PlanTypes         @default(FREE)

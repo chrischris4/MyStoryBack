@@ -2,7 +2,6 @@ import { IsString, IsOptional, IsEnum } from 'class-validator';
 
 export enum OAuthProvider {
   GOOGLE = 'google',
-  FACEBOOK = 'facebook',
 }
 
 export class OAuthLoginDto {

@@ -37,7 +37,7 @@ export class AuthController {
   }
 
   /**
-   * OAuth Login - Google ou Facebook
+   * OAuth Login - Google
    * Le frontend envoie le token OAuth obtenu du provider
    */
   @IsPublic()
