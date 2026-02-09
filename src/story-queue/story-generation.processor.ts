@@ -21,7 +21,9 @@ export interface StoryGenerationJobData {
 }
 
 @Processor(STORY_GENERATION_QUEUE, {
-  concurrency: 5,
+  concurrency: 2,
+  drainDelay: 30000,        // 30s entre chaque poll quand la queue est vide (défaut: 5s)
+  stalledInterval: 120000,  // Check stalled jobs toutes les 2min (défaut: 30s)
 })
 export class StoryGenerationProcessor extends WorkerHost {
   private readonly logger = new Logger(StoryGenerationProcessor.name);

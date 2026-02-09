@@ -28,14 +28,8 @@ import { STORY_GENERATION_QUEUE } from './constants';
           type: 'exponential',
           delay: 5000,
         },
-        removeOnComplete: {
-          age: 86400,
-          count: 100,
-        },
-        removeOnFail: {
-          age: 604800,
-          count: 200,
-        },
+        removeOnComplete: true,
+        removeOnFail: 50,
       },
     }),
     ReplicateModule,
