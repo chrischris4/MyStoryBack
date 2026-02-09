@@ -499,8 +499,9 @@ Retourne UNIQUEMENT un JSON :
     const secondCharacter = charactersData[1]; // Deuxième personnage (optionnel)
 
     // ✅ Description combinée pour les prompts d'images
+    // Séparer clairement les personnages pour éviter que Flux fusionne leurs traits
     const allCharactersForImage = secondCharacter
-      ? `${mainCharacter.name} who is ${mainCharacter.description}, together with ${secondCharacter.name} who is ${secondCharacter.description}`
+      ? `[Character 1] ${mainCharacter.name} who is ${mainCharacter.description}. [Character 2] ${secondCharacter.name} who is ${secondCharacter.description}. These are two completely separate beings.`
       : `${mainCharacter.name} who is ${mainCharacter.description}`;
 
     // 🎲 Seed fixe pour cohérence du personnage
@@ -516,9 +517,9 @@ Retourne UNIQUEMENT un JSON :
 </language>
 
 <characters>
-Main: ${mainCharacter.name} - ${mainCharacter.description}
-${secondCharacter ? `Secondary: ${secondCharacter.name} - ${secondCharacter.description}` : ''}
-⚠️ These descriptions are injected separately into the image. In sceneDescription, use character NAMES only — do NOT repeat their physical description.
+Main: ${mainCharacter.name}
+${secondCharacter ? `Secondary: ${secondCharacter.name}` : ''}
+⚠️ Only these characters exist in the story. No other people, animals, or creatures.
 </characters>
 
 <theme>"${prompt}"</theme>
@@ -527,7 +528,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name} - ${secondCharacter.desc
 <critical_rules>
 1. LANGUAGE: Text in ${language}, under ${ageInstructions.maxChars} chars. ${ageInstructions.vocabulary}. ${ageInstructions.sentenceStructure}.
 
-2. VISUAL CONSISTENCY: In sceneDescription, refer to characters by NAME only — do NOT repeat their physical description (it is already injected separately into the image prompt). Focus the sceneDescription on the ACTION, ENVIRONMENT, COMPOSITION, and LIGHTING. FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED — their age NEVER changes throughout the story.
+2. VISUAL CONSISTENCY: Focus the sceneDescription on the ACTION, ENVIRONMENT, COMPOSITION, and LIGHTING. Refer to characters by NAME only. FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED — their age NEVER changes throughout the story.
 
 3. SCENE MATCHES TEXT: sceneDescription illustrates ONLY what's in "text". Each character appears ONCE per scene. NEVER invent or add any character not listed in <characters>. The sceneDescription must NEVER mention other people, animals, or creatures — the scene contains ONLY the named characters and the environment.
 
@@ -542,7 +543,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name} - ${secondCharacter.desc
 
 7. EMOTIONS MATCH: If text says "sad", scene shows sad expression (tearful, drooping). Happy text = smiling. Scared = wide eyes, tense.
 
-8. ENGAGEMENT: Include 2-3 pages with dialogue (use single quotes: 'Hello!'). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
+8. ENGAGEMENT: Include 2-3 pages with dialogue using French guillemets: « Bonjour ! »\\nAlways put dialogue on a NEW LINE after the narration (use \\n before «). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
 
 9. CONSISTENCY: Same universe throughout. Justified location changes. Consistent color palette/atmosphere.
 </critical_rules>
@@ -565,7 +566,7 @@ RETURN ONLY VALID JSON (no markdown, no text before/after):
   "pages": [
     {
       "pageNumber": 1,
-      "text": "Text in ${language} (<${ageInstructions.maxChars} chars)",
+      "text": "Narration in ${language} (<${ageInstructions.maxChars} chars).\\n« Dialogue here ! »",
       "sceneDescription": "${mainCharacter.name} [unique action verb], [3+ environment elements], [objects], [emotion/expression], [composition], [lighting], [wide/medium shot] (35-50 words, character name only, NO physical description)"
     }
   ]
@@ -573,14 +574,14 @@ RETURN ONLY VALID JSON (no markdown, no text before/after):
 
 JSON RULES:
 - Use double quotes (") for keys/strings
-- Dialogue: use single quotes 'text' OR escape \\"text\\"
-- NO line breaks in strings
+- Dialogue: use French guillemets « text » (with \\n before «)
+- Line breaks ONLY allowed before « for dialogue
 - NO trailing commas
 </output_format>
 
 <verification>
 Before sending, check:
-☑ Text in ${language}? Each page unique? Characters referred by name only (no physical re-description)? 35+ words/scene? Emotions match? 2-3 dialogue pages? Positive message? Full body visible? NO repetition? NO invented characters?
+☑ Text in ${language}? Each page unique? Characters by name only? 35+ words/scene? Emotions match? 2-3 dialogue pages with « » and \\n? Positive message? Full body visible? NO repetition? NO invented characters?
 </verification>
 
 Generate ${numberOfPages} pages. NO "title" field.`.trim();

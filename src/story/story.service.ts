@@ -637,55 +637,32 @@ export class StoryService {
         else if (character.age <= 17) ageLabel = 'teenager';
         else ageLabel = 'adult';
       }
-      parts.push(`is a HUMAN ${ageLabel} (100% human, absolutely NO animal features, NO tail, NO animal ears, NO fur, NO wings, NO claws)`);
-
-      if (character.age) {
-        parts.push(`${character.age} years old`);
-      }
-
-      if (character.gender) {
-        parts.push(`${character.gender}`);
-      }
-
-      // Apparence physique
+      // Mettre "human face" en premier — Flux donne plus de poids aux premiers tokens
       const appearance: string[] = [];
       if (character.skinColor) appearance.push(`${character.skinColor} skin`);
       if (character.hairColor) appearance.push(`${character.hairColor} hair`);
       if (character.eyeColor) appearance.push(`${character.eyeColor} eyes`);
 
+      parts.push(`is a 100% human ${ageLabel} with a human face${character.age ? `, ${character.age} years old` : ''}${character.gender ? `, ${character.gender}` : ''}`);
+
       if (appearance.length > 0) {
         parts.push(`with ${appearance.join(', ')}`);
       }
 
-      // Vêtements
       if (character.clothing) {
         parts.push(`wearing ${character.clothing}`);
       }
-
-      // Contraintes anatomiques pour les humains
-      parts.push(`, complete full body with two hands, two arms, two legs, normal human ears, anatomically correct human ${ageLabel}`);
     } else if (character.type === 'ANIMAL') {
-      // Type d'animal
-      if (character.animalType) {
-        parts.push(`is a ${character.animalType}`);
-      } else {
-        parts.push('is an animal character');
-      }
+      const animalType = character.animalType || 'animal';
+      const animalAgeMap: Record<string, string> = {
+        YOUNG: 'young/baby',
+        ADULT: 'adult',
+        OLD: 'elderly',
+      };
+      const ageStr = character.animalAge ? `${animalAgeMap[character.animalAge] || character.animalAge} ` : '';
 
-      if (character.animalAge) {
-        const animalAgeMap: Record<string, string> = {
-          YOUNG: 'young/baby',
-          ADULT: 'adult',
-          OLD: 'elderly',
-        };
-        parts.push(`${animalAgeMap[character.animalAge] || character.animalAge}`);
-      }
+      parts.push(`is a real ${ageStr}${animalType} with a ${animalType} face and ${animalType} body${character.gender ? `, ${character.gender}` : ''}`);
 
-      if (character.gender) {
-        parts.push(`${character.gender}`);
-      }
-
-      // Couleur du pelage
       if (character.furColor) {
         parts.push(`with ${character.furColor} fur`);
       }
