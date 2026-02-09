@@ -1,17 +1,16 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
+import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Story, StoryStyles, AgeGroup, StoryStatus } from '../../generated/prisma';
 import { ChallengeService } from 'src/challenge/challenge.service';
-import { STORY_GENERATION_QUEUE } from 'src/story-queue/constants';
-import { StoryGenerationJobData } from 'src/story-queue/story-generation.processor';
+import { ReplicateService } from 'src/replicate/replicate.service';
 
 @Injectable()
 export class StoryService {
+  private readonly logger = new Logger(StoryService.name);
+
   constructor(
     private prisma: PrismaService,
-    @InjectQueue(STORY_GENERATION_QUEUE) private storyQueue: Queue,
+    private replicateService: ReplicateService,
     private challengeService: ChallengeService,
   ) { }
 
@@ -23,7 +22,7 @@ export class StoryService {
     style: StoryStyles = StoryStyles.UNDEFINED,
     language = 'french',
     characterIds?: number[],
-    ageGroup: AgeGroup = AgeGroup.PRESCHOOL, // ✅ Tranche d'âge cible
+    ageGroup: AgeGroup = AgeGroup.PRESCHOOL,
   ) {
 
     // ✅ Vérifier que l'utilisateur a au moins 1 storyCoin
@@ -86,29 +85,19 @@ export class StoryService {
       },
     });
 
-    // 💰 Décrémenter le storyCoin AVANT l'enqueue (anti double-dépense)
+    // 💰 Décrémenter le storyCoin AVANT la génération (anti double-dépense)
     // Sera remboursé si la génération échoue
     await this.prisma.user.update({
       where: { id: userId },
       data: { storyCoin: { decrement: 1 } },
     });
 
-    // Ajouter le job dans la queue BullMQ
-    const jobData: StoryGenerationJobData = {
-      storyId: story.id,
-      userId,
-      title,
-      prompt,
-      numberOfPages,
-      style,
-      language,
-      ageGroup,
-      providedCharacters: providedCharacters.length > 0 ? providedCharacters : undefined,
-      isFirstStory,
-    };
-
-    await this.storyQueue.add('generate', jobData, {
-      jobId: `story-${story.id}`,
+    // 🚀 Lancer la génération en background (fire-and-forget)
+    this.processStoryGeneration(
+      story.id, userId, title, prompt, numberOfPages,
+      style, language, providedCharacters, ageGroup, isFirstStory,
+    ).catch(err => {
+      this.logger.error(`❌ Story #${story.id} erreur non-catchée: ${err.message}`);
     });
 
     // Retourner immédiatement
@@ -116,6 +105,125 @@ export class StoryService {
       storyId: story.id,
       status: 'PENDING',
     };
+  }
+
+  /**
+   * Génération async de la story (fire-and-forget)
+   * Gère les retries, le status et le remboursement en cas d'échec
+   */
+  private async processStoryGeneration(
+    storyId: number,
+    userId: number,
+    title: string,
+    prompt: string,
+    numberOfPages: number,
+    style: StoryStyles,
+    language: string,
+    providedCharacters: { name: string; description: string }[],
+    ageGroup: AgeGroup,
+    isFirstStory: boolean,
+  ): Promise<void> {
+    const maxAttempts = 2;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        this.logger.log(`🚀 Story #${storyId} - tentative ${attempt}/${maxAttempts}`);
+
+        // Mettre le status à GENERATING
+        await this.prisma.story.update({
+          where: { id: storyId },
+          data: { status: StoryStatus.GENERATING },
+        });
+
+        // Générer l'histoire (texte + images)
+        const result = await this.replicateService.generateStory(
+          prompt,
+          numberOfPages,
+          storyId,
+          style,
+          title,
+          language,
+          providedCharacters.length > 0 ? providedCharacters : undefined,
+          ageGroup,
+        );
+
+        // Mettre à jour la story avec coverUrl + description
+        await this.prisma.story.update({
+          where: { id: storyId },
+          data: {
+            coverUrl: result.coverUrl,
+            description: result.description,
+          },
+        });
+
+        // Valider et insérer les pages
+        const validPages = result.pages.filter((page) => {
+          if (!page || typeof page !== 'object') return false;
+          if (!page.page || typeof page.page !== 'number') return false;
+          if (!page.text || typeof page.text !== 'string') return false;
+          if (!page.imageUrl || typeof page.imageUrl !== 'string') return false;
+          return true;
+        });
+
+        if (validPages.length === 0) {
+          throw new Error('Aucune page valide générée');
+        }
+
+        this.logger.log(`✅ Story #${storyId} - ${validPages.length} pages valides`);
+
+        await this.prisma.page.createMany({
+          data: validPages.map((page) => ({
+            storyId,
+            imageUrl: page.imageUrl || '',
+            pageIndex: page.page,
+            text: page.text,
+          })),
+        });
+
+        // Marquer comme COMPLETED
+        await this.prisma.story.update({
+          where: { id: storyId },
+          data: { status: StoryStatus.COMPLETED },
+        });
+
+        // Vérifier les challenges si première story
+        if (isFirstStory) {
+          await this.challengeService.checkAndUnlockChallenges(userId);
+        }
+
+        this.logger.log(`✅ Story #${storyId} terminée avec succès`);
+        return; // Succès, on sort de la boucle
+
+      } catch (error) {
+        this.logger.error(`❌ Story #${storyId} tentative ${attempt}/${maxAttempts}: ${error.message}`);
+
+        if (attempt < maxAttempts) {
+          // Attente exponentielle avant retry (5s, puis 10s)
+          const delay = 5000 * Math.pow(2, attempt - 1);
+          this.logger.log(`⏳ Retry dans ${delay / 1000}s...`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        } else {
+          // Toutes les tentatives échouées
+          this.logger.error(`❌ Story #${storyId} échouée définitivement`);
+
+          await this.prisma.story.update({
+            where: { id: storyId },
+            data: {
+              status: StoryStatus.FAILED,
+              failureReason: error.message?.substring(0, 500),
+            },
+          });
+
+          // Rembourser le storyCoin
+          await this.prisma.user.update({
+            where: { id: userId },
+            data: { storyCoin: { increment: 1 } },
+          });
+
+          this.logger.log(`💰 Remboursement 1 storyCoin pour user #${userId} (story #${storyId} échouée)`);
+        }
+      }
+    }
   }
 
   // Récupérer le status de génération d'une story
@@ -142,24 +250,12 @@ export class StoryService {
       throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
     }
 
-    // Récupérer la progression depuis le job BullMQ
-    let progress: number | null = null;
-    try {
-      const job = await this.storyQueue.getJob(`story-${storyId}`);
-      if (job) {
-        progress = typeof job.progress === 'number' ? job.progress : null;
-      }
-    } catch {
-      // Job peut avoir été nettoyé
-    }
-
     return {
       storyId: story.id,
       status: story.status,
       title: story.title,
       coverUrl: story.coverUrl,
       failureReason: story.failureReason,
-      progress,
       createdAt: story.createdAt,
       updatedAt: story.updatedAt,
     };
@@ -603,8 +699,3 @@ export class StoryService {
     return parts.join(' ');
   }
 }
-
-
-
-
-

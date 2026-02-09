@@ -1,3 +1,9 @@
+// ============================================================
+// ⚠️ DÉSACTIVÉ — BullMQ remplacé par async fire-and-forget dans story.service.ts
+// Réactiver si besoin de queue Redis à l'avenir (gros volume, multi-serveur)
+// ============================================================
+
+/*
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -39,3 +45,4 @@ import { STORY_GENERATION_QUEUE } from './constants';
   exports: [BullModule],
 })
 export class StoryQueueModule {}
+*/

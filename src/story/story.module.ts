@@ -3,10 +3,10 @@ import { StoryService } from './story.service';
 import { StoryController } from './story.controller';
 import { PrismaModule } from 'src/prisma/prisma.module';
 import { ChallengeModule } from 'src/challenge/challenge.module';
-import { StoryQueueModule } from 'src/story-queue/story-queue.module';
+import { ReplicateModule } from 'src/replicate/replicate.module';
 
 @Module({
-  imports: [PrismaModule, StoryQueueModule, ChallengeModule],
+  imports: [PrismaModule, ReplicateModule, ChallengeModule],
   controllers: [StoryController],
   providers: [StoryService],
 })
