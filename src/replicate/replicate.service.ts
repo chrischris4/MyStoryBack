@@ -518,7 +518,7 @@ Retourne UNIQUEMENT un JSON :
 <characters>
 Main: ${mainCharacter.name} - ${mainCharacter.description}
 ${secondCharacter ? `Secondary: ${secondCharacter.name} - ${secondCharacter.description}` : ''}
-⚠️ These descriptions NEVER change. Repeat them exactly in each sceneDescription.
+⚠️ These descriptions are injected separately into the image. In sceneDescription, use character NAMES only — do NOT repeat their physical description.
 </characters>
 
 <theme>"${prompt}"</theme>
@@ -527,7 +527,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name} - ${secondCharacter.desc
 <critical_rules>
 1. LANGUAGE: Text in ${language}, under ${ageInstructions.maxChars} chars. ${ageInstructions.vocabulary}. ${ageInstructions.sentenceStructure}.
 
-2. VISUAL CONSISTENCY: Each sceneDescription must include FULL character description. Correct anatomy (2 hands/arms/legs). Humans = NO animal features. Animals = correct species anatomy. FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED: a baby stays a baby, a young child stays a young child, an adult stays an adult — their age NEVER changes throughout the story. Draw them at their EXACT age on EVERY page.
+2. VISUAL CONSISTENCY: In sceneDescription, refer to characters by NAME only — do NOT repeat their physical description (it is already injected separately into the image prompt). Focus the sceneDescription on the ACTION, ENVIRONMENT, COMPOSITION, and LIGHTING. Correct anatomy (2 hands/arms/legs). Humans = NO animal features. Animals = correct species anatomy. FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED — their age NEVER changes throughout the story.
 
 3. SCENE MATCHES TEXT: sceneDescription illustrates ONLY what's in "text". Each character appears ONCE per scene. NEVER invent or add a character (human, animal, creature) that is NOT listed in <characters>. The sceneDescription must NEVER describe any unlisted character in detail — no name, no appearance, no close-up. If the text mentions generic people or animals (villagers, birds), keep them as vague background elements only.
 
@@ -553,7 +553,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name} - ${secondCharacter.desc
 ❌ INSTANT REJECTION:
 - Text not in ${language} or >${ageInstructions.maxChars} chars
 - Repeated actions/events across pages
-- SceneDescription <35 words or missing character description
+- SceneDescription <35 words
 - Non-main characters appearing in foreground or in detail (extras = blurred background ONLY)
 - sceneDescription describing or naming ANY character not listed in <characters> (no invented humans, animals, or creatures in foreground)
 - Emotion mismatch between text and scene
@@ -569,7 +569,7 @@ RETURN ONLY VALID JSON (no markdown, no text before/after):
     {
       "pageNumber": 1,
       "text": "Text in ${language} (<${ageInstructions.maxChars} chars)",
-      "sceneDescription": "${mainCharacter.name} with ${mainCharacter.description.split(',')[0]}, full body visible, [unique action] + [3+ environment elements] + [objects] + [composition] + [lighting] + [camera angle] (35-50 words)"
+      "sceneDescription": "${mainCharacter.name} [unique action verb], [3+ environment elements], [objects], [emotion/expression], [composition], [lighting], [wide/medium shot] (35-50 words, character name only, NO physical description)"
     }
   ]
 }
@@ -583,7 +583,7 @@ JSON RULES:
 
 <verification>
 Before sending, check:
-☑ Text in ${language}? Each page unique? Character description in each scene? 35+ words/scene? Emotions match? 2-3 dialogue pages? Positive message? Full body visible? NO repetition?
+☑ Text in ${language}? Each page unique? Characters referred by name only (no physical re-description)? 35+ words/scene? Emotions match? 2-3 dialogue pages? Positive message? Full body visible? NO repetition? NO invented characters?
 </verification>
 
 Generate ${numberOfPages} pages. NO "title" field.`.trim();
@@ -796,7 +796,7 @@ RULES:
     console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES (PARALLÈLE) ==========`);
 
     const imagePromises = validPages.map((page: any) => {
-      const imagePrompt = `${styleInstructions.imageStyle}, ${page.sceneDescription}, ONLY these characters in foreground: ${allCharactersForImage}, absolutely NO other characters or creatures in foreground, no invented characters, no extra people or animals in focus, main character prominently in foreground, background extras small and blurred, anatomically correct proportions, full body visible head to feet, wide shot, detailed environment`;
+      const imagePrompt = `${styleInstructions.imageStyle}, ${allCharactersForImage}, ${page.sceneDescription}, ONLY these named characters visible in foreground, no other characters or creatures in focus, full body visible head to feet, anatomically correct, wide shot, detailed environment`;
 
       console.log(`🖼️ Lancement génération image page ${page.pageNumber}/${validPages.length}...`);
 
@@ -1002,7 +1002,7 @@ ${characterData.name} [action from the text], [environment matching text context
         usedActions.add(actionMatch[1].toLowerCase());
       }
 
-      const imgPrompt = `${style.imageStyle}, ${sceneDescription}, ${characterData.name} who is ${characterData.description}, main character prominently in foreground, background extras small and blurred, anatomically correct proportions, full body visible head to feet, wide shot, detailed environment`;
+      const imgPrompt = `${style.imageStyle}, ${characterData.name} who is ${characterData.description}, ${sceneDescription}, ONLY this named character visible in foreground, no other characters or creatures in focus, full body visible head to feet, anatomically correct, wide shot, detailed environment`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
