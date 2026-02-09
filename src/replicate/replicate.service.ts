@@ -527,26 +527,24 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name} - ${secondCharacter.desc
 <critical_rules>
 1. LANGUAGE: Text in ${language}, under ${ageInstructions.maxChars} chars. ${ageInstructions.vocabulary}. ${ageInstructions.sentenceStructure}.
 
-2. VISUAL CONSISTENCY: In sceneDescription, refer to characters by NAME only — do NOT repeat their physical description (it is already injected separately into the image prompt). Focus the sceneDescription on the ACTION, ENVIRONMENT, COMPOSITION, and LIGHTING. Correct anatomy (2 hands/arms/legs). Humans = NO animal features. Animals = correct species anatomy. FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED — their age NEVER changes throughout the story.
+2. VISUAL CONSISTENCY: In sceneDescription, refer to characters by NAME only — do NOT repeat their physical description (it is already injected separately into the image prompt). Focus the sceneDescription on the ACTION, ENVIRONMENT, COMPOSITION, and LIGHTING. FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED — their age NEVER changes throughout the story.
 
-3. SCENE MATCHES TEXT: sceneDescription illustrates ONLY what's in "text". Each character appears ONCE per scene. NEVER invent or add a character (human, animal, creature) that is NOT listed in <characters>. The sceneDescription must NEVER describe any unlisted character in detail — no name, no appearance, no close-up. If the text mentions generic people or animals (villagers, birds), keep them as vague background elements only.
+3. SCENE MATCHES TEXT: sceneDescription illustrates ONLY what's in "text". Each character appears ONCE per scene. NEVER invent or add any character not listed in <characters>. The sceneDescription must NEVER mention other people, animals, or creatures — the scene contains ONLY the named characters and the environment.
 
-4. BACKGROUND CHARACTERS: Any character NOT listed in <characters> (villagers, animals, passersby) MUST be small, blurred, in the FAR BACKGROUND. ONLY the named main/secondary characters appear in the FOREGROUND. Background extras must NEVER be detailed, NEVER in focus, NEVER larger than the main characters. NEVER place an unlisted character in the foreground or give them a prominent role in the scene.
+4. ZERO REPETITION: Each page = ONE new event. NEVER repeat same action/object across pages. Ask: "Did this already happen? Does this advance the story?"
 
-5. ZERO REPETITION: Each page = ONE new event. NEVER repeat same action/object across pages. Ask: "Did this already happen? Does this advance the story?"
+5. CINEMATIC SCENES: Action verb + 3-5 environment elements + objects + composition + lighting + wide/medium shot (NEVER close-up). 35+ words.
 
-6. CINEMATIC SCENES: Action verb + 3-5 environment elements + objects + composition + lighting + wide/medium shot (NEVER close-up). 35+ words.
-
-7. STORY STRUCTURE:
+6. STORY STRUCTURE:
    - Pages 1-${Math.ceil(numberOfPages / 4)}: Introduction
    - Pages ${Math.ceil(numberOfPages / 4) + 1}-${Math.ceil(numberOfPages * 3 / 4)}: Adventure with varied obstacles
    - Pages ${Math.ceil(numberOfPages * 3 / 4) + 1}-${numberOfPages}: Resolution with positive message
 
-8. EMOTIONS MATCH: If text says "sad", scene shows sad expression (tearful, drooping). Happy text = smiling. Scared = wide eyes, tense.
+7. EMOTIONS MATCH: If text says "sad", scene shows sad expression (tearful, drooping). Happy text = smiling. Scared = wide eyes, tense.
 
-9. ENGAGEMENT: Include 2-3 pages with dialogue (use single quotes: 'Hello!'). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
+8. ENGAGEMENT: Include 2-3 pages with dialogue (use single quotes: 'Hello!'). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
 
-10. CONSISTENCY: Same universe throughout. Justified location changes. Consistent color palette/atmosphere.
+9. CONSISTENCY: Same universe throughout. Justified location changes. Consistent color palette/atmosphere.
 </critical_rules>
 
 <forbidden>
@@ -554,8 +552,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name} - ${secondCharacter.desc
 - Text not in ${language} or >${ageInstructions.maxChars} chars
 - Repeated actions/events across pages
 - SceneDescription <35 words
-- Non-main characters appearing in foreground or in detail (extras = blurred background ONLY)
-- sceneDescription describing or naming ANY character not listed in <characters> (no invented humans, animals, or creatures in foreground)
+- sceneDescription mentioning ANY person, animal, or creature not listed in <characters>
 - Emotion mismatch between text and scene
 - No dialogue anywhere
 - Random setting changes
@@ -796,7 +793,7 @@ RULES:
     console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES (PARALLÈLE) ==========`);
 
     const imagePromises = validPages.map((page: any) => {
-      const imagePrompt = `${styleInstructions.imageStyle}, ${allCharactersForImage}, ${page.sceneDescription}, ONLY these named characters visible in foreground, no other characters or creatures in focus, full body visible head to feet, anatomically correct, wide shot, detailed environment`;
+      const imagePrompt = `${styleInstructions.imageStyle}, ${allCharactersForImage}, ${page.sceneDescription}, full body visible head to feet, wide shot, detailed environment, no other characters`;
 
       console.log(`🖼️ Lancement génération image page ${page.pageNumber}/${validPages.length}...`);
 
@@ -825,7 +822,7 @@ RULES:
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || 'Story';
 
-    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ONLY these characters: ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, ONLY these named characters visible, absolutely no other characters or creatures, no invented characters, no extra people or animals, friendly happy expression, dynamic adventurous pose, anatomically correct proportions, humans have exactly 2 arms 2 legs 2 hands no tail no animal features, animals have correct species anatomy, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
+    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title, no other characters`;
 
     const teaserPrompt = `
 ⚠️⚠️⚠️ CRITICAL: You MUST write in ${language.toUpperCase()} language ONLY ⚠️⚠️⚠️
@@ -1002,7 +999,7 @@ ${characterData.name} [action from the text], [environment matching text context
         usedActions.add(actionMatch[1].toLowerCase());
       }
 
-      const imgPrompt = `${style.imageStyle}, ${characterData.name} who is ${characterData.description}, ${sceneDescription}, ONLY this named character visible in foreground, no other characters or creatures in focus, full body visible head to feet, anatomically correct, wide shot, detailed environment`;
+      const imgPrompt = `${style.imageStyle}, ${characterData.name} who is ${characterData.description}, ${sceneDescription}, full body visible head to feet, wide shot, detailed environment, no other characters`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
