@@ -2,7 +2,7 @@ import { Injectable, HttpException } from '@nestjs/common';
 import Replicate from 'replicate';
 import axios from 'axios';
 import { OpenAIService } from '../openai/openai.service';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { R2Service } from '../r2/r2.service';
 import sharp from 'sharp';
 
 type StoryPage = {
@@ -22,11 +22,11 @@ type StoryResult = {
 @Injectable()
 export class ReplicateService {
   private replicate: Replicate;
-  private s3Client: S3Client;
-  private r2BucketName: string;
-  private r2PublicUrl: string;
 
-  constructor(private readonly openaiService: OpenAIService) {
+  constructor(
+    private readonly openaiService: OpenAIService,
+    private readonly r2Service: R2Service,
+  ) {
     const replicateToken = process.env.REPLICATE_API_TOKEN;
     if (!replicateToken) {
       throw new Error('❌ REPLICATE_API_TOKEN manquante dans .env');
@@ -34,26 +34,6 @@ export class ReplicateService {
 
     this.replicate = new Replicate({
       auth: replicateToken,
-    });
-
-    // Configuration Cloudflare R2
-    const r2AccountId = process.env.R2_ACCOUNT_ID;
-    const r2AccessKeyId = process.env.R2_ACCESS_KEY_ID;
-    const r2SecretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-    this.r2BucketName = process.env.R2_BUCKET_NAME || 'mystory-images';
-    this.r2PublicUrl = process.env.R2_PUBLIC_URL || '';
-
-    if (!r2AccountId || !r2AccessKeyId || !r2SecretAccessKey) {
-      throw new Error('❌ Configuration R2 manquante dans .env (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY)');
-    }
-
-    this.s3Client = new S3Client({
-      region: 'auto',
-      endpoint: `https://${r2AccountId}.r2.cloudflarestorage.com`,
-      credentials: {
-        accessKeyId: r2AccessKeyId,
-        secretAccessKey: r2SecretAccessKey,
-      },
     });
   }
 
@@ -1078,15 +1058,6 @@ Return ONLY the teaser text in ${language}.
     const buffer = Buffer.from(base64, 'base64');
     const webpBuffer = await sharp(buffer).webp({ quality: 85 }).toBuffer();
 
-    await this.s3Client.send(
-      new PutObjectCommand({
-        Bucket: this.r2BucketName,
-        Key: key,
-        Body: webpBuffer,
-        ContentType: 'image/webp',
-      }),
-    );
-
-    return `${this.r2PublicUrl}/${key}`;
+    return this.r2Service.upload(key, webpBuffer, 'image/webp');
   }
 }
