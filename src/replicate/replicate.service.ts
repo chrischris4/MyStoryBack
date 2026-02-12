@@ -523,7 +523,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name}` : ''}
 
 7. EMOTIONS MATCH: If text says "sad", scene shows sad expression (tearful, drooping). Happy text = smiling. Scared = wide eyes, tense.
 
-8. ENGAGEMENT: Include 2-3 pages with dialogue using French guillemets: « Bonjour ! »\\nAlways put dialogue on a NEW LINE after the narration (use \\n before «). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
+8. ENGAGEMENT: Include 2-3 pages with dialogue using French guillemets FOLLOWED BY speaker attribution: « Bonjour ! » dit ${mainCharacter.name}.\\nAlways put dialogue on a NEW LINE after the narration (use \\n before «). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
 
 9. CONSISTENCY: Same universe throughout. Justified location changes. Consistent color palette/atmosphere.
 </critical_rules>
@@ -546,7 +546,7 @@ RETURN ONLY VALID JSON (no markdown, no text before/after):
   "pages": [
     {
       "pageNumber": 1,
-      "text": "Narration in ${language} (<${ageInstructions.maxChars} chars).\\n« Dialogue here ! »",
+      "text": "Narration in ${language} (<${ageInstructions.maxChars} chars).\\n« Dialogue here ! » dit ${mainCharacter.name}.",
       "sceneDescription": "${mainCharacter.name} [unique action verb], [3+ environment elements], [objects], [emotion/expression], [composition], [lighting], [wide/medium shot] (35-50 words, character name only, NO physical description)"
     }
   ]
@@ -554,7 +554,7 @@ RETURN ONLY VALID JSON (no markdown, no text before/after):
 
 JSON RULES:
 - Use double quotes (") for keys/strings
-- Dialogue: use French guillemets « text » (with \\n before «)
+- Dialogue: use French guillemets « text » followed by speaker attribution (dit/s'exclame/murmure + character name) (with \\n before «)
 - Line breaks ONLY allowed before « for dialogue
 - NO trailing commas
 </output_format>
