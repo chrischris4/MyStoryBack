@@ -514,12 +514,13 @@ Retourne UNIQUEMENT un JSON :
     const secondCharacter = charactersData[1]; // Deuxième personnage (optionnel)
 
     // ✅ Description combinée pour les prompts d'images
-    // Flux Schnell utilise T5-XXL (~256 tokens) en plus de CLIP — on peut être détaillé
-    // - Single char: "single character only" pour éviter duplication
-    // - Two chars: séparation spatiale pour éviter le mélange
+    // Flux Schnell utilise T5-XXL (~256 tokens) — on peut être détaillé et professionnel
     const allCharactersForImage = secondCharacter
-      ? `exactly two characters side by side: on the left ${mainCharacter.description}, on the right ${secondCharacter.description}`
-      : `single character only, ${mainCharacter.description}`;
+      ? `exactly two characters close together in the center: first character is ${mainCharacter.description}, second character is ${secondCharacter.description}`
+      : `single character only in the foreground, ${mainCharacter.description}`;
+
+    // 🎯 Règles de composition pour les prompts image
+    const compositionRules = 'only these characters in the foreground, any other figures must be tiny blurred and far in the background';
 
     // 🎲 Seed fixe pour cohérence du personnage
     const characterSeed = Math.floor(Math.random() * 1000000);
@@ -838,7 +839,7 @@ RULES:
     const generatedPages = await this.mapWithConcurrency(validPages, 3, async (page: any) => {
       // Nettoyer les noms de personnages du sceneDescription pour éviter duplication par l'IA d'image
       const cleanedScene = this.cleanSceneForImagePrompt(page.sceneDescription, characterNames);
-      const imagePrompt = `${styleInstructions.imageStyle}, illustration, full body wide shot, ${allCharactersForImage}, ${cleanedScene}, ${styleInstructions.imageStyle}`;
+      const imagePrompt = `${styleInstructions.imageStyle}, illustration, full body wide shot, ${allCharactersForImage}, ${cleanedScene}, ${compositionRules}, ${styleInstructions.imageStyle}`;
 
       // 🔍 LOG: Prompt image complet envoyé à Replicate
       console.log(`\n🔍 ===== PAGE ${page.pageNumber} — PROMPT IMAGE =====`);
@@ -871,7 +872,7 @@ RULES:
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || 'Story';
 
-    const coverPrompt = `${styleInstructions.imageStyle}, book cover illustration, full body wide shot, ${allCharactersForImage}, friendly happy expression, centered composition, colorful background, vibrant warm lighting, ${styleInstructions.imageStyle}`;
+    const coverPrompt = `${styleInstructions.imageStyle}, book cover illustration, upper body portrait, ${allCharactersForImage}, friendly happy expression, centered framing, characters close together, colorful background, vibrant warm lighting, ${compositionRules}, ${styleInstructions.imageStyle}`;
 
     console.log(`\n🔍 ===== COVER — PROMPT IMAGE =====`);
     console.log(`🔍 COVER PROMPT: ${coverPrompt}`);
@@ -1057,7 +1058,7 @@ OUTPUT FORMAT:
 
       // Nettoyer le nom du personnage de la sceneDescription pour éviter duplication
       const cleanedScene = this.cleanSceneForImagePrompt(sceneDescription, [characterData.name]);
-      const imgPrompt = `${style.imageStyle}, illustration, single character only, full body wide shot, ${characterData.description}, ${cleanedScene}, ${style.imageStyle}`;
+      const imgPrompt = `${style.imageStyle}, illustration, single character only in the foreground, full body wide shot, ${characterData.description}, ${cleanedScene}, only this character in the foreground, any other figures must be tiny blurred and far in the background, ${style.imageStyle}`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
@@ -1079,7 +1080,7 @@ OUTPUT FORMAT:
 
     const finalTitle = userTitle || `${characterData.name}'s Story`;
 
-    const coverPrompt = `${style.imageStyle}, book cover illustration, single character only, full body wide shot, ${characterData.description}, friendly happy expression, centered composition, colorful background, vibrant warm lighting, ${style.imageStyle}`;
+    const coverPrompt = `${style.imageStyle}, book cover illustration, upper body portrait, single character only in the foreground, ${characterData.description}, friendly happy expression, centered framing, colorful background, vibrant warm lighting, only this character in the foreground, any other figures must be tiny blurred and far in the background, ${style.imageStyle}`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️

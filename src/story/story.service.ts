@@ -646,7 +646,7 @@ export class StoryService {
         else if (character.age >= 60) ageVisualCues = ', wrinkled face, gray hair, aged appearance';
       }
       // Ancres positives pour anatomie humaine réaliste
-      parts.push(`a ${ageLabel} human${character.age ? ` (${character.age} years old)` : ''}${character.gender ? `, ${character.gender}` : ''}${ageVisualCues}, human anatomy, human hands, human feet, standing upright on two legs`);
+      parts.push(`a ${ageLabel} human${character.age ? ` (${character.age} years old)` : ''}${character.gender ? `, ${character.gender}` : ''}${ageVisualCues}, human anatomy, five fingers on each hand, human skin, standing upright on two legs`);
 
       const appearance: string[] = [];
       if (character.skinColor) appearance.push(`${character.skinColor} skin`);
@@ -670,8 +670,8 @@ export class StoryService {
       };
       const ageStr = character.animalAge ? `${animalAgeMap[character.animalAge] || character.animalAge} ` : '';
 
-      // Ancres positives pour anatomie animale réaliste (éviter anthropomorphisme)
-      parts.push(`a real ${ageStr}${animalType}${character.gender ? `, ${character.gender}` : ''}, realistic animal anatomy, natural animal posture, paws`);
+      // Ancres positives pour anatomie animale réaliste — insister lourdement
+      parts.push(`a real ${ageStr}${animalType}${character.gender ? `, ${character.gender}` : ''}, real animal, realistic animal anatomy, four legs, paws with paw pads, animal snout, animal proportions, walking on all fours`);
 
       if (character.furColor) {
         parts.push(`with ${character.furColor} fur`);
