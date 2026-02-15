@@ -332,13 +332,13 @@ export class ReplicateService {
     switch (style) {
       case 'CLASSIQUE':
         return {
-          characterStyle: 'classic illustrated book style, soft watercolor, warm and friendly, hand-drawn quality',
-          imageStyle: 'watercolor gouache style, soft warm pastels, hand-painted',
+          characterStyle: 'classic illustrated book style, gouache painting, warm and friendly, hand-drawn quality',
+          imageStyle: 'gouache illustration, vivid colors, clean outlines, warm lighting',
         };
       case 'WATERCOLOR':
         return {
           characterStyle: 'soft watercolor painting style, delicate brushstrokes, gentle color blending, dreamy and ethereal, hand-painted look',
-          imageStyle: 'watercolor style, dreamy atmosphere, delicate brushstrokes, pastels',
+          imageStyle: 'soft watercolor, dreamy atmosphere, translucent washes, gentle pastels',
         };
       case 'MANGA':
         return {
