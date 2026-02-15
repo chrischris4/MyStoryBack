@@ -500,9 +500,9 @@ Retourne UNIQUEMENT un JSON :
     const secondCharacter = charactersData[1]; // Deuxième personnage (optionnel)
 
     // ✅ Description combinée pour les prompts d'images
-    // Séparer clairement les personnages pour éviter que Flux fusionne leurs traits
+    // Pour 2 personnages : expliciter le nombre exact, garder concis pour rester sous 77 tokens
     const allCharactersForImage = secondCharacter
-      ? `[Character 1] ${mainCharacter.name} who is ${mainCharacter.description}. [Character 2] ${secondCharacter.name} who is ${secondCharacter.description}. These are two completely separate beings.`
+      ? `exactly two characters: one ${mainCharacter.description} and one ${secondCharacter.description}`
       : `${mainCharacter.name} who is ${mainCharacter.description}`;
 
     // 🎲 Seed fixe pour cohérence du personnage
@@ -529,7 +529,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name}` : ''}
 <critical_rules>
 1. LANGUAGE: Text in ${language}, under ${ageInstructions.maxChars} chars. ${ageInstructions.vocabulary}. ${ageInstructions.sentenceStructure}.
 
-2. VISUAL CONSISTENCY: Focus the sceneDescription on the ACTION, ENVIRONMENT, COMPOSITION, and LIGHTING. Refer to characters by NAME only. FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED — their age NEVER changes throughout the story.
+2. VISUAL CONSISTENCY: Focus the sceneDescription on the ACTION, ENVIRONMENT, COMPOSITION, and LIGHTING. Refer to characters by NAME only (physical description is handled separately). FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED — their age NEVER changes throughout the story.${secondCharacter ? ` EXACTLY TWO characters in each scene: ${mainCharacter.name} and ${secondCharacter.name}. Each appears ONCE — never duplicate a character.` : ''}
 
 3. SCENE MATCHES TEXT: sceneDescription illustrates ONLY what's in "text". Each character appears ONCE per scene. NEVER invent or add any character not listed in <characters>. The sceneDescription must NEVER mention other people, animals, or creatures — the scene contains ONLY the named characters and the environment.
 
