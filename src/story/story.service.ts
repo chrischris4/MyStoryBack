@@ -671,7 +671,8 @@ export class StoryService {
       const ageStr = character.animalAge ? `${animalAgeMap[character.animalAge] || character.animalAge} ` : '';
 
       // Ancres positives pour anatomie animale réaliste — insister lourdement
-      parts.push(`a real ${ageStr}${animalType}${character.gender ? `, ${character.gender}` : ''}, real animal, realistic animal anatomy, four legs, paws with paw pads, animal snout, animal proportions, walking on all fours`);
+      // "quadruped" décrit l'anatomie sans forcer une pose spécifique
+      parts.push(`a real ${ageStr}${animalType}${character.gender ? `, ${character.gender}` : ''}, real animal, realistic animal anatomy, quadruped, four legs, paws with paw pads, animal snout, animal proportions`);
 
       if (character.furColor) {
         parts.push(`with ${character.furColor} fur`);
