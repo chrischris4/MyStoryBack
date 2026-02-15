@@ -623,10 +623,6 @@ export class StoryService {
   private buildCharacterDescription(character: any): string {
     const parts: string[] = [];
 
-    // Nom
-    parts.push(`${character.name}`);
-
-    // Type et informations de base
     if (character.type === 'HUMAN') {
       // Déterminer la tranche d'âge pour une description réaliste
       let ageLabel = 'person';
@@ -635,15 +631,18 @@ export class StoryService {
         else if (character.age <= 5) ageLabel = 'young child';
         else if (character.age <= 12) ageLabel = 'child';
         else if (character.age <= 17) ageLabel = 'teenager';
-        else ageLabel = 'adult';
+        else if (character.age <= 30) ageLabel = 'young adult';
+        else if (character.age <= 60) ageLabel = 'adult';
+        else ageLabel = 'elderly person';
       }
-      // Mettre "human face" en premier — Flux donne plus de poids aux premiers tokens
+
+      // Flux donne plus de poids aux premiers tokens — type + âge en premier
+      parts.push(`a ${ageLabel} human${character.age ? ` (${character.age} years old)` : ''}${character.gender ? `, ${character.gender}` : ''}`);
+
       const appearance: string[] = [];
       if (character.skinColor) appearance.push(`${character.skinColor} skin`);
       if (character.hairColor) appearance.push(`${character.hairColor} hair`);
       if (character.eyeColor) appearance.push(`${character.eyeColor} eyes`);
-
-      parts.push(`is a 100% human ${ageLabel} with a human face${character.age ? `, ${character.age} years old` : ''}${character.gender ? `, ${character.gender}` : ''}`);
 
       if (appearance.length > 0) {
         parts.push(`with ${appearance.join(', ')}`);
@@ -652,16 +651,18 @@ export class StoryService {
       if (character.clothing) {
         parts.push(`wearing ${character.clothing}`);
       }
+
     } else if (character.type === 'ANIMAL') {
       const animalType = character.animalType || 'animal';
       const animalAgeMap: Record<string, string> = {
-        YOUNG: 'young/baby',
+        YOUNG: 'young',
         ADULT: 'adult',
         OLD: 'elderly',
       };
       const ageStr = character.animalAge ? `${animalAgeMap[character.animalAge] || character.animalAge} ` : '';
 
-      parts.push(`is a real ${ageStr}${animalType} with a ${animalType} face and ${animalType} body${character.gender ? `, ${character.gender}` : ''}`);
+      // Type animal en premier — Flux donne plus de poids aux premiers tokens
+      parts.push(`a real ${ageStr}${animalType}${character.gender ? `, ${character.gender}` : ''}`);
 
       if (character.furColor) {
         parts.push(`with ${character.furColor} fur`);

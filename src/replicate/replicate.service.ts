@@ -333,22 +333,22 @@ export class ReplicateService {
       case 'CLASSIQUE':
         return {
           characterStyle: 'classic illustrated book style, soft watercolor, warm and friendly, hand-drawn quality',
-          imageStyle: 'Classic illustrated book, watercolor and gouache painting style, soft edges, warm pastel colors, gentle and whimsical, hand-painted quality, traditional illustration technique, age-accurate character portrayal',
+          imageStyle: 'watercolor gouache style, soft warm pastels, hand-painted',
         };
       case 'WATERCOLOR':
         return {
           characterStyle: 'soft watercolor painting style, delicate brushstrokes, gentle color blending, dreamy and ethereal, hand-painted look',
-          imageStyle: 'Watercolor illustration, soft and dreamy atmosphere, delicate brushstrokes, pastel colors, gentle color washes, hand-painted aesthetic, whimsical and poetic style, age-accurate character portrayal',
+          imageStyle: 'watercolor style, dreamy atmosphere, delicate brushstrokes, pastels',
         };
       case 'MANGA':
         return {
           characterStyle: 'manga/anime art style, clean lines, expressive eyes, Japanese comic book style, vibrant colors, dynamic composition',
-          imageStyle: 'Manga/anime illustration style, clean line art, expressive character design, Japanese comic book aesthetic, vibrant colors, dynamic angles, cel-shaded coloring, age-accurate character portrayal',
+          imageStyle: 'manga anime style, clean line art, vibrant colors, cel-shaded',
         };
       default: // UNDEFINED
         return {
           characterStyle: 'illustrated book style, colorful and engaging',
-          imageStyle: 'Professional illustrated book, colorful and engaging style, warm and inviting, age-accurate character portrayal',
+          imageStyle: 'colorful illustrated book style, warm and inviting',
         };
     }
   }
@@ -459,21 +459,22 @@ RÈGLES DE CRÉATION :
 
 4. DÉTAILS À INCLURE OBLIGATOIREMENT :
    - Nom créatif et mémorable
-   - Type/espèce précis (HUMAN or ANIMAL - state it clearly at the start of the description)
-   - If HUMAN: specify "100% human, NO animal features, NO tail, NO animal ears, NO fur, NO wings" + two hands, two arms, two legs, normal human ears. Respect the age implied by the theme (do NOT default to child)
-   - If ANIMAL: specify the exact animal species and its natural anatomy
+   - START the description with the species/type (most important for image AI)
+   - If HUMAN: START with "a [age label] human ([age] years old), [gender]" then appearance
+   - If ANIMAL: START with "a real [species]" then visual details
+   - Respect the age implied by the theme (do NOT default to child)
    - Couleurs exactes (pelage/peau, yeux, vêtements)
-   - Vêtements spécifiques (forme, couleur, style)
    - Accessoires distinctifs (chapeau, sac, bijou, etc.)
-   - Traits de personnalité visibles (sourire, yeux curieux, etc.)
-   - Taille approximative (petit, moyen, grand)
+   - Keep description under 50 words (image AI has token limit)
 
-EXEMPLE PROFESSIONNEL pour "un chat" → "Milo, a small cheerful orange tabby cat with distinctive bright emerald green eyes and fluffy white paws, wearing a red and white striped sailor scarf tied in a bow around his neck, a tiny brown leather explorer's backpack with golden buckles on his back, and a miniature blue captain's hat with a golden anchor emblem. His tail has perfect orange and cream stripes, white whiskers, pink nose, and an eternal friendly curious smile. Medium-small size, fluffy soft fur texture"
+EXEMPLE pour "un chat" → "a real orange tabby cat, bright emerald green eyes, fluffy white paws, red striped sailor scarf, tiny brown leather backpack with golden buckles, blue captain's hat, orange cream striped tail, white whiskers, pink nose, friendly curious smile"
+
+EXEMPLE pour "un garçon de 10 ans" → "a child human (10 years old), male, light skin, short brown messy hair, bright blue eyes, red hoodie with white stripes, blue jeans, green sneakers, small yellow backpack, cheerful wide smile, freckles on cheeks"
 
 Retourne UNIQUEMENT un JSON :
 {
   "name": "Nom créatif unique et mémorable",
-  "description": "Complete English description with EXACT specific colors, detailed clothing items with textures, MULTIPLE distinctive accessories, visible personality traits, consistent recognizable visual markers that will remain 100% identical across ALL images, professionally designed for ${style || 'storybook illustration'} style, commercially viable and memorable (minimum 40 words)"
+  "description": "English description starting with species/type, EXACT colors, key visual details, under 50 words"
 }
 `.trim();
 
@@ -489,7 +490,7 @@ Retourne UNIQUEMENT un JSON :
         console.warn('⚠️ Erreur parsing character. Utilisation description par défaut enrichie.');
         charactersData = [{
           name: "Léo",
-          description: "a cheerful young fox with bright orange fur and white chest, wearing a green explorer's vest with multiple pockets, a yellow bandana around the neck, carrying a small brown backpack, with large curious emerald eyes and a friendly smile, medium-sized with a fluffy tail, distinctive white-tipped ears, illustrated book style"
+          description: "a real young fox, bright orange fur, white chest, green explorer's vest, yellow bandana, small brown backpack, large curious emerald eyes, friendly smile, fluffy tail, white-tipped ears"
         }];
       }
     } // ✅ Fin du else (génération de personnage)
@@ -802,7 +803,7 @@ RULES:
     console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES (3 EN PARALLÈLE) ==========`);
 
     const generatedPages = await this.mapWithConcurrency(validPages, 3, async (page: any) => {
-      const imagePrompt = `full body wide shot, ${styleInstructions.imageStyle}, ${allCharactersForImage}, ${page.sceneDescription}, detailed environment`;
+      const imagePrompt = `full body wide shot, ${allCharactersForImage}, ${page.sceneDescription}, ${styleInstructions.imageStyle}`;
 
       console.log(`🖼️ Lancement génération image page ${page.pageNumber}/${validPages.length}...`);
 
@@ -828,7 +829,7 @@ RULES:
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || 'Story';
 
-    const coverPrompt = `full body wide shot, illustrated book cover, ${styleInstructions.imageStyle}, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, vibrant colors, warm lighting, empty space at top for title`;
+    const coverPrompt = `full body wide shot, ${allCharactersForImage}, friendly happy expression, centered composition, colorful background, vibrant warm lighting, illustrated book cover, ${styleInstructions.imageStyle}`;
 
     const teaserPrompt = `
 ⚠️⚠️⚠️ CRITICAL: You MUST write in ${language.toUpperCase()} language ONLY ⚠️⚠️⚠️
@@ -1006,7 +1007,7 @@ ${characterData.name} [action from the text], [environment matching text context
         usedActions.add(actionMatch[1].toLowerCase());
       }
 
-      const imgPrompt = `full body wide shot, ${style.imageStyle}, ${characterData.name} who is ${characterData.description}, ${sceneDescription}, detailed environment`;
+      const imgPrompt = `full body wide shot, ${characterData.name} who is ${characterData.description}, ${sceneDescription}, ${style.imageStyle}`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
@@ -1028,7 +1029,7 @@ ${characterData.name} [action from the text], [environment matching text context
 
     const finalTitle = userTitle || `${characterData.name}'s Story`;
 
-    const coverPrompt = `full body wide shot, illustrated book cover, ${style.imageStyle}, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, vibrant colors, warm lighting, empty space at top for title`;
+    const coverPrompt = `full body wide shot, ${characterData.name} who is ${characterData.description}, friendly happy expression, centered composition, colorful background, vibrant warm lighting, illustrated book cover, ${style.imageStyle}`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️
