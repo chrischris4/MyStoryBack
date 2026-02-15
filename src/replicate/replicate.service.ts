@@ -149,6 +149,20 @@ export class ReplicateService {
   }
 
   // ======================================================
+  // 🧹 Supprime les noms de personnages du sceneDescription
+  //    pour éviter que l'IA d'image duplique les personnages
+  // ======================================================
+  private cleanSceneForImagePrompt(sceneDesc: string, characterNames: string[]): string {
+    let cleaned = sceneDesc;
+    for (const name of characterNames) {
+      // Supprimer le nom du personnage (insensible à la casse)
+      cleaned = cleaned.replace(new RegExp(`\\b${name}\\b`, 'gi'), '');
+    }
+    // Nettoyer les espaces multiples et virgules orphelines
+    return cleaned.replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').trim();
+  }
+
+  // ======================================================
   // 🔀 Exécute des tâches avec concurrence limitée
   // ======================================================
   private async mapWithConcurrency<T, R>(items: T[], concurrency: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -500,10 +514,12 @@ Retourne UNIQUEMENT un JSON :
     const secondCharacter = charactersData[1]; // Deuxième personnage (optionnel)
 
     // ✅ Description combinée pour les prompts d'images
-    // Pour 2 personnages : expliciter le nombre exact, garder concis pour rester sous 77 tokens
+    // Flux Schnell utilise T5-XXL (~256 tokens) en plus de CLIP — on peut être détaillé
+    // - Single char: "single character only" pour éviter duplication
+    // - Two chars: séparation spatiale pour éviter le mélange
     const allCharactersForImage = secondCharacter
-      ? `exactly two characters: one ${mainCharacter.description} and one ${secondCharacter.description}`
-      : `${mainCharacter.name} who is ${mainCharacter.description}`;
+      ? `exactly two characters side by side: on the left ${mainCharacter.description}, on the right ${secondCharacter.description}`
+      : `single character only, ${mainCharacter.description}`;
 
     // 🎲 Seed fixe pour cohérence du personnage
     const characterSeed = Math.floor(Math.random() * 1000000);
@@ -529,7 +545,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name}` : ''}
 <critical_rules>
 1. LANGUAGE: Text in ${language}, under ${ageInstructions.maxChars} chars. ${ageInstructions.vocabulary}. ${ageInstructions.sentenceStructure}.
 
-2. VISUAL CONSISTENCY: Focus the sceneDescription on the ACTION, ENVIRONMENT, COMPOSITION, and LIGHTING. Refer to characters by NAME only (physical description is handled separately). FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED — their age NEVER changes throughout the story.${secondCharacter ? ` EXACTLY TWO characters in each scene: ${mainCharacter.name} and ${secondCharacter.name}. Each appears ONCE — never duplicate a character.` : ''}
+2. VISUAL CONSISTENCY: Focus the sceneDescription ONLY on the ACTION, ENVIRONMENT, COMPOSITION, and LIGHTING. ⚠️ NEVER include character names in sceneDescription — character visuals are injected separately. Use generic references like "the character", "they", "the two characters" instead. FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED — their age NEVER changes throughout the story.${secondCharacter ? ` EXACTLY TWO characters in each scene. Each appears ONCE — never duplicate a character. Refer to them as "the first character" and "the second character".` : ''}
 
 3. SCENE MATCHES TEXT: sceneDescription illustrates ONLY what's in "text". Each character appears ONCE per scene. NEVER invent or add any character not listed in <characters>. The sceneDescription must NEVER mention other people, animals, or creatures — the scene contains ONLY the named characters and the environment.
 
@@ -544,7 +560,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name}` : ''}
 
 7. EMOTIONS MATCH: If text says "sad", scene shows sad expression (tearful, drooping). Happy text = smiling. Scared = wide eyes, tense.
 
-8. ENGAGEMENT: Only about HALF the pages should have dialogue (roughly ${Math.ceil(numberOfPages / 2)} pages out of ${numberOfPages}). The other pages are PURE NARRATION with NO dialogue at all. When dialogue is present, use the appropriate quotation marks for ${language} (« » for French/Spanish/Portuguese, " " for English/German, etc.) FOLLOWED BY speaker attribution in ${language}.\\nAlways put dialogue on a NEW LINE after the narration (use \\n before the opening quote). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
+8. DIALOGUE RATIO: ⚠️ EXACTLY ${Math.ceil(numberOfPages / 2)} pages out of ${numberOfPages} should have dialogue. The remaining ${numberOfPages - Math.ceil(numberOfPages / 2)} pages MUST be PURE NARRATION with ZERO dialogue (no quotation marks at all). Alternate between narration-only and dialogue pages. When dialogue IS present: use appropriate quotation marks for ${language} (« » for French, " " for English, etc.) FOLLOWED BY speaker attribution in ${language}, on a NEW LINE (use \\n before the opening quote). Add 1-2 onomatopoeia. Convey positive value (friendship, courage, kindness).
 
 9. CONSISTENCY: Same universe throughout. Justified location changes. Consistent color palette/atmosphere.
 </critical_rules>
@@ -556,7 +572,8 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name}` : ''}
 - SceneDescription <35 words
 - sceneDescription mentioning ANY person, animal, or creature not listed in <characters>
 - Emotion mismatch between text and scene
-- No dialogue anywhere
+- No dialogue anywhere in the story
+- Dialogue on EVERY page (must be ~50% narration-only pages)
 - Random setting changes
 - No positive message
 </forbidden>
@@ -567,11 +584,18 @@ RETURN ONLY VALID JSON (no markdown, no text before/after):
   "pages": [
     {
       "pageNumber": 1,
-      "text": "Narration in ${language} (<${ageInstructions.maxChars} chars).\\n[dialogue in quotes appropriate for ${language}] [speaker verb in ${language}] ${mainCharacter.name}.",
-      "sceneDescription": "${mainCharacter.name} [unique action verb], [3+ environment elements], [objects], [emotion/expression], [composition], [lighting], [wide/medium shot] (35-50 words, character name only, NO physical description)"
+      "text": "Pure narration in ${language}, NO dialogue here (<${ageInstructions.maxChars} chars).",
+      "sceneDescription": "[action verb]ing, [3+ environment elements], [objects], [emotion], [composition], [lighting], [wide shot] (35-50 words, NO character names)"
+    },
+    {
+      "pageNumber": 2,
+      "text": "Narration in ${language}.\\n[dialogue in quotes for ${language}] [speaker verb] ${mainCharacter.name}.",
+      "sceneDescription": "[action verb]ing, [3+ environment elements], [objects], [emotion], [composition], [lighting], [wide shot] (35-50 words, NO character names)"
     }
   ]
 }
+
+⚠️ Page 1 = narration ONLY (no quotes). Page 2 = narration + dialogue. ALTERNATE this pattern.
 
 JSON RULES:
 - Use double quotes (") for keys/strings
@@ -582,7 +606,7 @@ JSON RULES:
 
 <verification>
 Before sending, check:
-☑ Text in ${language}? Each page unique? Characters by name only? 35+ words/scene? Emotions match? ~${Math.ceil(numberOfPages / 2)} dialogue pages with proper quotes and \\n? Positive message? Full body visible? NO repetition? NO invented characters?
+☑ Text in ${language}? Each page unique? NO character names in sceneDescription? 35+ words/scene? Emotions match? ~${Math.ceil(numberOfPages / 2)} dialogue pages with proper quotes and \\n? Positive message? Full body visible? NO repetition? NO invented characters?
 </verification>
 
 Generate ${numberOfPages} pages. NO "title" field.`.trim();
@@ -802,8 +826,13 @@ RULES:
     // ✅ Étape 3 : Générer les images (3 en parallèle max)
     console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES (3 EN PARALLÈLE) ==========`);
 
+    // Noms des personnages à nettoyer des sceneDescriptions
+    const characterNames = charactersData.map(c => c.name);
+
     const generatedPages = await this.mapWithConcurrency(validPages, 3, async (page: any) => {
-      const imagePrompt = `${styleInstructions.imageStyle}, full body wide shot, ${allCharactersForImage}, ${page.sceneDescription}`;
+      // Nettoyer les noms de personnages du sceneDescription pour éviter duplication par l'IA d'image
+      const cleanedScene = this.cleanSceneForImagePrompt(page.sceneDescription, characterNames);
+      const imagePrompt = `${styleInstructions.imageStyle}, children's book illustration, full body wide shot, ${allCharactersForImage}, ${cleanedScene}, ${styleInstructions.imageStyle}`;
 
       console.log(`🖼️ Lancement génération image page ${page.pageNumber}/${validPages.length}...`);
 
@@ -829,7 +858,7 @@ RULES:
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || 'Story';
 
-    const coverPrompt = `${styleInstructions.imageStyle}, illustrated book cover, full body wide shot, ${allCharactersForImage}, friendly happy expression, centered composition, colorful background, vibrant warm lighting`;
+    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover illustration, full body wide shot, ${allCharactersForImage}, friendly happy expression, centered composition, colorful background, vibrant warm lighting, ${styleInstructions.imageStyle}`;
 
     const teaserPrompt = `
 ⚠️⚠️⚠️ CRITICAL: You MUST write in ${language.toUpperCase()} language ONLY ⚠️⚠️⚠️
@@ -997,8 +1026,10 @@ CRITICAL RULES:
 
 ${usedActions.size > 0 ? `ALREADY USED ACTIONS (DO NOT REUSE): ${Array.from(usedActions).join(', ')}` : ''}
 
+9. ⚠️ DO NOT include the character's name in the output — describe actions without naming the character
+
 OUTPUT FORMAT:
-${characterData.name} [action from the text], [environment matching text context], [objects mentioned or implied], [composition], [atmosphere]`;
+[action from the text], [environment matching text context], [objects mentioned or implied], [composition], [atmosphere]`;
 
       const sceneDescription = await this.generateText(scenePrompt);
 
@@ -1007,7 +1038,9 @@ ${characterData.name} [action from the text], [environment matching text context
         usedActions.add(actionMatch[1].toLowerCase());
       }
 
-      const imgPrompt = `${style.imageStyle}, full body wide shot, ${characterData.name} who is ${characterData.description}, ${sceneDescription}`;
+      // Nettoyer le nom du personnage de la sceneDescription pour éviter duplication
+      const cleanedScene = this.cleanSceneForImagePrompt(sceneDescription, [characterData.name]);
+      const imgPrompt = `${style.imageStyle}, children's book illustration, single character only, full body wide shot, ${characterData.description}, ${cleanedScene}, ${style.imageStyle}`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
@@ -1029,7 +1062,7 @@ ${characterData.name} [action from the text], [environment matching text context
 
     const finalTitle = userTitle || `${characterData.name}'s Story`;
 
-    const coverPrompt = `${style.imageStyle}, illustrated book cover, full body wide shot, ${characterData.name} who is ${characterData.description}, friendly happy expression, centered composition, colorful background, vibrant warm lighting`;
+    const coverPrompt = `${style.imageStyle}, children's book cover illustration, single character only, full body wide shot, ${characterData.description}, friendly happy expression, centered composition, colorful background, vibrant warm lighting, ${style.imageStyle}`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️

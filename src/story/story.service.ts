@@ -636,8 +636,17 @@ export class StoryService {
         else ageLabel = 'elderly person';
       }
 
-      // Flux donne plus de poids aux premiers tokens — type + âge en premier
-      parts.push(`a ${ageLabel} human${character.age ? ` (${character.age} years old)` : ''}${character.gender ? `, ${character.gender}` : ''}`);
+      // Flux/T5 donne plus de poids aux premiers tokens — type + âge en premier
+      // Ajouter des indices visuels corporels pour que l'IA respecte l'âge
+      let ageVisualCues = '';
+      if (character.age) {
+        if (character.age <= 2) ageVisualCues = ', very small body, chubby cheeks, round face, tiny hands';
+        else if (character.age <= 5) ageVisualCues = ', small body, round face, short stature';
+        else if (character.age <= 12) ageVisualCues = ', child-sized body, youthful face';
+        else if (character.age >= 60) ageVisualCues = ', wrinkled face, gray hair, aged appearance';
+      }
+      // Ancres positives pour anatomie humaine réaliste
+      parts.push(`a ${ageLabel} human${character.age ? ` (${character.age} years old)` : ''}${character.gender ? `, ${character.gender}` : ''}${ageVisualCues}, human anatomy, human hands, human feet, standing upright on two legs`);
 
       const appearance: string[] = [];
       if (character.skinColor) appearance.push(`${character.skinColor} skin`);
@@ -661,8 +670,8 @@ export class StoryService {
       };
       const ageStr = character.animalAge ? `${animalAgeMap[character.animalAge] || character.animalAge} ` : '';
 
-      // Type animal en premier — Flux donne plus de poids aux premiers tokens
-      parts.push(`a real ${ageStr}${animalType}${character.gender ? `, ${character.gender}` : ''}`);
+      // Ancres positives pour anatomie animale réaliste (éviter anthropomorphisme)
+      parts.push(`a real ${ageStr}${animalType}${character.gender ? `, ${character.gender}` : ''}, realistic animal anatomy, natural animal posture, paws`);
 
       if (character.furColor) {
         parts.push(`with ${character.furColor} fur`);
