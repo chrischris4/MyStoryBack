@@ -312,23 +312,23 @@ export class ReplicateService {
     switch (style) {
       case 'CLASSIQUE':
         return {
-          characterStyle: 'classic children\'s book illustration style, soft watercolor, storybook art, warm and friendly, hand-drawn quality',
-          imageStyle: 'Classic children\'s book illustration, watercolor and gouache painting style, soft edges, warm pastel colors, storybook art, gentle and whimsical, hand-painted quality, traditional illustration technique',
+          characterStyle: 'classic storybook illustration style, soft watercolor, warm and friendly, hand-drawn quality',
+          imageStyle: 'Classic storybook illustration, watercolor and gouache painting style, soft edges, warm pastel colors, gentle and whimsical, hand-painted quality, traditional illustration technique, age-accurate character portrayal',
         };
       case 'WATERCOLOR':
         return {
           characterStyle: 'soft watercolor painting style, delicate brushstrokes, gentle color blending, dreamy and ethereal, hand-painted look',
-          imageStyle: 'Watercolor illustration, soft and dreamy atmosphere, delicate brushstrokes, pastel colors, gentle color washes, hand-painted aesthetic, whimsical and poetic style, children book illustration',
+          imageStyle: 'Watercolor illustration, soft and dreamy atmosphere, delicate brushstrokes, pastel colors, gentle color washes, hand-painted aesthetic, whimsical and poetic style, age-accurate character portrayal',
         };
       case 'MANGA':
         return {
           characterStyle: 'manga/anime art style, clean lines, expressive eyes, Japanese comic book style, vibrant colors, dynamic composition',
-          imageStyle: 'Manga/anime illustration style, clean line art, expressive character design, Japanese comic book aesthetic, vibrant colors, dynamic angles, cel-shaded coloring, kawaii elements',
+          imageStyle: 'Manga/anime illustration style, clean line art, expressive character design, Japanese comic book aesthetic, vibrant colors, dynamic angles, cel-shaded coloring, age-accurate character portrayal',
         };
       default: // UNDEFINED
         return {
-          characterStyle: 'children\'s book illustration style, colorful and engaging, storybook art',
-          imageStyle: 'Children\'s book illustration, colorful and engaging style, professional storybook art, warm and inviting',
+          characterStyle: 'storybook illustration style, colorful and engaging',
+          imageStyle: 'Professional storybook illustration, colorful and engaging style, warm and inviting, age-accurate character portrayal',
         };
     }
   }
@@ -414,7 +414,7 @@ export class ReplicateService {
     } else {
       // ✅ Sinon, on génère un personnage avec l'IA
       const characterPrompt = `
-Tu es un illustrateur professionnel de livres pour enfants avec une grande créativité.
+Tu es un illustrateur professionnel de storybooks avec une grande créativité.
 
 Thème de l'histoire : "${prompt}"
 Style artistique demandé : ${styleInstructions.characterStyle}
@@ -440,7 +440,7 @@ RÈGLES DE CRÉATION :
 4. DÉTAILS À INCLURE OBLIGATOIREMENT :
    - Nom créatif et mémorable
    - Type/espèce précis (HUMAN or ANIMAL - state it clearly at the start of the description)
-   - If HUMAN: specify "100% human child, NO animal features, NO tail, NO animal ears, NO fur, NO wings" + two hands, two arms, two legs, normal human ears
+   - If HUMAN: specify "100% human, NO animal features, NO tail, NO animal ears, NO fur, NO wings" + two hands, two arms, two legs, normal human ears. Respect the age implied by the theme (do NOT default to child)
    - If ANIMAL: specify the exact animal species and its natural anatomy
    - Couleurs exactes (pelage/peau, yeux, vêtements)
    - Vêtements spécifiques (forme, couleur, style)
@@ -469,7 +469,7 @@ Retourne UNIQUEMENT un JSON :
         console.warn('⚠️ Erreur parsing character. Utilisation description par défaut enrichie.');
         charactersData = [{
           name: "Léo",
-          description: "a cheerful young fox with bright orange fur and white chest, wearing a green explorer's vest with multiple pockets, a yellow bandana around the neck, carrying a small brown backpack, with large curious emerald eyes and a friendly smile, medium-sized with a fluffy tail, distinctive white-tipped ears, children's book illustration style"
+          description: "a cheerful young fox with bright orange fur and white chest, wearing a green explorer's vest with multiple pockets, a yellow bandana around the neck, carrying a small brown backpack, with large curious emerald eyes and a friendly smile, medium-sized with a fluffy tail, distinctive white-tipped ears, storybook illustration style"
         }];
       }
     } // ✅ Fin du else (génération de personnage)
@@ -523,7 +523,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name}` : ''}
 
 7. EMOTIONS MATCH: If text says "sad", scene shows sad expression (tearful, drooping). Happy text = smiling. Scared = wide eyes, tense.
 
-8. ENGAGEMENT: Only about HALF the pages should have dialogue (roughly ${Math.ceil(numberOfPages / 2)} pages out of ${numberOfPages}). The other pages are PURE NARRATION with NO dialogue at all. When dialogue is present, use French guillemets FOLLOWED BY speaker attribution: « Bonjour ! » dit ${mainCharacter.name}.\\nAlways put dialogue on a NEW LINE after the narration (use \\n before «). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
+8. ENGAGEMENT: Only about HALF the pages should have dialogue (roughly ${Math.ceil(numberOfPages / 2)} pages out of ${numberOfPages}). The other pages are PURE NARRATION with NO dialogue at all. When dialogue is present, use French guillemets FOLLOWED BY speaker attribution IN ${language}: « Bonjour ! » dit ${mainCharacter.name}. The attribution verb (dit, s'exclame, murmure, said, exclaimed, whispered, etc.) MUST be in ${language} like the rest of the text.\\nAlways put dialogue on a NEW LINE after the narration (use \\n before «). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
 
 9. CONSISTENCY: Same universe throughout. Justified location changes. Consistent color palette/atmosphere.
 </critical_rules>
@@ -554,7 +554,7 @@ RETURN ONLY VALID JSON (no markdown, no text before/after):
 
 JSON RULES:
 - Use double quotes (") for keys/strings
-- Dialogue: use French guillemets « text » followed by speaker attribution (dit/s'exclame/murmure + character name) (with \\n before «)
+- Dialogue: use French guillemets « text » followed by speaker attribution in ${language} (+ character name) (with \\n before «)
 - Line breaks ONLY allowed before « for dialogue
 - NO trailing commas
 </output_format>
@@ -803,7 +803,7 @@ RULES:
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || 'Story';
 
-    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title, no other characters`;
+    const coverPrompt = `${styleInstructions.imageStyle}, storybook cover, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title, no other characters`;
 
     const teaserPrompt = `
 ⚠️⚠️⚠️ CRITICAL: You MUST write in ${language.toUpperCase()} language ONLY ⚠️⚠️⚠️
@@ -951,7 +951,7 @@ Maximum ${ageInstructions.maxChars} caractères. ${ageInstructions.vocabulary} A
     for (let i = 1; i <= numberOfPages; i++) {
       const text = pageTexts[i - 1] || `Page ${i} de l'histoire`;
 
-      const scenePrompt = `You are creating page ${i}/${numberOfPages} of a children's story.
+      const scenePrompt = `You are creating page ${i}/${numberOfPages} of a storybook.
 
 CHARACTER: ${characterData.name} (${characterData.description})
 PAGE TEXT TO ILLUSTRATE: "${text}"
@@ -1006,7 +1006,7 @@ ${characterData.name} [action from the text], [environment matching text context
 
     const finalTitle = userTitle || `Histoire de ${characterData.name}`;
 
-    const coverPrompt = `${style.imageStyle}, children's book cover, ${characterData.name} who is ${characterData.description}, ONLY this character visible, no other characters, single character portrait, friendly happy expression, dynamic adventurous pose, anatomically correct proportions, humans have exactly 2 arms 2 legs 2 hands no tail no animal features, animals have correct species anatomy, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
+    const coverPrompt = `${style.imageStyle}, storybook cover, ${characterData.name} who is ${characterData.description}, ONLY this character visible, no other characters, single character portrait, friendly happy expression, dynamic adventurous pose, anatomically correct proportions, humans have exactly 2 arms 2 legs 2 hands no tail no animal features, animals have correct species anatomy, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️
