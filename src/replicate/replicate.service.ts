@@ -523,7 +523,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name}` : ''}
 
 7. EMOTIONS MATCH: If text says "sad", scene shows sad expression (tearful, drooping). Happy text = smiling. Scared = wide eyes, tense.
 
-8. ENGAGEMENT: Include 2-3 pages with dialogue using French guillemets FOLLOWED BY speaker attribution: « Bonjour ! » dit ${mainCharacter.name}.\\nAlways put dialogue on a NEW LINE after the narration (use \\n before «). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
+8. ENGAGEMENT: Only about HALF the pages should have dialogue (roughly ${Math.ceil(numberOfPages / 2)} pages out of ${numberOfPages}). The other pages are PURE NARRATION with NO dialogue at all. When dialogue is present, use French guillemets FOLLOWED BY speaker attribution: « Bonjour ! » dit ${mainCharacter.name}.\\nAlways put dialogue on a NEW LINE after the narration (use \\n before «). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
 
 9. CONSISTENCY: Same universe throughout. Justified location changes. Consistent color palette/atmosphere.
 </critical_rules>
