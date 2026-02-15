@@ -51,11 +51,11 @@ export class ReplicateService {
   // ======================================================
   // 🎨 Génère une image avec Stable Diffusion (Replicate)
   // ======================================================
-  async generateImage(prompt: string, baseSeed?: number, pageVariation?: number): Promise<string> {
+  async generateImage(prompt: string, baseSeed?: number, pageVariation?: number): Promise<Buffer> {
     const maxRetries = 3;
     let retryCount = 0;
 
-    while (retryCount < maxRetries) {
+    while (retryCount < 5) { // max 5 tentatives (NSFW + rate limit combinés)
       try {
         console.log('📤 Envoi requête à Replicate (Flux Schnell)...');
         console.log(`📝 Prompt: ${prompt.substring(0, 150)}...`);
@@ -92,25 +92,28 @@ export class ReplicateService {
         console.log('✅ Image générée:', imageUrl);
 
         // Télécharger l'image depuis l'URL Replicate
-        const response = await axios.get(imageUrl, { responseType: 'arraybuffer' });
-        const base64 = Buffer.from(response.data).toString('base64');
+        const response = await axios.get(imageUrl, { responseType: 'arraybuffer', timeout: 30000 });
 
-        return base64;
+        return Buffer.from(response.data);
 
       } catch (err: any) {
         const errorMessage = err.message || '';
         const errorStatus = err.response?.status || err.status;
 
-        // 🔄 Gérer erreur 429 (Rate Limit)
+        // 🔄 Gérer erreur 429 (Rate Limit) — max 5 tentatives
         if (errorStatus === 429) {
+          retryCount++;
+          if (retryCount >= 5) {
+            console.error('❌ Rate limit atteint trop de fois (5). Abandon.');
+            throw new HttpException('Rate limit Replicate dépassé', 429);
+          }
           const retryAfter = err.response?.headers?.['retry-after'] ||
             err.response?.headers?.['ratelimit-reset'] ||
             12;
           const waitTime = Math.max(parseInt(retryAfter) * 1000, 12000); // Min 12s
 
-          console.log(`⏳ Rate limit atteint. Attente de ${waitTime / 1000}s avant retry...`);
+          console.log(`⏳ Rate limit atteint (${retryCount}/5). Attente de ${waitTime / 1000}s avant retry...`);
           await this.delay(waitTime);
-          // Ne pas incrémenter retryCount pour rate limit, on réessaie juste
           continue;
         }
 
@@ -143,6 +146,24 @@ export class ReplicateService {
   // ======================================================
   private delay(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  // ======================================================
+  // 🔀 Exécute des tâches avec concurrence limitée
+  // ======================================================
+  private async mapWithConcurrency<T, R>(items: T[], concurrency: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+    const results: R[] = new Array(items.length);
+    let index = 0;
+
+    const worker = async () => {
+      while (index < items.length) {
+        const i = index++;
+        results[i] = await fn(items[i]);
+      }
+    };
+
+    await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, () => worker()));
+    return results;
   }
 
   // ======================================================
@@ -554,7 +575,7 @@ RETURN ONLY VALID JSON (no markdown, no text before/after):
 JSON RULES:
 - Use double quotes (") for keys/strings
 - Dialogue: use quotation marks appropriate for ${language} followed by speaker attribution in ${language} (+ character name) (with \\n before opening quote)
-- Line breaks ONLY allowed before « for dialogue
+- Line breaks ONLY allowed before opening quotation mark for dialogue
 - NO trailing commas
 </output_format>
 
@@ -777,28 +798,25 @@ RULES:
       console.log(`🔄 =============================================\n`);
     }
 
-    // ✅ Étape 3 : Générer les images en PARALLÈLE avec Promise.all
-    console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES (PARALLÈLE) ==========`);
+    // ✅ Étape 3 : Générer les images (3 en parallèle max)
+    console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES (3 EN PARALLÈLE) ==========`);
 
-    const imagePromises = validPages.map((page: any) => {
-      const imagePrompt = `full body wide shot, ${styleInstructions.imageStyle}, ${styleInstructions.characterStyle}, ${allCharactersForImage}, ${page.sceneDescription}, detailed environment`;
+    const generatedPages = await this.mapWithConcurrency(validPages, 3, async (page: any) => {
+      const imagePrompt = `full body wide shot, ${styleInstructions.imageStyle}, ${allCharactersForImage}, ${page.sceneDescription}, detailed environment`;
 
       console.log(`🖼️ Lancement génération image page ${page.pageNumber}/${validPages.length}...`);
 
-      return this.generateImage(imagePrompt, characterSeed, page.pageNumber)
-        .then(base64 => this.saveImage(base64, `page_${page.pageNumber}.png`, storyId))
-        .then(imageUrl => {
-          console.log(`✅ Page ${page.pageNumber} image générée`);
-          return {
-            page: page.pageNumber,
-            text: page.text,
-            imagePrompt,
-            imageUrl,
-          };
-        });
-    });
+      const buffer = await this.generateImage(imagePrompt, characterSeed, page.pageNumber);
+      const imageUrl = await this.saveImage(buffer, `page_${page.pageNumber}.png`, storyId);
+      console.log(`✅ Page ${page.pageNumber} image générée`);
 
-    const generatedPages = await Promise.all(imagePromises);
+      return {
+        page: page.pageNumber,
+        text: page.text,
+        imagePrompt,
+        imageUrl,
+      };
+    });
 
     // Trier par numéro de page et ajouter au résultat
     generatedPages
@@ -810,7 +828,7 @@ RULES:
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || 'Story';
 
-    const coverPrompt = `full body wide shot, storybook cover, ${styleInstructions.imageStyle}, ${styleInstructions.characterStyle}, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, vibrant colors, warm lighting, empty space at top for title`;
+    const coverPrompt = `full body wide shot, storybook cover, ${styleInstructions.imageStyle}, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, vibrant colors, warm lighting, empty space at top for title`;
 
     const teaserPrompt = `
 ⚠️⚠️⚠️ CRITICAL: You MUST write in ${language.toUpperCase()} language ONLY ⚠️⚠️⚠️
@@ -835,7 +853,7 @@ Return ONLY the teaser text in ${language}, no quotes, no explanation.
     // Lancer couverture + teaser en parallèle
     const [coverUrl, description] = await Promise.all([
       this.generateImage(coverPrompt, characterSeed, 999)
-        .then(base64 => this.saveImage(base64, 'cover.png', storyId)),
+        .then(buffer => this.saveImage(buffer, 'cover.png', storyId)),
       this.generateText(teaserPrompt)
         .then(text => {
           const cleaned = text.trim().replace(/^["']|["']$/g, '');
@@ -988,33 +1006,29 @@ ${characterData.name} [action from the text], [environment matching text context
         usedActions.add(actionMatch[1].toLowerCase());
       }
 
-      const imgPrompt = `full body wide shot, ${style.imageStyle}, ${style.characterStyle}, ${characterData.name} who is ${characterData.description}, ${sceneDescription}, detailed environment`;
+      const imgPrompt = `full body wide shot, ${style.imageStyle}, ${characterData.name} who is ${characterData.description}, ${sceneDescription}, detailed environment`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
 
-    // 🎨 Étape 2 : Générer toutes les images en PARALLÈLE
-    console.log(`\n🎨 ========== GÉNÉRATION DES ${sceneData.length} IMAGES (PARALLÈLE) ==========`);
+    // 🎨 Étape 2 : Générer toutes les images (3 en parallèle max)
+    console.log(`\n🎨 ========== GÉNÉRATION DES ${sceneData.length} IMAGES (3 EN PARALLÈLE) ==========`);
 
-    const imagePromises = sceneData.map(({ pageNum, text, imgPrompt }) => {
+    const generatedPages = await this.mapWithConcurrency(sceneData, 3, async ({ pageNum, text, imgPrompt }) => {
       console.log(`🖼️ Lancement génération image page ${pageNum}/${numberOfPages}...`);
 
-      return this.generateImage(imgPrompt, characterSeed, pageNum)
-        .then(base64 => this.saveImage(base64, `page_${pageNum}.png`, storyId))
-        .then(imageUrl => {
-          console.log(`✅ Page ${pageNum} image générée`);
-          return { page: pageNum, text, imagePrompt: imgPrompt, imageUrl };
-        });
+      const buffer = await this.generateImage(imgPrompt, characterSeed, pageNum);
+      const imageUrl = await this.saveImage(buffer, `page_${pageNum}.png`, storyId);
+      console.log(`✅ Page ${pageNum} image générée`);
+      return { page: pageNum, text, imagePrompt: imgPrompt, imageUrl };
     });
-
-    const generatedPages = await Promise.all(imagePromises);
     generatedPages.sort((a, b) => a.page - b.page).forEach(p => pages.push(p));
 
     console.log(`✅ ${pages.length}/${numberOfPages} pages générées en parallèle`);
 
-    const finalTitle = userTitle || `Histoire de ${characterData.name}`;
+    const finalTitle = userTitle || `${characterData.name}'s Story`;
 
-    const coverPrompt = `full body wide shot, storybook cover, ${style.imageStyle}, ${style.characterStyle}, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, vibrant colors, warm lighting, empty space at top for title`;
+    const coverPrompt = `full body wide shot, storybook cover, ${style.imageStyle}, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, vibrant colors, warm lighting, empty space at top for title`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️
@@ -1035,7 +1049,7 @@ Return ONLY the teaser text in ${language}.
     // Lancer couverture + teaser en parallèle
     const [coverUrl, description] = await Promise.all([
       this.generateImage(coverPrompt, characterSeed, 999)
-        .then(base64 => this.saveImage(base64, 'cover.png', storyId)),
+        .then(buffer => this.saveImage(buffer, 'cover.png', storyId)),
       this.generateText(teaserPrompt)
         .then(text => {
           const cleaned = text.trim().replace(/^["']|["']$/g, '');
@@ -1059,11 +1073,9 @@ Return ONLY the teaser text in ${language}.
   // ======================================================
   // 🖼️ Sauvegarde sur Cloudflare R2 (WebP)
   // ======================================================
-  private async saveImage(base64: string, fileName: string, storyId?: number): Promise<string> {
+  private async saveImage(buffer: Buffer, fileName: string, storyId?: number): Promise<string> {
     const webpFileName = fileName.replace(/\.(png|jpg|jpeg)$/i, '.webp');
     const key = storyId ? `story_${storyId}/${webpFileName}` : webpFileName;
-
-    const buffer = Buffer.from(base64, 'base64');
 
     return this.r2Service.upload(key, buffer, 'image/webp');
   }
