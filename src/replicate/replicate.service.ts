@@ -829,10 +829,23 @@ RULES:
     // Noms des personnages à nettoyer des sceneDescriptions
     const characterNames = charactersData.map(c => c.name);
 
+    // 🔍 LOG: Descriptions des personnages envoyées à Replicate
+    console.log(`\n🔍 ========== CHARACTER DESCRIPTIONS POUR REPLICATE ==========`);
+    console.log(`🔍 allCharactersForImage: ${allCharactersForImage}`);
+    charactersData.forEach((c, i) => console.log(`🔍 Personnage ${i + 1} (${c.name}): ${c.description}`));
+    console.log(`🔍 =============================================================\n`);
+
     const generatedPages = await this.mapWithConcurrency(validPages, 3, async (page: any) => {
       // Nettoyer les noms de personnages du sceneDescription pour éviter duplication par l'IA d'image
       const cleanedScene = this.cleanSceneForImagePrompt(page.sceneDescription, characterNames);
-      const imagePrompt = `${styleInstructions.imageStyle}, children's book illustration, full body wide shot, ${allCharactersForImage}, ${cleanedScene}, ${styleInstructions.imageStyle}`;
+      const imagePrompt = `${styleInstructions.imageStyle}, illustration, full body wide shot, ${allCharactersForImage}, ${cleanedScene}, ${styleInstructions.imageStyle}`;
+
+      // 🔍 LOG: Prompt image complet envoyé à Replicate
+      console.log(`\n🔍 ===== PAGE ${page.pageNumber} — PROMPT IMAGE =====`);
+      console.log(`🔍 sceneDescription brute: ${page.sceneDescription}`);
+      console.log(`🔍 sceneDescription nettoyée: ${cleanedScene}`);
+      console.log(`🔍 PROMPT FINAL: ${imagePrompt}`);
+      console.log(`🔍 =====================================\n`);
 
       console.log(`🖼️ Lancement génération image page ${page.pageNumber}/${validPages.length}...`);
 
@@ -858,7 +871,11 @@ RULES:
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || 'Story';
 
-    const coverPrompt = `${styleInstructions.imageStyle}, children's book cover illustration, full body wide shot, ${allCharactersForImage}, friendly happy expression, centered composition, colorful background, vibrant warm lighting, ${styleInstructions.imageStyle}`;
+    const coverPrompt = `${styleInstructions.imageStyle}, book cover illustration, full body wide shot, ${allCharactersForImage}, friendly happy expression, centered composition, colorful background, vibrant warm lighting, ${styleInstructions.imageStyle}`;
+
+    console.log(`\n🔍 ===== COVER — PROMPT IMAGE =====`);
+    console.log(`🔍 COVER PROMPT: ${coverPrompt}`);
+    console.log(`🔍 =====================================\n`);
 
     const teaserPrompt = `
 ⚠️⚠️⚠️ CRITICAL: You MUST write in ${language.toUpperCase()} language ONLY ⚠️⚠️⚠️
@@ -1040,7 +1057,7 @@ OUTPUT FORMAT:
 
       // Nettoyer le nom du personnage de la sceneDescription pour éviter duplication
       const cleanedScene = this.cleanSceneForImagePrompt(sceneDescription, [characterData.name]);
-      const imgPrompt = `${style.imageStyle}, children's book illustration, single character only, full body wide shot, ${characterData.description}, ${cleanedScene}, ${style.imageStyle}`;
+      const imgPrompt = `${style.imageStyle}, illustration, single character only, full body wide shot, ${characterData.description}, ${cleanedScene}, ${style.imageStyle}`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
@@ -1062,7 +1079,7 @@ OUTPUT FORMAT:
 
     const finalTitle = userTitle || `${characterData.name}'s Story`;
 
-    const coverPrompt = `${style.imageStyle}, children's book cover illustration, single character only, full body wide shot, ${characterData.description}, friendly happy expression, centered composition, colorful background, vibrant warm lighting, ${style.imageStyle}`;
+    const coverPrompt = `${style.imageStyle}, book cover illustration, single character only, full body wide shot, ${characterData.description}, friendly happy expression, centered composition, colorful background, vibrant warm lighting, ${style.imageStyle}`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️
