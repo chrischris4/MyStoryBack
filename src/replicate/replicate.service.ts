@@ -332,8 +332,8 @@ export class ReplicateService {
     switch (style) {
       case 'CLASSIQUE':
         return {
-          characterStyle: 'classic storybook illustration style, soft watercolor, warm and friendly, hand-drawn quality',
-          imageStyle: 'Classic storybook illustration, watercolor and gouache painting style, soft edges, warm pastel colors, gentle and whimsical, hand-painted quality, traditional illustration technique, age-accurate character portrayal',
+          characterStyle: 'classic illustrated book style, soft watercolor, warm and friendly, hand-drawn quality',
+          imageStyle: 'Classic illustrated book, watercolor and gouache painting style, soft edges, warm pastel colors, gentle and whimsical, hand-painted quality, traditional illustration technique, age-accurate character portrayal',
         };
       case 'WATERCOLOR':
         return {
@@ -347,8 +347,8 @@ export class ReplicateService {
         };
       default: // UNDEFINED
         return {
-          characterStyle: 'storybook illustration style, colorful and engaging',
-          imageStyle: 'Professional storybook illustration, colorful and engaging style, warm and inviting, age-accurate character portrayal',
+          characterStyle: 'illustrated book style, colorful and engaging',
+          imageStyle: 'Professional illustrated book, colorful and engaging style, warm and inviting, age-accurate character portrayal',
         };
     }
   }
@@ -489,7 +489,7 @@ Retourne UNIQUEMENT un JSON :
         console.warn('⚠️ Erreur parsing character. Utilisation description par défaut enrichie.');
         charactersData = [{
           name: "Léo",
-          description: "a cheerful young fox with bright orange fur and white chest, wearing a green explorer's vest with multiple pockets, a yellow bandana around the neck, carrying a small brown backpack, with large curious emerald eyes and a friendly smile, medium-sized with a fluffy tail, distinctive white-tipped ears, storybook illustration style"
+          description: "a cheerful young fox with bright orange fur and white chest, wearing a green explorer's vest with multiple pockets, a yellow bandana around the neck, carrying a small brown backpack, with large curious emerald eyes and a friendly smile, medium-sized with a fluffy tail, distinctive white-tipped ears, illustrated book style"
         }];
       }
     } // ✅ Fin du else (génération de personnage)
@@ -828,7 +828,7 @@ RULES:
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || 'Story';
 
-    const coverPrompt = `full body wide shot, storybook cover, ${styleInstructions.imageStyle}, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, vibrant colors, warm lighting, empty space at top for title`;
+    const coverPrompt = `full body wide shot, illustrated book cover, ${styleInstructions.imageStyle}, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, vibrant colors, warm lighting, empty space at top for title`;
 
     const teaserPrompt = `
 ⚠️⚠️⚠️ CRITICAL: You MUST write in ${language.toUpperCase()} language ONLY ⚠️⚠️⚠️
@@ -1028,7 +1028,7 @@ ${characterData.name} [action from the text], [environment matching text context
 
     const finalTitle = userTitle || `${characterData.name}'s Story`;
 
-    const coverPrompt = `full body wide shot, storybook cover, ${style.imageStyle}, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, vibrant colors, warm lighting, empty space at top for title`;
+    const coverPrompt = `full body wide shot, illustrated book cover, ${style.imageStyle}, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, vibrant colors, warm lighting, empty space at top for title`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️
