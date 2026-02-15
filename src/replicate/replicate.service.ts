@@ -803,7 +803,7 @@ RULES:
     console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES (3 EN PARALLÈLE) ==========`);
 
     const generatedPages = await this.mapWithConcurrency(validPages, 3, async (page: any) => {
-      const imagePrompt = `full body wide shot, ${allCharactersForImage}, ${page.sceneDescription}, ${styleInstructions.imageStyle}`;
+      const imagePrompt = `${styleInstructions.imageStyle}, full body wide shot, ${allCharactersForImage}, ${page.sceneDescription}`;
 
       console.log(`🖼️ Lancement génération image page ${page.pageNumber}/${validPages.length}...`);
 
@@ -813,7 +813,7 @@ RULES:
 
       return {
         page: page.pageNumber,
-        text: page.text,
+        text: page.text.trim(),
         imagePrompt,
         imageUrl,
       };
@@ -829,7 +829,7 @@ RULES:
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || 'Story';
 
-    const coverPrompt = `full body wide shot, ${allCharactersForImage}, friendly happy expression, centered composition, colorful background, vibrant warm lighting, illustrated book cover, ${styleInstructions.imageStyle}`;
+    const coverPrompt = `${styleInstructions.imageStyle}, illustrated book cover, full body wide shot, ${allCharactersForImage}, friendly happy expression, centered composition, colorful background, vibrant warm lighting`;
 
     const teaserPrompt = `
 ⚠️⚠️⚠️ CRITICAL: You MUST write in ${language.toUpperCase()} language ONLY ⚠️⚠️⚠️
@@ -1007,7 +1007,7 @@ ${characterData.name} [action from the text], [environment matching text context
         usedActions.add(actionMatch[1].toLowerCase());
       }
 
-      const imgPrompt = `full body wide shot, ${characterData.name} who is ${characterData.description}, ${sceneDescription}, ${style.imageStyle}`;
+      const imgPrompt = `${style.imageStyle}, full body wide shot, ${characterData.name} who is ${characterData.description}, ${sceneDescription}`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
@@ -1021,7 +1021,7 @@ ${characterData.name} [action from the text], [environment matching text context
       const buffer = await this.generateImage(imgPrompt, characterSeed, pageNum);
       const imageUrl = await this.saveImage(buffer, `page_${pageNum}.png`, storyId);
       console.log(`✅ Page ${pageNum} image générée`);
-      return { page: pageNum, text, imagePrompt: imgPrompt, imageUrl };
+      return { page: pageNum, text: text.trim(), imagePrompt: imgPrompt, imageUrl };
     });
     generatedPages.sort((a, b) => a.page - b.page).forEach(p => pages.push(p));
 
@@ -1029,7 +1029,7 @@ ${characterData.name} [action from the text], [environment matching text context
 
     const finalTitle = userTitle || `${characterData.name}'s Story`;
 
-    const coverPrompt = `full body wide shot, ${characterData.name} who is ${characterData.description}, friendly happy expression, centered composition, colorful background, vibrant warm lighting, illustrated book cover, ${style.imageStyle}`;
+    const coverPrompt = `${style.imageStyle}, illustrated book cover, full body wide shot, ${characterData.name} who is ${characterData.description}, friendly happy expression, centered composition, colorful background, vibrant warm lighting`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️
