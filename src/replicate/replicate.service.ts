@@ -546,7 +546,7 @@ RETURN ONLY VALID JSON (no markdown, no text before/after):
   "pages": [
     {
       "pageNumber": 1,
-      "text": "Narration in ${language} (<${ageInstructions.maxChars} chars).\\n« Dialogue here ! » dit ${mainCharacter.name}.",
+      "text": "Narration in ${language} (<${ageInstructions.maxChars} chars).\\n« Dialogue here ! » [speaker verb in ${language}] ${mainCharacter.name}.",
       "sceneDescription": "${mainCharacter.name} [unique action verb], [3+ environment elements], [objects], [emotion/expression], [composition], [lighting], [wide/medium shot] (35-50 words, character name only, NO physical description)"
     }
   ]
