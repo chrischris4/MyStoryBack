@@ -3,7 +3,6 @@ import Replicate from 'replicate';
 import axios from 'axios';
 import { OpenAIService } from '../openai/openai.service';
 import { R2Service } from '../r2/r2.service';
-import sharp from 'sharp';
 
 type StoryPage = {
   page: number;
@@ -78,8 +77,8 @@ export class ReplicateService {
               aspect_ratio: "16:9",
               num_outputs: 1,
               seed: finalSeed,
-              output_format: "png",
-              output_quality: 90,
+              output_format: "webp",
+              output_quality: 85,
             },
           }
         );
@@ -523,7 +522,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name}` : ''}
 
 7. EMOTIONS MATCH: If text says "sad", scene shows sad expression (tearful, drooping). Happy text = smiling. Scared = wide eyes, tense.
 
-8. ENGAGEMENT: Only about HALF the pages should have dialogue (roughly ${Math.ceil(numberOfPages / 2)} pages out of ${numberOfPages}). The other pages are PURE NARRATION with NO dialogue at all. When dialogue is present, use French guillemets FOLLOWED BY speaker attribution IN ${language}: « Bonjour ! » dit ${mainCharacter.name}. The attribution verb (dit, s'exclame, murmure, said, exclaimed, whispered, etc.) MUST be in ${language} like the rest of the text.\\nAlways put dialogue on a NEW LINE after the narration (use \\n before «). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
+8. ENGAGEMENT: Only about HALF the pages should have dialogue (roughly ${Math.ceil(numberOfPages / 2)} pages out of ${numberOfPages}). The other pages are PURE NARRATION with NO dialogue at all. When dialogue is present, use the appropriate quotation marks for ${language} (« » for French/Spanish/Portuguese, " " for English/German, etc.) FOLLOWED BY speaker attribution in ${language}.\\nAlways put dialogue on a NEW LINE after the narration (use \\n before the opening quote). Add 1-2 onomatopoeia (Splash! Boom!). Convey positive value (friendship, courage, kindness).
 
 9. CONSISTENCY: Same universe throughout. Justified location changes. Consistent color palette/atmosphere.
 </critical_rules>
@@ -546,7 +545,7 @@ RETURN ONLY VALID JSON (no markdown, no text before/after):
   "pages": [
     {
       "pageNumber": 1,
-      "text": "Narration in ${language} (<${ageInstructions.maxChars} chars).\\n« Dialogue here ! » [speaker verb in ${language}] ${mainCharacter.name}.",
+      "text": "Narration in ${language} (<${ageInstructions.maxChars} chars).\\n[dialogue in quotes appropriate for ${language}] [speaker verb in ${language}] ${mainCharacter.name}.",
       "sceneDescription": "${mainCharacter.name} [unique action verb], [3+ environment elements], [objects], [emotion/expression], [composition], [lighting], [wide/medium shot] (35-50 words, character name only, NO physical description)"
     }
   ]
@@ -554,14 +553,14 @@ RETURN ONLY VALID JSON (no markdown, no text before/after):
 
 JSON RULES:
 - Use double quotes (") for keys/strings
-- Dialogue: use French guillemets « text » followed by speaker attribution in ${language} (+ character name) (with \\n before «)
+- Dialogue: use quotation marks appropriate for ${language} followed by speaker attribution in ${language} (+ character name) (with \\n before opening quote)
 - Line breaks ONLY allowed before « for dialogue
 - NO trailing commas
 </output_format>
 
 <verification>
 Before sending, check:
-☑ Text in ${language}? Each page unique? Characters by name only? 35+ words/scene? Emotions match? 2-3 dialogue pages with « » and \\n? Positive message? Full body visible? NO repetition? NO invented characters?
+☑ Text in ${language}? Each page unique? Characters by name only? 35+ words/scene? Emotions match? ~${Math.ceil(numberOfPages / 2)} dialogue pages with proper quotes and \\n? Positive message? Full body visible? NO repetition? NO invented characters?
 </verification>
 
 Generate ${numberOfPages} pages. NO "title" field.`.trim();
@@ -751,12 +750,20 @@ RULES:
           }
         } catch (err) {
           console.error(`❌ Erreur génération page ${i}:`, err.message);
-          // Créer une page de secours
+          // Créer une page de secours via un prompt simple
+          let fallbackText: string;
+          try {
+            fallbackText = await this.generateText(
+              `Write ONE short sentence (max ${ageInstructions.maxChars} chars) in ${language} for a storybook. Character: ${mainCharacter.name}. ${isLastPage ? 'This is the happy ending.' : 'The adventure continues.'} Return ONLY the sentence.`,
+              200,
+            );
+            fallbackText = fallbackText.trim().replace(/^["']|["']$/g, '');
+          } catch {
+            fallbackText = `${mainCharacter.name}...`;
+          }
           const fallbackPage = {
             pageNumber: i,
-            text: isLastPage
-              ? `${mainCharacter.name} rentre à la maison, heureux de sa belle journée.`
-              : `${mainCharacter.name} continue son aventure avec enthousiasme.`,
+            text: fallbackText,
             sceneDescription: isLastPage
               ? `${mainCharacter.name} walking happily toward a cozy home at sunset, warm golden light, peaceful atmosphere, satisfying ending scene, wide shot`
               : `${mainCharacter.name} exploring with excitement, colorful environment, adventure scene, wide shot showing full scene`
@@ -774,7 +781,7 @@ RULES:
     console.log(`\n🎨 ========== GÉNÉRATION DES ${validPages.length} IMAGES (PARALLÈLE) ==========`);
 
     const imagePromises = validPages.map((page: any) => {
-      const imagePrompt = `${styleInstructions.imageStyle}, ${allCharactersForImage}, ${page.sceneDescription}, full body visible head to feet, wide shot, detailed environment, no other characters`;
+      const imagePrompt = `full body wide shot, ${styleInstructions.imageStyle}, ${styleInstructions.characterStyle}, ${allCharactersForImage}, ${page.sceneDescription}, detailed environment`;
 
       console.log(`🖼️ Lancement génération image page ${page.pageNumber}/${validPages.length}...`);
 
@@ -803,7 +810,7 @@ RULES:
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || 'Story';
 
-    const coverPrompt = `${styleInstructions.imageStyle}, storybook cover, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title, no other characters`;
+    const coverPrompt = `full body wide shot, storybook cover, ${styleInstructions.imageStyle}, ${styleInstructions.characterStyle}, ${allCharactersForImage}, ${secondCharacter ? 'two characters together' : 'single character portrait'}, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, vibrant colors, warm lighting, empty space at top for title`;
 
     const teaserPrompt = `
 ⚠️⚠️⚠️ CRITICAL: You MUST write in ${language.toUpperCase()} language ONLY ⚠️⚠️⚠️
@@ -936,9 +943,10 @@ Example (adapt to ${language}):
     if (pageTexts.length < numberOfPages) {
       console.warn('⚠️ Extraction incomplète du plan. Génération page par page...');
       for (let i = 1; i <= numberOfPages; i++) {
-        const textPrompt = `Écris UNIQUEMENT le texte (pas de numéro) de la page ${i} sur ${numberOfPages} d'une histoire pour enfants (${ageInstructions.ageRange}) avec ${characterData.name}.
-Thème: "${prompt}".
-Maximum ${ageInstructions.maxChars} caractères. ${ageInstructions.vocabulary} Action unique et différente.`;
+        const textPrompt = `Write ONLY the text (no page number) for page ${i} of ${numberOfPages} of a storybook (${ageInstructions.ageRange}) with ${characterData.name}.
+Theme: "${prompt}".
+Maximum ${ageInstructions.maxChars} characters. ${ageInstructions.vocabulary} Unique and different action.
+⚠️ LANGUAGE: Write in ${language} ONLY.`;
         const text = await this.generateText(textPrompt);
         pageTexts.push(text.trim());
       }
@@ -966,7 +974,7 @@ CRITICAL RULES:
 5. The scene must be a VISUAL TRANSLATION of the text
 6. Include environment details but only those that fit the text context
 7. MINIMUM 35 WORDS
-8. ANATOMY: If human character, they must have exactly 2 arms, 2 legs, 2 hands, no tail, no animal features. If animal, correct species anatomy
+8. ANATOMY: The character's anatomy must match their description exactly as provided
 
 ${usedActions.size > 0 ? `ALREADY USED ACTIONS (DO NOT REUSE): ${Array.from(usedActions).join(', ')}` : ''}
 
@@ -980,7 +988,7 @@ ${characterData.name} [action from the text], [environment matching text context
         usedActions.add(actionMatch[1].toLowerCase());
       }
 
-      const imgPrompt = `${style.imageStyle}, ${characterData.name} who is ${characterData.description}, ${sceneDescription}, full body visible head to feet, wide shot, detailed environment, no other characters`;
+      const imgPrompt = `full body wide shot, ${style.imageStyle}, ${style.characterStyle}, ${characterData.name} who is ${characterData.description}, ${sceneDescription}, detailed environment`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
@@ -1006,7 +1014,7 @@ ${characterData.name} [action from the text], [environment matching text context
 
     const finalTitle = userTitle || `Histoire de ${characterData.name}`;
 
-    const coverPrompt = `${style.imageStyle}, storybook cover, ${characterData.name} who is ${characterData.description}, ONLY this character visible, no other characters, single character portrait, friendly happy expression, dynamic adventurous pose, anatomically correct proportions, humans have exactly 2 arms 2 legs 2 hands no tail no animal features, animals have correct species anatomy, centered composition, colorful nature background, professional book cover design, vibrant colors, warm lighting, high quality illustration, empty space at top for title`;
+    const coverPrompt = `full body wide shot, storybook cover, ${style.imageStyle}, ${style.characterStyle}, ${characterData.name} who is ${characterData.description}, single character portrait, friendly happy expression, dynamic adventurous pose, centered composition, colorful nature background, vibrant colors, warm lighting, empty space at top for title`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️
@@ -1056,8 +1064,7 @@ Return ONLY the teaser text in ${language}.
     const key = storyId ? `story_${storyId}/${webpFileName}` : webpFileName;
 
     const buffer = Buffer.from(base64, 'base64');
-    const webpBuffer = await sharp(buffer).webp({ quality: 85 }).toBuffer();
 
-    return this.r2Service.upload(key, webpBuffer, 'image/webp');
+    return this.r2Service.upload(key, buffer, 'image/webp');
   }
 }
