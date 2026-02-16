@@ -355,23 +355,23 @@ export class ReplicateService {
     switch (style) {
       case 'CLASSIQUE':
         return {
-          characterStyle: 'cartoon style, bold clean outlines, flat vibrant colors, smooth shading, Pixar Disney inspired, expressive characters, bright and cheerful',
-          imageStyle: 'cartoon illustration, bold outlines, flat vibrant saturated colors, smooth cel shading, bright lighting, clean vector-like shapes',
+          characterStyle: 'cartoon style, bold clean outlines, flat vibrant colors, smooth shading, Pixar Disney inspired, expressive characters, bright and cheerful, children book illustration, NOT photorealistic',
+          imageStyle: 'cartoon illustration for children, bold outlines, flat vibrant saturated colors, smooth cel shading, bright lighting, clean vector-like shapes, NOT photorealistic, NOT realistic',
         };
       case 'WATERCOLOR':
         return {
-          characterStyle: 'soft watercolor painting style, delicate brushstrokes, gentle color blending, dreamy and ethereal, hand-painted look',
-          imageStyle: 'soft watercolor, dreamy atmosphere, translucent washes, gentle pastels',
+          characterStyle: 'soft watercolor painting style, delicate brushstrokes, gentle color blending, dreamy and ethereal, hand-painted look, children book illustration, NOT photorealistic',
+          imageStyle: 'soft watercolor children book illustration, dreamy atmosphere, translucent washes, gentle pastels, hand-painted look, NOT photorealistic, NOT realistic',
         };
       case 'MANGA':
         return {
-          characterStyle: 'manga/anime art style, clean lines, expressive eyes, Japanese comic book style, vibrant colors, dynamic composition',
-          imageStyle: 'manga anime style, clean line art, vibrant colors, cel-shaded',
+          characterStyle: 'manga/anime art style, clean lines, expressive eyes, Japanese comic book style, vibrant colors, dynamic composition, children book illustration, NOT photorealistic',
+          imageStyle: 'manga anime style children book illustration, clean line art, vibrant colors, cel-shaded, NOT photorealistic, NOT realistic',
         };
       default: // UNDEFINED
         return {
-          characterStyle: 'illustrated book style, colorful and engaging',
-          imageStyle: 'colorful illustrated book style, warm and inviting',
+          characterStyle: 'children book illustration style, colorful and engaging, NOT photorealistic',
+          imageStyle: 'colorful children book illustration, warm and inviting, NOT photorealistic, NOT realistic',
         };
     }
   }
@@ -527,11 +527,9 @@ Retourne UNIQUEMENT un JSON :
     const mainImageDesc = mainCharacter.description;
     const secondImageDesc = secondCharacter ? secondCharacter.description : '';
 
-    // 🐾 Renforcement anti-anthropomorphisme pour les animaux
+    // 🐾 Renforcement simple anti-anthropomorphisme pour les animaux
     const hasAnimalCharacter = charactersData.some(c => this.isAnimalCharacter(c));
-    const animalPostureRule = hasAnimalCharacter
-      ? ', natural animal posture on all fours, never standing upright like a human, no human gestures, no hands'
-      : '';
+    const animalPostureRule = hasAnimalCharacter ? ', real animal, not anthropomorphic' : '';
 
     const allCharactersForImage = secondCharacter
       ? `exactly two characters close together in the center: first character is ${mainImageDesc}, second character is ${secondImageDesc}${animalPostureRule}`
@@ -859,7 +857,12 @@ RULES:
     const generatedPages = await this.mapWithConcurrency(validPages, 3, async (page: any) => {
       // Nettoyer les noms de personnages du sceneDescription pour éviter duplication par l'IA d'image
       const cleanedScene = this.cleanSceneForImagePrompt(page.sceneDescription, characterNames);
-      const imagePrompt = `${styleInstructions.imageStyle}, full body wide shot, ${allCharactersForImage}, ${cleanedScene}, ${compositionRules}, ${styleInstructions.imageStyle}`;
+      // 📷 Dernière page = face caméra, autres pages = en action
+      const isLastPage = page.pageNumber === numberOfPages;
+      const cameraDirection = isLastPage
+        ? 'characters facing the viewer, looking at camera'
+        : 'characters in action, not looking at camera';
+      const imagePrompt = `${styleInstructions.imageStyle}, full body wide shot, ${allCharactersForImage}, ${cleanedScene}, ${cameraDirection}, ${compositionRules}, ${styleInstructions.imageStyle}`;
 
       // 🔍 LOG: Prompt image complet envoyé à Replicate
       console.log(`\n🔍 ===== PAGE ${page.pageNumber} — PROMPT IMAGE =====`);
@@ -892,7 +895,7 @@ RULES:
     // ✅ Étape 4+5 : Générer COUVERTURE + TEASER en parallèle
     const finalTitle = userTitle || 'Story';
 
-    const coverPrompt = `${styleInstructions.imageStyle}, upper body portrait, ${allCharactersForImage}, friendly happy expression, centered framing, characters close together, colorful background, vibrant warm lighting, ${compositionRules}, ${styleInstructions.imageStyle}`;
+    const coverPrompt = `${styleInstructions.imageStyle}, upper body portrait, ${allCharactersForImage}, facing the viewer, looking at camera, friendly happy expression, centered framing, characters close together, colorful background, vibrant warm lighting, ${compositionRules}, ${styleInstructions.imageStyle}`;
 
     console.log(`\n🔍 ===== COVER — PROMPT IMAGE =====`);
     console.log(`🔍 COVER PROMPT: ${coverPrompt}`);
@@ -1079,8 +1082,13 @@ OUTPUT FORMAT:
       // Nettoyer le nom du personnage de la sceneDescription pour éviter duplication
       const cleanedScene = this.cleanSceneForImagePrompt(sceneDescription, [characterData.name]);
       const isAnimal = this.isAnimalCharacter(characterData);
-      const animalRule = isAnimal ? ', natural animal posture on all fours, never standing upright like a human, no human gestures' : '';
-      const imgPrompt = `${style.imageStyle}, full body wide shot, single character only in the foreground, ${characterData.description}${animalRule}, ${cleanedScene}, only this character in the foreground, any other figures must be tiny blurred and far in the background, ${style.imageStyle}`;
+      const animalRule = isAnimal ? ', real animal, not anthropomorphic' : '';
+      // 📷 Dernière page = face caméra, autres pages = en action
+      const isLastPage = i === numberOfPages;
+      const cameraDir = isLastPage
+        ? 'character facing the viewer, looking at camera'
+        : 'character in action, not looking at camera';
+      const imgPrompt = `${style.imageStyle}, full body wide shot, single character only in the foreground, ${characterData.description}${animalRule}, ${cleanedScene}, ${cameraDir}, only this character in the foreground, any other figures must be tiny blurred and far in the background, ${style.imageStyle}`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
@@ -1103,8 +1111,8 @@ OUTPUT FORMAT:
     const finalTitle = userTitle || `${characterData.name}'s Story`;
 
     const isAnimalCover = this.isAnimalCharacter(characterData);
-    const animalCoverRule = isAnimalCover ? ', natural animal posture, never standing upright like a human' : '';
-    const coverPrompt = `${style.imageStyle}, upper body portrait, single character only in the foreground, ${characterData.description}${animalCoverRule}, friendly happy expression, centered framing, colorful background, vibrant warm lighting, only this character in the foreground, any other figures must be tiny blurred and far in the background, ${style.imageStyle}`;
+    const animalCoverRule = isAnimalCover ? ', real animal, not anthropomorphic' : '';
+    const coverPrompt = `${style.imageStyle}, upper body portrait, single character only in the foreground, ${characterData.description}${animalCoverRule}, facing the viewer, looking at camera, friendly happy expression, centered framing, colorful background, vibrant warm lighting, only this character in the foreground, any other figures must be tiny blurred and far in the background, ${style.imageStyle}`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️

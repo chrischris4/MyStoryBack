@@ -619,19 +619,18 @@ export class StoryService {
   }
 
   /**
-   * Construit une description détaillée du personnage pour l'IA
-   * ⚠️ La description utilisateur est en PREMIER (plus de poids pour l'IA d'image)
+   * Construit une description du personnage pour l'IA d'image
+   * ⚠️ Description utilisateur EN PREMIER + type simple (human / animalType)
    */
   private buildCharacterDescription(character: any): string {
     const parts: string[] = [];
 
-    // 1. ⚠️ Description utilisateur EN PREMIER — utilisée telle quelle, peu importe la langue
-    //    Les premiers tokens ont plus de poids pour les modèles d'image (Flux/T5)
+    // 1. ⚠️ Description utilisateur EN PREMIER — telle quelle, peu importe la langue
     if (character.description) {
       parts.push(character.description);
     }
 
-    // 2. Ajouter les ancres structurées pour la cohérence visuelle
+    // 2. Identifier simplement le type — l'IA sait dessiner un chien ou un humain
     if (character.type === 'HUMAN') {
       let ageLabel = 'person';
       if (character.age) {
@@ -643,16 +642,7 @@ export class StoryService {
         else if (character.age <= 60) ageLabel = 'adult';
         else ageLabel = 'elderly person';
       }
-
-      let ageVisualCues = '';
-      if (character.age) {
-        if (character.age <= 2) ageVisualCues = ', very small body, chubby cheeks, round face, tiny hands';
-        else if (character.age <= 5) ageVisualCues = ', small body, round face, short stature';
-        else if (character.age <= 12) ageVisualCues = ', child-sized body, youthful face';
-        else if (character.age >= 60) ageVisualCues = ', wrinkled face, gray hair, aged appearance';
-      }
-
-      parts.push(`${ageLabel} human${character.age ? ` (${character.age} years old)` : ''}${character.gender ? `, ${character.gender}` : ''}${ageVisualCues}`);
+      parts.push(`human ${ageLabel}${character.age ? ` (${character.age} years old)` : ''}${character.gender ? `, ${character.gender}` : ''}`);
 
       const appearance: string[] = [];
       if (character.skinColor) appearance.push(`${character.skinColor} skin`);
@@ -669,9 +659,7 @@ export class StoryService {
         OLD: 'elderly',
       };
       const ageStr = character.animalAge ? `${animalAgeMap[character.animalAge] || character.animalAge} ` : '';
-
-      // Ancres animales FORTES — anti-anthropomorphisme
-      parts.push(`a real ${ageStr}${animalType}${character.gender ? `, ${character.gender}` : ''}, realistic animal anatomy, quadruped, four legs, paws, animal snout, natural animal posture on all fours, never standing upright like a human, never using hands`);
+      parts.push(`a real ${ageStr}${animalType}${character.gender ? `, ${character.gender}` : ''}, not anthropomorphic`);
       if (character.furColor) parts.push(`${character.furColor} fur`);
     }
 
