@@ -538,7 +538,9 @@ Retourne UNIQUEMENT un JSON :
       : `single character only in the foreground, ${mainImageDesc}${animalPostureRule}`;
 
     // 🎯 Règles de composition pour les prompts image
-    const compositionRules = 'only these characters in the foreground, any other figures must be tiny blurred and far in the background';
+    // Les personnages principaux (fournis par l'user) sont au premier plan
+    // Les personnages secondaires (mentionnés dans l'histoire) peuvent apparaître mais en retrait
+    const compositionRules = 'main characters prominent in the foreground, any secondary story characters can appear but smaller and less detailed';
 
     // 🎲 Seed fixe pour cohérence du personnage
     const characterSeed = Math.floor(Math.random() * 1000000);
@@ -555,7 +557,7 @@ Retourne UNIQUEMENT un JSON :
 <characters>
 Main: ${mainCharacter.name}
 ${secondCharacter ? `Secondary: ${secondCharacter.name}` : ''}
-⚠️ Only these characters exist in the story. No other people, animals, or creatures.
+These are the MAIN characters (visual focus). The story MAY include other secondary characters if the theme mentions them (e.g. a hermit, a fairy, a villager). Secondary characters should be described in sceneDescription but with less detail than the main characters.
 </characters>
 
 <theme>"${prompt}"</theme>
@@ -566,7 +568,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name}` : ''}
 
 2. VISUAL CONSISTENCY: Focus the sceneDescription ONLY on the ACTION, ENVIRONMENT, COMPOSITION, and LIGHTING. ⚠️ NEVER include character names in sceneDescription — character visuals are injected separately. Use generic references like "the character", "they", "the two characters" instead. FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED — their age NEVER changes throughout the story.${secondCharacter ? ` EXACTLY TWO characters in each scene. Each appears ONCE — never duplicate a character. Refer to them as "the first character" and "the second character".` : ''}
 
-3. SCENE MATCHES TEXT: sceneDescription illustrates ONLY what's in "text". Each character appears ONCE per scene. NEVER invent or add any character not listed in <characters>. The sceneDescription must NEVER mention other people, animals, or creatures — the scene contains ONLY the named characters and the environment.
+3. SCENE MATCHES TEXT: sceneDescription illustrates ONLY what's in "text". Main characters appear ONCE per scene. If the story theme introduces secondary characters (e.g. a hermit, a fairy, a shopkeeper), they CAN appear in the sceneDescription when relevant to the scene. Describe secondary characters briefly (age, clothing, key feature) so the image AI can render them. Main characters remain the visual FOCUS.
 
 4. ZERO REPETITION: Each page = ONE new event. NEVER repeat same action/object across pages. Ask: "Did this already happen? Does this advance the story?"
 
@@ -591,7 +593,7 @@ ${secondCharacter ? `Secondary: ${secondCharacter.name}` : ''}
 - Text not in ${language} or >${ageInstructions.maxChars} chars
 - Repeated actions/events across pages
 - SceneDescription <35 words
-- sceneDescription mentioning ANY person, animal, or creature not listed in <characters>
+- sceneDescription adding random characters NOT mentioned in the theme or text
 - Emotion mismatch between text and scene
 - No dialogue anywhere in the story
 - Dialogue on EVERY page (must be ~50% narration-only pages)
@@ -627,7 +629,7 @@ JSON RULES:
 
 <verification>
 Before sending, check:
-☑ Text in ${language}? Each page unique? NO character names in sceneDescription? 35+ words/scene? Emotions match? ~${Math.ceil(numberOfPages / 2)} dialogue pages with proper quotes and \\n? Positive message? Full body visible? NO repetition? NO invented characters?
+☑ Text in ${language}? Each page unique? NO main character names in sceneDescription? 35+ words/scene? Emotions match? ~${Math.ceil(numberOfPages / 2)} dialogue pages with proper quotes and \\n? Positive message? Full body visible? NO repetition? Secondary characters only if mentioned in theme?
 </verification>
 
 Generate ${numberOfPages} pages. NO "title" field.`.trim();
@@ -1059,9 +1061,9 @@ PAGE TEXT TO ILLUSTRATE: "${text}"
 
 CRITICAL RULES:
 1. ILLUSTRATE EXACTLY what the text says - nothing more, nothing less
-2. ONLY ${characterData.name} appears in the FOREGROUND. Any other characters/creatures must be small, blurred, in the FAR BACKGROUND only
-3. DO NOT add random animals, birds, butterflies, or other creatures in the foreground
-4. DO NOT add random people or characters in the foreground
+2. ${characterData.name} is the MAIN focus in the FOREGROUND
+3. If the text mentions secondary characters (e.g. a hermit, a fairy), include them in the scene but smaller and less detailed than the main character
+4. DO NOT add random characters not mentioned in the text
 5. The scene must be a VISUAL TRANSLATION of the text
 6. Include environment details but only those that fit the text context
 7. MINIMUM 35 WORDS
@@ -1090,7 +1092,7 @@ OUTPUT FORMAT:
       const cameraDir = isLastPage
         ? 'character facing the viewer, looking at camera'
         : 'character in action, not looking at camera';
-      const imgPrompt = `${style.imageStyle}, full body wide shot, single character only in the foreground, ${characterData.description}${animalRule}, ${cleanedScene}, ${cameraDir}, only this character in the foreground, any other figures must be tiny blurred and far in the background, ${style.imageStyle}`;
+      const imgPrompt = `${style.imageStyle}, full body wide shot, main character prominent in the foreground: ${characterData.description}${animalRule}, ${cleanedScene}, ${cameraDir}, main character as visual focus, secondary story characters can appear but smaller and less detailed, ${style.imageStyle}`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
@@ -1114,7 +1116,7 @@ OUTPUT FORMAT:
 
     const isAnimalCover = this.isAnimalCharacter(characterData);
     const animalCoverRule = isAnimalCover ? ', real animal, not anthropomorphic' : '';
-    const coverPrompt = `${style.imageStyle}, upper body portrait, single character only in the foreground, ${characterData.description}${animalCoverRule}, facing the viewer, looking at camera, friendly happy expression, centered framing, colorful background, vibrant warm lighting, only this character in the foreground, any other figures must be tiny blurred and far in the background, ${style.imageStyle}`;
+    const coverPrompt = `${style.imageStyle}, upper body portrait, main character prominent in the foreground: ${characterData.description}${animalCoverRule}, facing the viewer, looking at camera, friendly happy expression, centered framing, colorful background, vibrant warm lighting, ${style.imageStyle}`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️
