@@ -40,7 +40,7 @@ export class StoryService {
     }
 
     // ✅ Récupérer les personnages si fournis
-    let providedCharacters: { name: string; description: string }[] = [];
+    let providedCharacters: { name: string; description: string; type?: string }[] = [];
     if (characterIds && characterIds.length > 0) {
       const characters = await this.prisma.character.findMany({
         where: { id: { in: characterIds } },
@@ -57,10 +57,11 @@ export class StoryService {
         throw new ForbiddenException('Un ou plusieurs personnages ne vous appartiennent pas');
       }
 
-      // ✅ Construire les objets personnages avec nom et description
+      // ✅ Construire les objets personnages avec nom, description et type
       providedCharacters = characters.map(character => ({
         name: character.name,
         description: this.buildCharacterDescription(character),
+        type: character.type,
       }));
     }
 
@@ -119,7 +120,7 @@ export class StoryService {
     numberOfPages: number,
     style: StoryStyles,
     language: string,
-    providedCharacters: { name: string; description: string }[],
+    providedCharacters: { name: string; description: string; type?: string }[],
     ageGroup: AgeGroup,
     isFirstStory: boolean,
   ): Promise<void> {
@@ -619,12 +620,19 @@ export class StoryService {
 
   /**
    * Construit une description détaillée du personnage pour l'IA
+   * ⚠️ La description utilisateur est en PREMIER (plus de poids pour l'IA d'image)
    */
   private buildCharacterDescription(character: any): string {
     const parts: string[] = [];
 
+    // 1. ⚠️ Description utilisateur EN PREMIER — utilisée telle quelle, peu importe la langue
+    //    Les premiers tokens ont plus de poids pour les modèles d'image (Flux/T5)
+    if (character.description) {
+      parts.push(character.description);
+    }
+
+    // 2. Ajouter les ancres structurées pour la cohérence visuelle
     if (character.type === 'HUMAN') {
-      // Déterminer la tranche d'âge pour une description réaliste
       let ageLabel = 'person';
       if (character.age) {
         if (character.age <= 2) ageLabel = 'baby';
@@ -636,8 +644,6 @@ export class StoryService {
         else ageLabel = 'elderly person';
       }
 
-      // Flux/T5 donne plus de poids aux premiers tokens — type + âge en premier
-      // Ajouter des indices visuels corporels pour que l'IA respecte l'âge
       let ageVisualCues = '';
       if (character.age) {
         if (character.age <= 2) ageVisualCues = ', very small body, chubby cheeks, round face, tiny hands';
@@ -645,21 +651,15 @@ export class StoryService {
         else if (character.age <= 12) ageVisualCues = ', child-sized body, youthful face';
         else if (character.age >= 60) ageVisualCues = ', wrinkled face, gray hair, aged appearance';
       }
-      // Ancres positives pour anatomie humaine réaliste
-      parts.push(`a ${ageLabel} human${character.age ? ` (${character.age} years old)` : ''}${character.gender ? `, ${character.gender}` : ''}${ageVisualCues}, human anatomy, five fingers on each hand, human skin, standing upright on two legs`);
+
+      parts.push(`${ageLabel} human${character.age ? ` (${character.age} years old)` : ''}${character.gender ? `, ${character.gender}` : ''}${ageVisualCues}`);
 
       const appearance: string[] = [];
       if (character.skinColor) appearance.push(`${character.skinColor} skin`);
       if (character.hairColor) appearance.push(`${character.hairColor} hair`);
       if (character.eyeColor) appearance.push(`${character.eyeColor} eyes`);
-
-      if (appearance.length > 0) {
-        parts.push(`with ${appearance.join(', ')}`);
-      }
-
-      if (character.clothing) {
-        parts.push(`wearing ${character.clothing}`);
-      }
+      if (appearance.length > 0) parts.push(appearance.join(', '));
+      if (character.clothing) parts.push(`wearing ${character.clothing}`);
 
     } else if (character.type === 'ANIMAL') {
       const animalType = character.animalType || 'animal';
@@ -670,20 +670,11 @@ export class StoryService {
       };
       const ageStr = character.animalAge ? `${animalAgeMap[character.animalAge] || character.animalAge} ` : '';
 
-      // Ancres positives pour anatomie animale réaliste — insister lourdement
-      // "quadruped" décrit l'anatomie sans forcer une pose spécifique
-      parts.push(`a real ${ageStr}${animalType}${character.gender ? `, ${character.gender}` : ''}, real animal, realistic animal anatomy, quadruped, four legs, paws with paw pads, animal snout, animal proportions`);
-
-      if (character.furColor) {
-        parts.push(`with ${character.furColor} fur`);
-      }
+      // Ancres animales FORTES — anti-anthropomorphisme
+      parts.push(`a real ${ageStr}${animalType}${character.gender ? `, ${character.gender}` : ''}, realistic animal anatomy, quadruped, four legs, paws, animal snout, natural animal posture on all fours, never standing upright like a human, never using hands`);
+      if (character.furColor) parts.push(`${character.furColor} fur`);
     }
 
-    // Ajouter la description personnalisée si elle existe
-    if (character.description) {
-      parts.push(`. ${character.description}`);
-    }
-
-    return parts.join(' ');
+    return parts.join(', ');
   }
 }

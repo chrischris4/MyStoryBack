@@ -149,13 +149,12 @@ export class ReplicateService {
   }
 
   // ======================================================
-  // 🎨 Extrait la description visuelle structurée (anglais)
-  //    en supprimant le texte libre de l'utilisateur (souvent en français)
-  //    Le texte libre est ajouté après " . " dans buildCharacterDescription
+  // 🐾 Vérifie si un personnage est un animal (pour posture)
   // ======================================================
-  private getImageDescription(fullDescription: string): string {
-    const dotIndex = fullDescription.indexOf(' . ');
-    return dotIndex !== -1 ? fullDescription.substring(0, dotIndex).trim() : fullDescription;
+  private isAnimalCharacter(character: { name: string; description: string; type?: string }): boolean {
+    if (character.type === 'ANIMAL') return true;
+    // Fallback: détecter via la description si type non fourni
+    return /\b(a real |real animal|quadruped|four legs|paws|animal snout)\b/i.test(character.description);
   }
 
   // ======================================================
@@ -356,8 +355,8 @@ export class ReplicateService {
     switch (style) {
       case 'CLASSIQUE':
         return {
-          characterStyle: 'classic illustrated book style, gouache painting, warm and friendly, hand-drawn quality',
-          imageStyle: 'gouache illustration, vivid colors, clean outlines, warm lighting',
+          characterStyle: 'cartoon style, bold clean outlines, flat vibrant colors, smooth shading, Pixar Disney inspired, expressive characters, bright and cheerful',
+          imageStyle: 'cartoon illustration, bold outlines, flat vibrant saturated colors, smooth cel shading, bright lighting, clean vector-like shapes',
         };
       case 'WATERCOLOR':
         return {
@@ -435,7 +434,7 @@ export class ReplicateService {
     style?: string,
     userTitle?: string,
     language: string = 'french',
-    providedCharacters?: { name: string; description: string }[],
+    providedCharacters?: { name: string; description: string; type?: string }[],
     ageGroup: string = 'PRESCHOOL', // ✅ Tranche d'âge cible
   ): Promise<StoryResult> {
 
@@ -524,13 +523,19 @@ Retourne UNIQUEMENT un JSON :
     const secondCharacter = charactersData[1]; // Deuxième personnage (optionnel)
 
     // ✅ Description combinée pour les prompts d'images
-    // On utilise getImageDescription() pour ne garder que la partie visuelle anglaise
-    const mainImageDesc = this.getImageDescription(mainCharacter.description);
-    const secondImageDesc = secondCharacter ? this.getImageDescription(secondCharacter.description) : '';
+    // On utilise la description COMPLÈTE (incluant la description utilisateur telle quelle)
+    const mainImageDesc = mainCharacter.description;
+    const secondImageDesc = secondCharacter ? secondCharacter.description : '';
+
+    // 🐾 Renforcement anti-anthropomorphisme pour les animaux
+    const hasAnimalCharacter = charactersData.some(c => this.isAnimalCharacter(c));
+    const animalPostureRule = hasAnimalCharacter
+      ? ', natural animal posture on all fours, never standing upright like a human, no human gestures, no hands'
+      : '';
 
     const allCharactersForImage = secondCharacter
-      ? `exactly two characters close together in the center: first character is ${mainImageDesc}, second character is ${secondImageDesc}`
-      : `single character only in the foreground, ${mainImageDesc}`;
+      ? `exactly two characters close together in the center: first character is ${mainImageDesc}, second character is ${secondImageDesc}${animalPostureRule}`
+      : `single character only in the foreground, ${mainImageDesc}${animalPostureRule}`;
 
     // 🎯 Règles de composition pour les prompts image
     const compositionRules = 'only these characters in the foreground, any other figures must be tiny blurred and far in the background';
@@ -1073,8 +1078,9 @@ OUTPUT FORMAT:
 
       // Nettoyer le nom du personnage de la sceneDescription pour éviter duplication
       const cleanedScene = this.cleanSceneForImagePrompt(sceneDescription, [characterData.name]);
-      const charImageDesc = this.getImageDescription(characterData.description);
-      const imgPrompt = `${style.imageStyle}, full body wide shot, single character only in the foreground, ${charImageDesc}, ${cleanedScene}, only this character in the foreground, any other figures must be tiny blurred and far in the background, ${style.imageStyle}`;
+      const isAnimal = this.isAnimalCharacter(characterData);
+      const animalRule = isAnimal ? ', natural animal posture on all fours, never standing upright like a human, no human gestures' : '';
+      const imgPrompt = `${style.imageStyle}, full body wide shot, single character only in the foreground, ${characterData.description}${animalRule}, ${cleanedScene}, only this character in the foreground, any other figures must be tiny blurred and far in the background, ${style.imageStyle}`;
 
       sceneData.push({ pageNum: i, text, imgPrompt });
     }
@@ -1096,8 +1102,9 @@ OUTPUT FORMAT:
 
     const finalTitle = userTitle || `${characterData.name}'s Story`;
 
-    const charImageDescCover = this.getImageDescription(characterData.description);
-    const coverPrompt = `${style.imageStyle}, upper body portrait, single character only in the foreground, ${charImageDescCover}, friendly happy expression, centered framing, colorful background, vibrant warm lighting, only this character in the foreground, any other figures must be tiny blurred and far in the background, ${style.imageStyle}`;
+    const isAnimalCover = this.isAnimalCharacter(characterData);
+    const animalCoverRule = isAnimalCover ? ', natural animal posture, never standing upright like a human' : '';
+    const coverPrompt = `${style.imageStyle}, upper body portrait, single character only in the foreground, ${characterData.description}${animalCoverRule}, friendly happy expression, centered framing, colorful background, vibrant warm lighting, only this character in the foreground, any other figures must be tiny blurred and far in the background, ${style.imageStyle}`;
 
     const teaserPrompt = `
 ⚠️ CRITICAL: Write in ${language.toUpperCase()} language ONLY ⚠️

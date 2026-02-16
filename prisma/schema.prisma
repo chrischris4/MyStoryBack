@@ -95,23 +95,19 @@ enum CharacterType {
 
 model Character {
   id          Int           @id @default(autoincrement())
-  name        String // Nom du personnage (ex: "Milo le chat")
-  description String        @db.Text // Description générée pour l'IA
-  imageUrl    String? // Image de référence (optionnel)
-  type        CharacterType // HUMAN ou ANIMAL
-  age         Int? // Âge du personnage
-  gender      String? // 'MALE' ou 'FEMALE'
-  animalAge   String? // 'YOUNG', 'ADULT', 'OLD'
-  // Champs pour humains
-  skinColor   String? // Couleur de peau
-  hairColor   String? // Couleur des cheveux
-  eyeColor    String? // Couleur des yeux
-  clothing    String? // Vêtements
-
-  // Champs pour animaux
-  animalType String? // Type d'animal (chat, chien, lapin...)
-  furColor   String? // Couleur du pelage
-
+  name        String
+  description String        @db.Text
+  imageUrl    String?
+  type        CharacterType
+  age         Int?
+  gender      String?
+  animalAge   String?
+  skinColor   String?
+  hairColor   String?
+  eyeColor    String?
+  clothing    String?
+  animalType String?
+  furColor   String?
   userId    Int
   user      User     @relation(fields: [userId], references: [id])
   stories   StoryCharacter[] // Relation many-to-many via table de liaison
