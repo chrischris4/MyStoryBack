@@ -57,7 +57,7 @@ export class ReplicateService {
 
     while (retryCount < 5) { // max 5 tentatives (NSFW + rate limit combinés)
       try {
-        console.log('📤 Envoi requête à Replicate (Flux Schnell)...');
+        console.log('📤 Envoi requête à Replicate (Flux Dev)...');
         console.log(`📝 Prompt: ${prompt.substring(0, 150)}...`);
 
         // 🎲 Seed pour cohérence
@@ -68,9 +68,9 @@ export class ReplicateService {
 
         console.log(`🎲 Seed: ${finalSeed}`);
 
-        // 🎨 Modèle Flux Schnell - Rapide et économique ($0.003/image)
+        // 🎨 Modèle Flux Dev - Meilleure qualité et fidélité au prompt (~$0.025/image)
         const output = await this.replicate.run(
-          "black-forest-labs/flux-schnell",
+          "black-forest-labs/flux-dev",
           {
             input: {
               prompt: prompt,
@@ -79,6 +79,8 @@ export class ReplicateService {
               seed: finalSeed,
               output_format: "webp",
               output_quality: 85,
+              guidance: 3.5,
+              num_inference_steps: 28,
             },
           }
         );
