@@ -49,6 +49,7 @@ model User {
   sharedGroupStories  GroupStory[] // Histoires partagées dans des groupes
   characters          Character[] // Personnages créés par l'utilisateur
   unlockedChallenges  UserChallenge[] // Challenges débloqués
+  reports             Report[] // Signalements envoyés
 }
 
 //////////////////////
@@ -147,6 +148,7 @@ model Story {
   numberOfPages    Int              @default(0)
   isShared         Boolean          @default(false)
   isDeletedByOwner Boolean          @default(false) // Si true, l'histoire n'apparaît plus pour le créateur mais reste visible publiquement
+  reports          Report[] // Signalements reçus
   status           StoryStatus      @default(PENDING)
   failureReason    String?          @db.Text // Message d'erreur si génération échouée
   prompt           String?          @db.Text // Prompt utilisateur (pour retry)
@@ -380,4 +382,31 @@ enum InvitationStatus {
   PENDING // En attente de réponse
   ACCEPTED // Acceptée
   DECLINED // Refusée
+}
+
+//////////////////////
+// Signalement de stories
+//////////////////////
+
+model Report {
+  id        Int          @id @default(autoincrement())
+  user      User         @relation(fields: [userId], references: [id])
+  userId    Int
+  story     Story        @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  storyId   Int
+  reason    ReportReason
+  message   String?      @db.Text // Détail optionnel
+  createdAt DateTime     @default(now())
+
+  @@unique([userId, storyId]) // Un user ne peut signaler une story qu'une seule fois
+  @@index([storyId])
+  @@index([userId])
+}
+
+enum ReportReason {
+  INAPPROPRIATE // Contenu inapproprié
+  OFFENSIVE     // Contenu offensant
+  SPAM          // Spam
+  COPYRIGHT     // Violation de droits d'auteur
+  OTHER         // Autre
 }

@@ -19,11 +19,12 @@ import { GroupModule } from './group/group.module';
 import { UserModule } from './user/user.module';
 import { CharacterModule } from './character/character.module';
 import { ChallengeModule } from './challenge/challenge.module';
+import { ReportModule } from './report/report.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { R2Module } from './r2/r2.module';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), R2Module, StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule, OpenAIModule, GroupModule, UserModule, CharacterModule, ChallengeModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), R2Module, StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule, OpenAIModule, GroupModule, UserModule, CharacterModule, ChallengeModule, ReportModule],
   controllers: [AppController],
   providers: [
     AppService,
