@@ -285,6 +285,15 @@ export class StoryService {
             }
           }
         },
+        groupStories: {
+          include: {
+            group: {
+              include: {
+                members: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -292,12 +301,26 @@ export class StoryService {
       throw new NotFoundException(`Story avec l'ID ${storyId} introuvable`);
     }
 
-    // Vérifier que l'utilisateur est le propriétaire
-    if (story.userId !== userId) {
-      throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
+    // Propriétaire → toujours OK
+    if (story.userId === userId) {
+      return story;
     }
 
-    return story;
+    // Story partagée publiquement → OK
+    if (story.isShared) {
+      return story;
+    }
+
+    // Membre d'un groupe où la story est partagée → OK
+    const isInSharedGroup = story.groupStories.some((gs) =>
+      gs.group.members.some((member) => member.userId === userId)
+    );
+
+    if (isInSharedGroup) {
+      return story;
+    }
+
+    throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
   }
 
   /**
