@@ -17,6 +17,35 @@ import { StoryStyles, AgeGroup } from 'generated/prisma/client';
 export class StoryController {
   constructor(private readonly storyService: StoryService) { }
 
+  @Post('test')
+  async createTestStory(
+    @CurrentUser() user: any,
+    @Body() body: {
+      title: string;
+      prompt: string;
+      numberOfPages: number;
+      style?: StoryStyles;
+      language?: string;
+      characterIds?: number[];
+      ageGroup?: AgeGroup;
+    }
+  ) {
+    if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
+
+    const numberOfPages = Math.min(body.numberOfPages, 12);
+
+    return this.storyService.createTestStory(
+      user.userId,
+      body.title,
+      body.prompt,
+      numberOfPages,
+      body.style ?? StoryStyles.UNDEFINED,
+      body.language ?? 'french',
+      body.characterIds,
+      body.ageGroup ?? AgeGroup.PRESCHOOL,
+    );
+  }
+
   @Post('create')
   async createStory(
     @CurrentUser() user: any,

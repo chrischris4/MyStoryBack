@@ -619,6 +619,92 @@ export class StoryService {
   }
 
   /**
+   * Crée une histoire fictive sans appeler les IA — pour les sessions de test.
+   * Toujours la même histoire avec des pages et images en dur.
+   * Pas de déduction de StoryCoin.
+   */
+  async createTestStory(
+    userId: number,
+    title: string,
+    prompt: string,
+    numberOfPages: number,
+    style: StoryStyles = StoryStyles.UNDEFINED,
+    language = 'french',
+    characterIds?: number[],
+    ageGroup: AgeGroup = AgeGroup.PRESCHOOL,
+  ) {
+    const HARDCODED_COVER = 'https://picsum.photos/seed/mystory-cover/768/1024';
+    const HARDCODED_DESCRIPTION = "Il était une fois une merveilleuse aventure dans un monde enchanté, où tout était possible et la magie flottait dans l'air.";
+
+    const HARDCODED_PAGES = [
+      { text: "Il était une fois, dans une grande forêt enchantée, un petit lapin curieux nommé Léo.", imageUrl: 'https://picsum.photos/seed/mystory-p1/1280/720' },
+      { text: "Un matin, Léo découvrit une mystérieuse porte cachée derrière un vieux chêne.", imageUrl: 'https://picsum.photos/seed/mystory-p2/1280/720' },
+      { text: "De l'autre côté de la porte se trouvait un jardin rempli de fleurs lumineuses.", imageUrl: 'https://picsum.photos/seed/mystory-p3/1280/720' },
+      { text: "Une petite fée apparut et dit : « Bienvenue, Léo ! Je t'attendais. »", imageUrl: 'https://picsum.photos/seed/mystory-p4/1280/720' },
+      { text: "Ensemble, ils traversèrent la rivière arc-en-ciel sur un bateau de feuilles.", imageUrl: 'https://picsum.photos/seed/mystory-p5/1280/720' },
+      { text: "Au sommet de la colline dorée, ils trouvèrent un coffre plein de bonbons magiques.", imageUrl: 'https://picsum.photos/seed/mystory-p6/1280/720' },
+      { text: "Chaque bonbon avait un goût différent : fraise, citron, myrtille et vanille.", imageUrl: 'https://picsum.photos/seed/mystory-p7/1280/720' },
+      { text: "Le soir venu, les étoiles formèrent des animaux dans le ciel pour les guider.", imageUrl: 'https://picsum.photos/seed/mystory-p8/1280/720' },
+      { text: "Léo et la fée dansèrent sous la lune jusqu'à ce que la nuit soit toute noire.", imageUrl: 'https://picsum.photos/seed/mystory-p9/1280/720' },
+      { text: "Au matin, Léo retrouva son chemin grâce à la carte tracée par les étoiles.", imageUrl: 'https://picsum.photos/seed/mystory-p10/1280/720' },
+      { text: "Il rentra chez lui le cœur plein de joie et de souvenirs merveilleux.", imageUrl: 'https://picsum.photos/seed/mystory-p11/1280/720' },
+      { text: "Et depuis ce jour, Léo savait que la magie existait vraiment. Fin.", imageUrl: 'https://picsum.photos/seed/mystory-p12/1280/720' },
+    ];
+
+    // Validation minimale des personnages (évite les erreurs FK)
+    if (characterIds && characterIds.length > 0) {
+      const characters = await this.prisma.character.findMany({
+        where: { id: { in: characterIds } },
+        select: { id: true, userId: true },
+      });
+      if (characters.length !== characterIds.length) {
+        throw new NotFoundException('Un ou plusieurs personnages introuvables');
+      }
+      const unauthorized = characters.find(c => c.userId !== userId);
+      if (unauthorized) {
+        throw new ForbiddenException('Un ou plusieurs personnages ne vous appartiennent pas');
+      }
+    }
+
+    // Créer la story directement en COMPLETED (pas de PENDING, pas d'IA)
+    const story = await this.prisma.story.create({
+      data: {
+        title,
+        userId,
+        style,
+        ageGroup,
+        language,
+        numberOfPages,
+        isShared: false,
+        status: StoryStatus.COMPLETED,
+        prompt,
+        coverUrl: HARDCODED_COVER,
+        description: HARDCODED_DESCRIPTION,
+        characters: characterIds && characterIds.length > 0 ? {
+          create: characterIds.map(characterId => ({ characterId })),
+        } : undefined,
+      },
+    });
+
+    // Insérer les pages en dur (on boucle si numberOfPages > 12)
+    const pagesToCreate = Array.from({ length: numberOfPages }, (_, i) => {
+      const hardcoded = HARDCODED_PAGES[i % HARDCODED_PAGES.length];
+      return {
+        storyId: story.id,
+        pageIndex: i + 1,
+        text: hardcoded.text,
+        imageUrl: hardcoded.imageUrl,
+      };
+    });
+
+    await this.prisma.page.createMany({ data: pagesToCreate });
+
+    this.logger.log(`🧪 Test story #${story.id} créée en dur pour user #${userId}`);
+
+    return { storyId: story.id, status: 'COMPLETED' };
+  }
+
+  /**
    * Construit une description du personnage pour l'IA d'image
    * ⚠️ Description utilisateur EN PREMIER + type simple (human / animalType)
    */
