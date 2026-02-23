@@ -215,8 +215,8 @@ export class GroupService {
     if (dto.userId) {
       inviteeId = dto.userId;
     } else if (dto.name) {
-      const profil = await this.prisma.profil.findUnique({
-        where: { name: dto.name },
+      const profil = await this.prisma.profil.findFirst({
+        where: { name: { equals: dto.name, mode: 'insensitive' } },
         include: { user: true },
       });
       if (!profil || !profil.user) {
