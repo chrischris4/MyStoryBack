@@ -650,7 +650,6 @@ export class StoryService {
     userId: number,
     title: string,
     prompt: string,
-    numberOfPages: number,
     style: StoryStyles = StoryStyles.UNDEFINED,
     language = 'french',
     characterIds?: number[],
@@ -698,7 +697,7 @@ export class StoryService {
         style,
         ageGroup,
         language,
-        numberOfPages,
+        numberOfPages: 13,
         isShared: false,
         status: StoryStatus.COMPLETED,
         prompt,
@@ -710,8 +709,8 @@ export class StoryService {
       },
     });
 
-    // Insérer les pages en dur (on boucle si numberOfPages > 12)
-    const pagesToCreate = Array.from({ length: numberOfPages }, (_, i) => {
+    // Toujours 13 pages peu importe ce qui est envoyé depuis le front
+    const pagesToCreate = Array.from({ length: 13 }, (_, i) => {
       const hardcoded = HARDCODED_PAGES[i % HARDCODED_PAGES.length];
       return {
         storyId: story.id,
