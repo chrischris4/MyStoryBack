@@ -656,22 +656,23 @@ export class StoryService {
     characterIds?: number[],
     ageGroup: AgeGroup = AgeGroup.PRESCHOOL,
   ) {
-    const HARDCODED_COVER = 'https://picsum.photos/seed/mystory-cover/768/1024';
-    const HARDCODED_DESCRIPTION = "Il était une fois une merveilleuse aventure dans un monde enchanté, où tout était possible et la magie flottait dans l'air.";
+    const R2_URL = process.env.R2_PUBLIC_URL;
+    const HARDCODED_COVER = `${R2_URL}/story_82/cover.webp`;
+    const HARDCODED_DESCRIPTION = "Rejoignez Mimi et Anton dans une aventure magique ! Randonnez, découvrez des secrets et dénichez la fleur qui illuminera la vallée !";
 
     const HARDCODED_PAGES = [
-      { text: "Il était une fois, dans une grande forêt enchantée, un petit lapin curieux nommé Léo.", imageUrl: 'https://picsum.photos/seed/mystory-p1/1280/720' },
-      { text: "Un matin, Léo découvrit une mystérieuse porte cachée derrière un vieux chêne.", imageUrl: 'https://picsum.photos/seed/mystory-p2/1280/720' },
-      { text: "De l'autre côté de la porte se trouvait un jardin rempli de fleurs lumineuses.", imageUrl: 'https://picsum.photos/seed/mystory-p3/1280/720' },
-      { text: "Une petite fée apparut et dit : « Bienvenue, Léo ! Je t'attendais. »", imageUrl: 'https://picsum.photos/seed/mystory-p4/1280/720' },
-      { text: "Ensemble, ils traversèrent la rivière arc-en-ciel sur un bateau de feuilles.", imageUrl: 'https://picsum.photos/seed/mystory-p5/1280/720' },
-      { text: "Au sommet de la colline dorée, ils trouvèrent un coffre plein de bonbons magiques.", imageUrl: 'https://picsum.photos/seed/mystory-p6/1280/720' },
-      { text: "Chaque bonbon avait un goût différent : fraise, citron, myrtille et vanille.", imageUrl: 'https://picsum.photos/seed/mystory-p7/1280/720' },
-      { text: "Le soir venu, les étoiles formèrent des animaux dans le ciel pour les guider.", imageUrl: 'https://picsum.photos/seed/mystory-p8/1280/720' },
-      { text: "Léo et la fée dansèrent sous la lune jusqu'à ce que la nuit soit toute noire.", imageUrl: 'https://picsum.photos/seed/mystory-p9/1280/720' },
-      { text: "Au matin, Léo retrouva son chemin grâce à la carte tracée par les étoiles.", imageUrl: 'https://picsum.photos/seed/mystory-p10/1280/720' },
-      { text: "Il rentra chez lui le cœur plein de joie et de souvenirs merveilleux.", imageUrl: 'https://picsum.photos/seed/mystory-p11/1280/720' },
-      { text: "Et depuis ce jour, Léo savait que la magie existait vraiment. Fin.", imageUrl: 'https://picsum.photos/seed/mystory-p12/1280/720' },
+      { text: "Un matin ensoleillé, Anton et Mimi se préparent pour leur randonnée en montagne, impatients de découvrir de nouveaux horizons.", imageUrl: `${R2_URL}/story_82/page_1.webp` },
+      { text: "« Je sens que cette journée va être incroyable ! » s'exclame Anton.Il sourit avec enthousiasme.", imageUrl: `${R2_URL}/story_82/page_2.webp` },
+      { text: "Ils commencent à grimper la montagne, admirant le paysage magnifique tout autour d'eux, chaque pas les rapprochant de leur but.", imageUrl: `${R2_URL}/story_82/page_3.webp` },
+      { text: "« Regarde cette grotte ! » s'écrie Mimi en pointant vers une ouverture mystérieuse dans la roche.Anton acquiesce avec curiosité.", imageUrl: `${R2_URL}/story_82/page_4.webp` },
+      { text: "Entrant dans la grotte, ils découvrent des cristaux brillants qui scintillent comme des étoiles au plafond obscur.", imageUrl: `${R2_URL}/story_82/page_5.webp` },
+      { text: "« Ça brille tellement ! » murmure Anton émerveillé.Mimi acquiesce avec un grand sourire.", imageUrl: `${R2_URL}/story_82/page_6.webp` },
+      { text: "Soudain, Anton flair une piste mystérieuse menant vers un lac caché derrière les arbres.« Suis-moi ! » dit-il avec détermination.", imageUrl: `${R2_URL}/story_82/page_7.webp` },
+      { text: "« Regarde ce lac ! » s'exclame Mimi émerveillée.Leurs yeux brillent devant la beauté du paysage.", imageUrl: `${R2_URL}/story_82/page_8.webp` },
+      { text: "« Bonjour jeunes aventuriers ! » dit une voix sage soudainement près du lac.", imageUrl: `${R2_URL}/story_82/page_9.webp` },
+      { text: "« Vous devez retrouver une fleur magique au sommet de la montagne » explique la voix avec sagesse.Les deux amis acquiescent sérieusement.", imageUrl: `${R2_URL}/story_82/page_10.webp` },
+      { text: "« Ensemble nous pouvons réussir cette mission ! » dit Anton avec détermination. Mimi sourit et lui prend la main.", imageUrl: `${R2_URL}/story_82/page_11.webp` },
+      { text: "« Nous avons trouvé la fleur magique !» crie Mimi joyeusement en tenant la fleur brillante.Anton sourit fièrement à ses côtés.", imageUrl: `${R2_URL}/story_82/page_12.webp` },
     ];
 
     // Validation minimale des personnages (évite les erreurs FK)
