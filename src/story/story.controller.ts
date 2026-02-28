@@ -27,6 +27,7 @@ export class StoryController {
       language?: string;
       characterIds?: number[];
       ageGroup?: AgeGroup;
+      isShared?: boolean;
     }
   ) {
     if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
@@ -39,6 +40,7 @@ export class StoryController {
       body.language ?? 'french',
       body.characterIds,
       body.ageGroup ?? AgeGroup.PRESCHOOL,
+      body.isShared ?? false,
     );
   }
 
@@ -52,7 +54,8 @@ export class StoryController {
       style?: StoryStyles;
       language?: string;
       characterIds?: number[];
-      ageGroup?: AgeGroup; // ✅ Tranche d'âge cible
+      ageGroup?: AgeGroup;
+      isShared?: boolean;
     }
   ) {
     if (!user.userId) throw new UnauthorizedException('Utilisateur non authentifié');
@@ -67,7 +70,8 @@ export class StoryController {
       body.style ?? StoryStyles.UNDEFINED,
       body.language ?? 'french',
       body.characterIds,
-      body.ageGroup ?? AgeGroup.PRESCHOOL, // ✅ Par défaut 4-5 ans
+      body.ageGroup ?? AgeGroup.PRESCHOOL,
+      body.isShared ?? false,
     );
   }
 

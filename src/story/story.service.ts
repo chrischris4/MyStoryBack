@@ -23,12 +23,13 @@ export class StoryService {
     language = 'french',
     characterIds?: number[],
     ageGroup: AgeGroup = AgeGroup.PRESCHOOL,
+    isShared = false,
   ) {
 
     // ✅ Vérifier que l'utilisateur a au moins 1 storyCoin
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { storyCoin: true, _count: { select: { stories: true } } },
+      select: { storyCoin: true },
     });
 
     if (!user) {
@@ -65,9 +66,6 @@ export class StoryService {
       }));
     }
 
-    // ✅ Première story = partagée par défaut
-    const isFirstStory = user._count.stories === 0;
-
     // Créer l'histoire avec status PENDING
     const story = await this.prisma.story.create({
       data: {
@@ -77,7 +75,7 @@ export class StoryService {
         ageGroup,
         language,
         numberOfPages,
-        isShared: isFirstStory,
+        isShared,
         status: StoryStatus.PENDING,
         prompt,
         characters: characterIds && characterIds.length > 0 ? {
@@ -96,7 +94,7 @@ export class StoryService {
     // 🚀 Lancer la génération en background (fire-and-forget)
     this.processStoryGeneration(
       story.id, userId, title, prompt, numberOfPages,
-      style, language, providedCharacters, ageGroup, isFirstStory,
+      style, language, providedCharacters, ageGroup, isShared,
     ).catch(err => {
       this.logger.error(`❌ Story #${story.id} erreur non-catchée: ${err.message}`);
     });
@@ -122,7 +120,7 @@ export class StoryService {
     language: string,
     providedCharacters: { name: string; description: string; type?: string }[],
     ageGroup: AgeGroup,
-    isFirstStory: boolean,
+    isShared: boolean,
   ): Promise<void> {
     const maxAttempts = 2;
 
@@ -188,7 +186,7 @@ export class StoryService {
         });
 
         // Vérifier les challenges si première story
-        if (isFirstStory) {
+        if (isShared) {
           await this.challengeService.checkAndUnlockChallenges(userId);
         }
 
@@ -706,6 +704,7 @@ export class StoryService {
     language = 'french',
     characterIds?: number[],
     ageGroup: AgeGroup = AgeGroup.PRESCHOOL,
+    isShared = false,
   ) {
     const R2_URL = process.env.R2_PUBLIC_URL;
     const HARDCODED_COVER = `${R2_URL}/story_82/cover.webp`;
@@ -750,7 +749,7 @@ export class StoryService {
         ageGroup,
         language,
         numberOfPages: 13,
-        isShared: false,
+        isShared,
         status: StoryStatus.COMPLETED,
         prompt,
         coverUrl: HARDCODED_COVER,
