@@ -82,6 +82,11 @@ export class StoryController {
     return this.storyService.findAllShared();
   }
 
+  @Get('shared/favorites')
+  async findFavoriteShared() {
+    return this.storyService.findFavoriteShared();
+  }
+
   @Get(':id/status')
   getStoryStatus(
     @Param('id', ParseIntPipe) id: number,

@@ -486,6 +486,58 @@ export class StoryService {
     });
   }
 
+  async findFavoriteShared() {
+    return this.prisma.story.findMany({
+      where: { isShared: true, status: StoryStatus.COMPLETED },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        coverUrl: true,
+        isShared: true,
+        createdAt: true,
+        ageGroup: true,
+        language: true,
+        style: true,
+        numberOfPages: true,
+        characters: {
+          select: {
+            character: {
+              select: {
+                id: true,
+                name: true,
+                skinColor: true,
+                hairColor: true,
+                eyeColor: true,
+                gender: true,
+                imageUrl: true,
+                type: true,
+                animalType: true,
+              },
+            },
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            profil: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            favoriteBy: true,
+          },
+        },
+      },
+      orderBy: { favoriteBy: { _count: 'desc' } },
+      take: 10,
+    });
+  }
+
   /**
    * Récupère toutes les histoires d'un utilisateur via son userId
    * Exclut les histoires marquées comme supprimées par le propriétaire
