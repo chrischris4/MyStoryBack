@@ -1,7 +1,6 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Story, StoryStyles, AgeGroup, StoryStatus } from '../../generated/prisma';
-import { ChallengeService } from 'src/challenge/challenge.service';
 import { ReplicateService } from 'src/replicate/replicate.service';
 
 @Injectable()
@@ -11,7 +10,6 @@ export class StoryService {
   constructor(
     private prisma: PrismaService,
     private replicateService: ReplicateService,
-    private challengeService: ChallengeService,
   ) { }
 
   async createStory(
@@ -185,9 +183,9 @@ export class StoryService {
           data: { status: StoryStatus.COMPLETED },
         });
 
-        // Vérifier les challenges si première story
+        // Incrémenter le compteur de stories partagées
         if (isShared) {
-          await this.challengeService.checkAndUnlockChallenges(userId);
+          await this.incrementSharedStoriesAndCheckMilestone(userId);
         }
 
         this.logger.log(`✅ Story #${storyId} terminée avec succès`);
@@ -435,7 +433,7 @@ export class StoryService {
 
   async findAllShared() {
     return this.prisma.story.findMany({
-      where: { isShared: true, status: StoryStatus.COMPLETED },
+      where: { isShared: true, status: StoryStatus.COMPLETED, canBeShared: true },
       select: {
         id: true,
         title: true,
@@ -486,7 +484,7 @@ export class StoryService {
 
   async findFavoriteShared() {
     return this.prisma.story.findMany({
-      where: { isShared: true, status: StoryStatus.COMPLETED },
+      where: { isShared: true, status: StoryStatus.COMPLETED, canBeShared: true },
       select: {
         id: true,
         title: true,
@@ -681,13 +679,13 @@ export class StoryService {
       },
     });
 
-    // ✅ Vérifier les challenges maintenant que la story est partagée
-    const challengeResult = await this.challengeService.checkAndUnlockChallenges(userId);
+    // ✅ Incrémenter le compteur de stories partagées
+    await this.incrementSharedStoriesAndCheckMilestone(userId);
 
     return {
       story: updatedStory,
-      challengesUnlocked: challengeResult?.unlockedChallenges || [],
-      coinsEarned: challengeResult?.totalReward || 0,
+      challengesUnlocked: [],
+      coinsEarned: 0,
     };
   }
 
@@ -776,6 +774,22 @@ export class StoryService {
     this.logger.log(`🧪 Test story #${story.id} créée en dur pour user #${userId}`);
 
     return { storyId: story.id, status: 'COMPLETED' };
+  }
+
+  private async incrementSharedStoriesAndCheckMilestone(userId: number): Promise<void> {
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: { sharedStories: { increment: 1 } },
+      select: { sharedStories: true },
+    });
+
+    if (updatedUser.sharedStories % 10 === 0) {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { storyCoin: { increment: 1 } },
+      });
+      this.logger.log(`🎉 User #${userId} atteint ${updatedUser.sharedStories} stories partagées → +1 storyCoin`);
+    }
   }
 
   /**

@@ -50,6 +50,7 @@ model User {
   characters          Character[] // Personnages créés par l'utilisateur
   unlockedChallenges  UserChallenge[] // Challenges débloqués
   reports             Report[] // Signalements envoyés
+  sharedStories       Int              @default(0) // Nombre d'histoires partagées (pour les challenges)
 }
 
 //////////////////////
@@ -154,6 +155,7 @@ model Story {
   prompt           String?          @db.Text // Prompt utilisateur (pour retry)
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
+  canBeShared       Boolean          @default(true) // Si false, l'histoire ne peut pas être partagée (ex: contenu inapproprié)
 }
 
 //////////////////////
