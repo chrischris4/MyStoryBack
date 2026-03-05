@@ -404,12 +404,11 @@ export class StoryService {
 
     // ✅ Si l'histoire est partagée : soft delete (elle reste visible publiquement)
     if (story.isShared) {
-      // Supprimer des favoris du créateur
-      await this.prisma.favoriteStory.deleteMany({
-        where: { storyId, userId },
-      });
+      await Promise.all([
+        this.prisma.favoriteStory.deleteMany({ where: { storyId, userId } }),
+        this.prisma.groupStory.deleteMany({ where: { storyId } }),
+      ]);
 
-      // Marquer comme supprimée par le propriétaire
       const updatedStory = await this.prisma.story.update({
         where: { id: storyId },
         data: { isDeletedByOwner: true },
@@ -419,10 +418,7 @@ export class StoryService {
     }
 
     // ✅ Si l'histoire n'est pas partagée : hard delete
-    // Supprime les pages associées
-    await this.prisma.page.deleteMany({
-      where: { storyId },
-    });
+    await this.prisma.page.deleteMany({ where: { storyId } });
 
     const deletedStory = await this.prisma.story.delete({
       where: { id: storyId },
