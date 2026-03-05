@@ -703,7 +703,7 @@ export class GroupService {
 
     // Récupérer toutes les stories partagées avec ce groupe
     const groupStories = await this.prisma.groupStory.findMany({
-      where: { groupId, story: { canBeShared: true } },
+      where: { groupId, story: { canBeShared: true, isDeletedByOwner: false } },
       include: {
         story: {
           select: {
