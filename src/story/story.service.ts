@@ -706,21 +706,38 @@ export class StoryService {
   ) {
     const R2_URL = process.env.R2_PUBLIC_URL;
     const HARDCODED_COVER = `${R2_URL}/story_82/cover.webp`;
-    const HARDCODED_DESCRIPTION = "Rejoignez Mimi et Anton dans une aventure magique ! Randonnez, découvrez des secrets et dénichez la fleur qui illuminera la vallée !";
+    const isFrench = language === 'french';
 
-    const HARDCODED_PAGES = [
-      { text: "Un matin ensoleillé, Anton et Mimi se préparent pour leur randonnée en montagne, impatients de découvrir de nouveaux horizons.", imageUrl: `${R2_URL}/story_82/page_1.webp` },
-      { text: "« Je sens que cette journée va être incroyable ! » s'exclame Anton.Il sourit avec enthousiasme.", imageUrl: `${R2_URL}/story_82/page_2.webp` },
+    const HARDCODED_DESCRIPTION = isFrench
+      ? "Rejoignez Mimi et Cookie dans une aventure magique ! Randonnez, découvrez des secrets et dénichez la fleur qui illuminera la vallée !"
+      : "Join Mimi and Cookie on a magical adventure! Hike, discover secrets, and find the flower that will light up the valley!";
+
+    const HARDCODED_PAGES = isFrench ? [
+      { text: "Un matin ensoleillé, Cookie et Mimi se préparent pour leur randonnée en montagne, impatients de découvrir de nouveaux horizons.", imageUrl: `${R2_URL}/story_82/page_1.webp` },
+      { text: "« Je sens que cette journée va être incroyable ! » s'exclame Cookie. Il sourit avec enthousiasme.", imageUrl: `${R2_URL}/story_82/page_2.webp` },
       { text: "Ils commencent à grimper la montagne, admirant le paysage magnifique tout autour d'eux, chaque pas les rapprochant de leur but.", imageUrl: `${R2_URL}/story_82/page_3.webp` },
-      { text: "« Regarde cette grotte ! » s'écrie Mimi en pointant vers une ouverture mystérieuse dans la roche.Anton acquiesce avec curiosité.", imageUrl: `${R2_URL}/story_82/page_4.webp` },
+      { text: "« Regarde cette grotte ! » s'écrie Mimi en pointant vers une ouverture mystérieuse dans la roche. Cookie acquiesce avec curiosité.", imageUrl: `${R2_URL}/story_82/page_4.webp` },
       { text: "Entrant dans la grotte, ils découvrent des cristaux brillants qui scintillent comme des étoiles au plafond obscur.", imageUrl: `${R2_URL}/story_82/page_5.webp` },
-      { text: "« Ça brille tellement ! » murmure Anton émerveillé.Mimi acquiesce avec un grand sourire.", imageUrl: `${R2_URL}/story_82/page_6.webp` },
-      { text: "Soudain, Anton flair une piste mystérieuse menant vers un lac caché derrière les arbres.« Suis-moi ! » dit-il avec détermination.", imageUrl: `${R2_URL}/story_82/page_7.webp` },
-      { text: "« Regarde ce lac ! » s'exclame Mimi émerveillée.Leurs yeux brillent devant la beauté du paysage.", imageUrl: `${R2_URL}/story_82/page_8.webp` },
+      { text: "« Ça brille tellement ! » murmure Cookie émerveillé. Mimi acquiesce avec un grand sourire.", imageUrl: `${R2_URL}/story_82/page_6.webp` },
+      { text: "Soudain, Cookie flaire une piste mystérieuse menant vers un lac caché derrière les arbres. « Suis-moi ! » dit-il avec détermination.", imageUrl: `${R2_URL}/story_82/page_7.webp` },
+      { text: "« Regarde ce lac ! » s'exclame Mimi émerveillée. Leurs yeux brillent devant la beauté du paysage.", imageUrl: `${R2_URL}/story_82/page_8.webp` },
       { text: "« Bonjour jeunes aventuriers ! » dit une voix sage soudainement près du lac.", imageUrl: `${R2_URL}/story_82/page_9.webp` },
-      { text: "« Vous devez retrouver une fleur magique au sommet de la montagne » explique la voix avec sagesse.Les deux amis acquiescent sérieusement.", imageUrl: `${R2_URL}/story_82/page_10.webp` },
-      { text: "« Ensemble nous pouvons réussir cette mission ! » dit Anton avec détermination. Mimi sourit et lui prend la main.", imageUrl: `${R2_URL}/story_82/page_11.webp` },
-      { text: "« Nous avons trouvé la fleur magique !» crie Mimi joyeusement en tenant la fleur brillante.Anton sourit fièrement à ses côtés.", imageUrl: `${R2_URL}/story_82/page_12.webp` },
+      { text: "« Vous devez retrouver une fleur magique au sommet de la montagne » explique la voix avec sagesse. Les deux amis acquiescent sérieusement.", imageUrl: `${R2_URL}/story_82/page_10.webp` },
+      { text: "« Ensemble nous pouvons réussir cette mission ! » dit Cookie avec détermination. Mimi sourit et lui prend la main.", imageUrl: `${R2_URL}/story_82/page_11.webp` },
+      { text: "« Nous avons trouvé la fleur magique ! » crie Mimi joyeusement en tenant la fleur brillante. Cookie sourit fièrement à ses côtés.", imageUrl: `${R2_URL}/story_82/page_12.webp` },
+    ] : [
+      { text: "On a sunny morning, Cookie and Mimi get ready for their mountain hike, eager to discover new horizons.", imageUrl: `${R2_URL}/story_82/page_1.webp` },
+      { text: '"I have a feeling this day is going to be amazing!" exclaims Cookie. He smiles with excitement.', imageUrl: `${R2_URL}/story_82/page_2.webp` },
+      { text: "They start climbing the mountain, admiring the magnificent landscape around them, each step bringing them closer to their goal.", imageUrl: `${R2_URL}/story_82/page_3.webp` },
+      { text: '"Look at that cave!" cries Mimi, pointing to a mysterious opening in the rock. Cookie nods with curiosity.', imageUrl: `${R2_URL}/story_82/page_4.webp` },
+      { text: "Entering the cave, they discover sparkling crystals that shimmer like stars on the dark ceiling.", imageUrl: `${R2_URL}/story_82/page_5.webp` },
+      { text: '"It shines so bright!" whispers Cookie in wonder. Mimi nods with a big smile.', imageUrl: `${R2_URL}/story_82/page_6.webp` },
+      { text: 'Suddenly, Cookie sniffs out a mysterious trail leading to a hidden lake behind the trees. "Follow me!" he says with determination.', imageUrl: `${R2_URL}/story_82/page_7.webp` },
+      { text: '"Look at that lake!" exclaims Mimi in awe. Their eyes shine at the beauty of the scenery.', imageUrl: `${R2_URL}/story_82/page_8.webp` },
+      { text: '"Hello, young adventurers!" says a wise voice suddenly near the lake.', imageUrl: `${R2_URL}/story_82/page_9.webp` },
+      { text: '"You must find a magical flower at the top of the mountain," the voice explains wisely. The two friends nod seriously.', imageUrl: `${R2_URL}/story_82/page_10.webp` },
+      { text: '"Together we can complete this mission!" says Cookie with determination. Mimi smiles and takes his hand.', imageUrl: `${R2_URL}/story_82/page_11.webp` },
+      { text: '"We found the magical flower!" cries Mimi joyfully, holding the glowing flower. Cookie smiles proudly by her side.', imageUrl: `${R2_URL}/story_82/page_12.webp` },
     ];
 
     // Validation minimale des personnages (évite les erreurs FK)
