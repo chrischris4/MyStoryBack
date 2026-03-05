@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { R2Service } from '../r2/r2.service';
 import sharp from 'sharp';
@@ -40,15 +40,10 @@ export class ProfilService {
     });
     if (!user?.profilId) throw new NotFoundException('Profil non associé');
 
-    const updateData: { name?: string; hasChangedName?: boolean; imageUrl?: string } = {};
+    const updateData: { name?: string; imageUrl?: string } = {};
 
     if (data.name) {
-      // Vérifier si le pseudo a déjà été changé
-      if (user.profil?.hasChangedName) {
-        throw new BadRequestException('Tu ne peux changer ton pseudo qu\'une seule fois');
-      }
       updateData.name = data.name;
-      updateData.hasChangedName = true;
     }
 
     if (file) {
