@@ -259,132 +259,95 @@ export class StoryService {
   }
 
   async findOne(storyId: number, userId: number): Promise<Story | null> {
-    const story = await this.prisma.story.findUnique({
+    // Vérif d'accès avec requête légère
+    const access = await this.prisma.story.findUnique({
       where: { id: storyId },
-      include: {
-        pages: { orderBy: { pageIndex: 'asc' } },
-        _count: {
-          select: {
-            favoriteBy: true,
-          },
-        },
-        favoriteBy: {
-          where: { userId: userId },
-        },
-        user: {
-          select: {
-            id: true,
-            profil: {
-              select: {
-                name: true,
-              }
-            }
-          }
-        },
+      select: {
+        userId: true,
+        isShared: true,
         groupStories: {
-          include: {
-            group: {
-              include: {
-                members: true,
-              },
-            },
-          },
+          select: { group: { select: { members: { select: { userId: true } } } } },
         },
       },
     });
 
-    if (!story) {
+    if (!access) {
       throw new NotFoundException(`Story avec l'ID ${storyId} introuvable`);
     }
 
-    // Propriétaire → toujours OK
-    if (story.userId === userId) {
-      return story;
-    }
-
-    // Story partagée publiquement → OK
-    if (story.isShared) {
-      return story;
-    }
-
-    // Membre d'un groupe où la story est partagée → OK
-    const isInSharedGroup = story.groupStories.some((gs) =>
+    const isOwner = access.userId === userId;
+    const isPublic = access.isShared;
+    const isInSharedGroup = access.groupStories.some((gs) =>
       gs.group.members.some((member) => member.userId === userId)
     );
 
-    if (isInSharedGroup) {
-      return story;
+    if (!isOwner && !isPublic && !isInSharedGroup) {
+      throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
     }
 
-    throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
+    // Fetch complet sans groupStories
+    return this.prisma.story.findUnique({
+      where: { id: storyId },
+      include: {
+        pages: { orderBy: { pageIndex: 'asc' } },
+        _count: { select: { favoriteBy: true } },
+        favoriteBy: { where: { userId } },
+        user: {
+          select: {
+            id: true,
+            profil: { select: { name: true } },
+          },
+        },
+      },
+    });
   }
 
   /**
    * Récupère une story partagée (publique ou dans un groupe commun)
    */
   async findOneShared(storyId: number, userId: number): Promise<Story | null> {
-    const story = await this.prisma.story.findUnique({
+    // Vérif d'accès avec requête légère
+    const access = await this.prisma.story.findUnique({
       where: { id: storyId },
-      include: {
-        characters: {
-          include: {
-            character: true,
-          },
-        },
-        _count: {
-          select: {
-            favoriteBy: true,
-          },
-        },
-        favoriteBy: {
-          where: { userId: userId },
-        }, pages: { orderBy: { pageIndex: 'asc' } },
-        user: {
-          select: {
-            id: true,
-            profil: {
-              select: {
-                name: true,
-              }
-            }
-          }
-        },
+      select: {
+        userId: true,
+        isShared: true,
         groupStories: {
-          include: {
-            group: {
-              include: {
-                members: true,
-              },
-            },
-          },
+          select: { group: { select: { members: { select: { userId: true } } } } },
         },
       },
     });
 
-    if (!story) {
+    if (!access) {
       throw new NotFoundException(`Story avec l'ID ${storyId} introuvable`);
     }
 
-    // Si c'est sa propre story, OK
-    if (story.userId === userId) {
-      return story;
-    }
-
-    // Si la story est partagée publiquement, OK
-    if (story.isShared) {
-      return story;
-    }
-
-    // Vérifier si l'utilisateur est dans un groupe où cette story est partagée
-    const isInSharedGroup = story.groupStories.some((gs) =>
+    const isOwner = access.userId === userId;
+    const isPublic = access.isShared;
+    const isInSharedGroup = access.groupStories.some((gs) =>
       gs.group.members.some((member) => member.userId === userId)
     );
 
-    if (isInSharedGroup) {
-      return story;
+    if (!isOwner && !isPublic && !isInSharedGroup) {
+      throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
     }
 
-    throw new ForbiddenException('Vous n\'avez pas accès à cette histoire');
+    // Fetch complet sans groupStories
+    return this.prisma.story.findUnique({
+      where: { id: storyId },
+      include: {
+        characters: { include: { character: true } },
+        _count: { select: { favoriteBy: true } },
+        favoriteBy: { where: { userId } },
+        pages: { orderBy: { pageIndex: 'asc' } },
+        user: {
+          select: {
+            id: true,
+            profil: { select: { name: true } },
+          },
+        },
+      },
+    });
   }
 
   async remove(storyId: number, userId: number): Promise<Story> {
@@ -668,8 +631,9 @@ export class StoryService {
       include: {
         pages: { orderBy: { pageIndex: 'asc' } },
         user: {
-          include: {
-            profil: true,
+          select: {
+            id: true,
+            profil: { select: { name: true, imageUrl: true } },
           },
         },
       },

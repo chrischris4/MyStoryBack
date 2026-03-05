@@ -26,9 +26,7 @@ export class GroupService {
       },
       include: {
         owner: {
-          include: {
-            profil: true,
-          },
+          select: { id: true, profil: { select: { name: true } } },
         },
         members: true,
       },
@@ -56,16 +54,12 @@ export class GroupService {
         group: {
           include: {
             owner: {
-              include: {
-                profil: true,
-              },
+              select: { id: true, profil: { select: { name: true } } },
             },
             members: {
               include: {
                 user: {
-                  include: {
-                    profil: true,
-                  },
+                  select: { id: true, profil: { select: { name: true } } },
                 },
               },
             },
@@ -94,16 +88,12 @@ export class GroupService {
       where: { id: groupId },
       include: {
         owner: {
-          include: {
-            profil: true,
-          },
+          select: { id: true, profil: { select: { name: true } } },
         },
         members: {
           include: {
             user: {
-              include: {
-                profil: true,
-              },
+              select: { id: true, profil: { select: { name: true } } },
             },
           },
         },
@@ -115,16 +105,12 @@ export class GroupService {
                   orderBy: { pageIndex: 'asc' },
                 },
                 user: {
-                  include: {
-                    profil: true,
-                  },
+                  select: { id: true, profil: { select: { name: true } } },
                 },
               },
             },
             sharedBy: {
-              include: {
-                profil: true,
-              },
+              select: { id: true, profil: { select: { name: true } } },
             },
           },
           orderBy: {
@@ -165,16 +151,12 @@ export class GroupService {
       data: dto,
       include: {
         owner: {
-          include: {
-            profil: true,
-          },
+          select: { id: true, profil: { select: { name: true } } },
         },
         members: {
           include: {
             user: {
-              include: {
-                profil: true,
-              },
+              select: { id: true, profil: { select: { name: true } } },
             },
           },
         },
@@ -266,14 +248,10 @@ export class GroupService {
       include: {
         group: true,
         inviter: {
-          include: {
-            profil: true,
-          },
+          select: { id: true, profil: { select: { name: true } } },
         },
         invitee: {
-          include: {
-            profil: true,
-          },
+          select: { id: true, profil: { select: { name: true } } },
         },
       },
     });
@@ -303,9 +281,7 @@ export class GroupService {
         group: {
           include: {
             owner: {
-              include: {
-                profil: true,
-              },
+              select: { id: true, profil: { select: { name: true } } },
             },
             _count: {
               select: {
@@ -315,9 +291,7 @@ export class GroupService {
           },
         },
         inviter: {
-          include: {
-            profil: true,
-          },
+          select: { id: true, profil: { select: { name: true } } },
         },
       },
       orderBy: {
@@ -367,16 +341,12 @@ export class GroupService {
         group: {
           include: {
             owner: {
-              include: {
-                profil: true,
-              },
+              select: { id: true, profil: { select: { name: true } } },
             },
           },
         },
         user: {
-          include: {
-            profil: true,
-          },
+          select: { id: true, profil: { select: { name: true } } },
         },
       },
     });
@@ -484,16 +454,12 @@ export class GroupService {
               orderBy: { pageIndex: 'asc' },
             },
             user: {
-              include: {
-                profil: true,
-              },
+              select: { id: true, profil: { select: { name: true } } },
             },
           },
         },
         sharedBy: {
-          include: {
-            profil: true,
-          },
+          select: { id: true, profil: { select: { name: true } } },
         },
         group: {
           include: {
@@ -676,9 +642,7 @@ export class GroupService {
       where: { groupId },
       include: {
         user: {
-          include: {
-            profil: true,
-          },
+          select: { id: true, profil: { select: { name: true } } },
         },
       },
       orderBy: [
@@ -713,10 +677,11 @@ export class GroupService {
             createdAt: true,
             user: {
               select: {
-                email: true,
+                id: true,
                 profil: {
                   select: {
                     name: true,
+                    imageUrl: true,
                   },
                 },
               },
@@ -735,7 +700,7 @@ export class GroupService {
       coverUrl: gs.story.coverUrl,
       createdAt: gs.story.createdAt,
       author: {
-        email: gs.story.user.email,
+        id: gs.story.user.id,
         profil: gs.story.user.profil,
       },
     }));

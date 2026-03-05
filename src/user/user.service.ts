@@ -11,15 +11,20 @@ export class UserService {
   async findOne(userId: number) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      include: {
+      select: {
+        id: true,
+        email: true,
+        subscriptionPlan: true,
+        storyCoin: true,
+        sharedStories: true,
+        createdAt: true,
+        updatedAt: true,
         profil: true,
-        stories: true,
-        favoriteStories: true,
         subscriptions: true,
         transactions: true,
-        notifications: true,
-        ownedGroups: true,
-        groupMemberships: true,
+        notifications: { orderBy: { createdAt: 'desc' }, take: 50 },
+        ownedGroups: { select: { id: true, name: true, imageUrl: true } },
+        groupMemberships: { select: { groupId: true, role: true, joinedAt: true } },
       },
     });
 

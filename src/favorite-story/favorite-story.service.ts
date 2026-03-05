@@ -29,17 +29,16 @@ export class FavoriteStoryService {
     // Récupérer les infos pour la notification
     const story = await this.prisma.story.findUnique({
       where: { id: storyId },
-      include: { user: { include: { profil: true } } },
-    });
-
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      include: { profil: true },
+      select: { userId: true, title: true },
     });
 
     // Notifier l'auteur (seulement si ce n'est pas lui-même)
     if (story && story.userId !== userId) {
-      const userName = user?.profil?.name || 'Quelqu\'un';
+      const liker = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { profil: { select: { name: true } } },
+      });
+      const userName = liker?.profil?.name || 'Quelqu\'un';
       await this.notificationService.notifyStoryFavorited(
         story.userId,
         userName,
