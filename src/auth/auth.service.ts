@@ -346,6 +346,7 @@ export class AuthService {
       user.email,
       code,
       user.profil?.name,
+      dto.language,
     );
 
     if (!emailSent) {

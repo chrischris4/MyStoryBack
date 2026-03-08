@@ -12,13 +12,14 @@ export class EmailService {
   /**
    * Envoie un email de réinitialisation de mot de passe
    */
-  async sendPasswordResetEmail(email: string, code: string, userName?: string): Promise<boolean> {
+  async sendPasswordResetEmail(email: string, code: string, userName?: string, language?: string): Promise<boolean> {
+    const isFrench = !language || language === 'french';
     try {
       const { error } = await this.resend.emails.send({
         from: process.env.EMAIL_FROM || 'Flun <noreply@flunapp.com>',
         to: email,
-        subject: 'Réinitialisation de ton mot de passe Flun',
-        html: this.getPasswordResetTemplate(code, userName),
+        subject: isFrench ? 'Réinitialisation de ton mot de passe Flun' : 'Reset your Flun password',
+        html: this.getPasswordResetTemplate(code, isFrench, userName),
       });
 
       if (error) {
@@ -37,8 +38,8 @@ export class EmailService {
   /**
    * Template HTML pour l'email de réinitialisation
    */
-  private getPasswordResetTemplate(code: string, userName?: string): string {
-    const name = userName || 'Cher Fluner';
+  private getPasswordResetTemplate(code: string, isFrench: boolean, userName?: string): string {
+    const name = userName || (isFrench ? 'Cher Fluner' : 'Dear Fluner');
 
     return `
 <!DOCTYPE html><html>
@@ -56,36 +57,36 @@ export class EmailService {
           <tr>
             <td style="padding: 40px 40px 20px; text-align: center; background-color: #5FD5FF;">
               <img src="https://pub-4440daff467b4f9da84a0416a4dc8269.r2.dev/profiles/Flun%20(6)%20(2).png" alt="Flun" width="120" style="display: block; margin: 0 auto 10px;">
-              <p style="margin: 10px 0 0; color: #ffffff; font-size: 14px;">Créez des histoires uniques et personnalisées.</p>
+              <p style="margin: 10px 0 0; color: #ffffff; font-size: 14px;">${isFrench ? 'Créez des histoires uniques et personnalisées.' : 'Create unique and personalized stories.'}</p>
             </td>
           </tr>
 
           <tr>
             <td style="padding: 40px;">
-              <h2 style="margin: 0 0 20px; color: #333333; font-size: 22px; font-weight: 600;">Bonjour ${name} !</h2>
+              <h2 style="margin: 0 0 20px; color: #333333; font-size: 22px; font-weight: 600;">${isFrench ? `Bonjour ${name} !` : `Hello ${name}!`}</h2>
 
               <p style="margin: 0 0 20px; color: #666666; font-size: 16px; line-height: 1.6;">
-                Tu as demandé à réinitialiser ton mot de passe. Voici ton code de vérification :
+                ${isFrench ? 'Tu as demandé à réinitialiser ton mot de passe. Voici ton code de vérification :' : 'You requested to reset your password. Here is your verification code:'}
               </p>
 
               <div style="background-color: #5FD5FF; border-radius: 12px; padding: 30px; text-align: center; margin: 30px 0;">
-                <p style="margin: 0 0 10px; color: #ffffff; font-size: 14px; text-transform: uppercase; letter-spacing: 2px;">Votre code</p>
+                <p style="margin: 0 0 10px; color: #ffffff; font-size: 14px; text-transform: uppercase; letter-spacing: 2px;">${isFrench ? 'Votre code' : 'Your code'}</p>
                 <p style="margin: 0; color: #ffffff; font-size: 42px; font-weight: 700; letter-spacing: 8px;">${code}</p>
               </div>
 
               <p style="margin: 0 0 20px; color: #666666; font-size: 16px; line-height: 1.6;">
-                Ce code expire dans <strong>15 minutes</strong>.
+                ${isFrench ? 'Ce code expire dans <strong>15 minutes</strong>.' : 'This code expires in <strong>15 minutes</strong>.'}
               </p>
 
               <p style="margin: 0 0 10px; color: #999999; font-size: 14px; line-height: 1.6;">
-                Si tu n'as pas demandé cette réinitialisation, tu peux ignorer cet email.
+                ${isFrench ? "Si tu n'as pas demandé cette réinitialisation, tu peux ignorer cet email." : "If you didn't request this, you can safely ignore this email."}
               </p>
             </td>
           </tr>
 
           <tr>
             <td style="background-color: #5FD5FF; padding: 30px 40px; text-align: center;">
-              <p style="margin: 0 0 15px; color: #ffffff; font-size: 18px; font-weight: 600;">Suis-nous !</p>
+              <p style="margin: 0 0 15px; color: #ffffff; font-size: 18px; font-weight: 600;">${isFrench ? 'Suis-nous !' : 'Follow us!'}</p>
               
               <table role="presentation" align="center" style="margin: 0 auto;">
                 <tr>
@@ -107,7 +108,7 @@ export class EmailService {
           <tr>
             <td style="background-color: #5FD5FF; padding: 20px 40px; text-align: center;">
               <p style="margin: 0; color: #ffffff; font-size: 12px;">
-                © 2026 Flun. Tous droits réservés.
+                ${isFrench ? '© 2026 Flun. Tous droits réservés.' : '© 2026 Flun. All rights reserved.'}
               </p>
             </td>
           </tr>
