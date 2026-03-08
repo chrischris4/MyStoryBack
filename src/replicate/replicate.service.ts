@@ -357,13 +357,13 @@ export class ReplicateService {
     switch (style) {
       case 'CLASSIQUE':
         return {
-          characterStyle: 'cartoon style, bold clean outlines, flat vibrant colors, smooth shading, Pixar Disney inspired, expressive characters, bright and cheerful, children book illustration, NOT photorealistic',
-          imageStyle: 'cartoon illustration for children, bold outlines, flat vibrant saturated colors, smooth cel shading, bright lighting, clean vector-like shapes, NOT photorealistic, NOT realistic',
+          characterStyle: 'Pixar Disney 3D cartoon style, bold thick outlines, highly saturated flat colors, strong cel shading with sharp highlights, exaggerated expressive facial features, chunky rounded shapes, vibrant pop colors, clean vector-like look, children book illustration, NOT photorealistic, NOT painterly, NOT soft',
+          imageStyle: 'bold cartoon illustration for children, thick black outlines, highly saturated primary colors, sharp cel shading, strong contrast, flat graphic shapes, graphic novel clarity, bright cheerful lighting, NOT photorealistic, NOT realistic, NOT soft edges, NOT watercolor',
         };
       case 'WATERCOLOR':
         return {
-          characterStyle: 'soft watercolor painting style, delicate brushstrokes, gentle color blending, dreamy and ethereal, hand-painted look, children book illustration, NOT photorealistic',
-          imageStyle: 'soft watercolor children book illustration, dreamy atmosphere, translucent washes, gentle pastels, hand-painted look, NOT photorealistic, NOT realistic',
+          characterStyle: 'traditional hand-painted watercolor style, visible wet brushstrokes, blooming ink edges, soft bleeding colors, no outlines, paper texture visible, muted earthy tones with subtle washes, impressionistic and painterly, children book illustration, NOT photorealistic, NOT cartoon outlines, NOT flat colors',
+          imageStyle: 'traditional watercolor painting, wet-on-wet technique, visible paper grain, soft bleeding washes, no hard edges, muted palette with gentle color blooms, loose impressionistic brushwork, poetic and dreamy mood, NOT photorealistic, NOT realistic, NOT cartoon, NOT bold outlines',
         };
       case 'MANGA':
         return {
