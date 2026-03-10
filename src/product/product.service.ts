@@ -156,11 +156,17 @@ export class ProductService {
     };
   }
 
-  /**
-   * TODO: Implémenter OAuth2 pour Google Play
-   */
   private async getGooglePlayAccessToken(): Promise<string> {
-    this.logger.warn('⚠️ Google Play Access Token non implémenté');
-    return '';
+    const { google } = require('googleapis');
+    const key = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_KEY!);
+
+    const auth = new google.auth.GoogleAuth({
+      credentials: key,
+      scopes: ['https://www.googleapis.com/auth/androidpublisher'],
+    });
+
+    const client = await auth.getClient();
+    const tokenResponse = await client.getAccessToken();
+    return tokenResponse.token;
   }
 }

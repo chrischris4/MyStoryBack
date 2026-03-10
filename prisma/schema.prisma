@@ -253,7 +253,7 @@ enum StoryStatus {
 }
 
 enum PlanTypes {
-  EXPLOROR
+  EXPLORER
   ADVENTURER
   LEGEND
   FREE

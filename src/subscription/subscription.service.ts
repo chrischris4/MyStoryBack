@@ -48,16 +48,25 @@ export class SubscriptionService {
       include: { user: { include: { profil: true } }, plan: true },
     });
 
+    const coinsPerPlan: Record<string, number> = {
+      ADVENTURER: 10,
+      EXPLORER: 0,
+      LEGEND: 20,
+    };
+
     for (const sub of activeSubs) {
       // Vérifier si 30 jours sont passés depuis le dernier ajout
       const lastAdded = sub.startDate; // ou tu peux créer un champ lastCoinAdded
       const daysPassed = Math.floor((today.getTime() - lastAdded.getTime()) / (1000 * 60 * 60 * 24));
       if (daysPassed >= 30) {
-        // Ajouter 10 storyCoin
-        await this.prisma.user.update({
-          where: { id: sub.user.id },
-          data: { storyCoin: { increment: 10 } },
-        });
+        const planName = sub.plan.name.toUpperCase();
+        const coinsToAdd = coinsPerPlan[planName] ?? 0;
+        if (coinsToAdd > 0) {
+          await this.prisma.user.update({
+            where: { id: sub.user.id },
+            data: { storyCoin: { increment: coinsToAdd } },
+          });
+        }
 
           // if (sub.user.fcmToken) {
           //   await this.notification.notifyUser(
@@ -148,7 +157,7 @@ export class SubscriptionService {
       // Pour l'instant, on va supposer que tu as un accessToken
       const googleAccessToken = process.env.GOOGLE_PLAY_ACCESS_TOKEN || await this.getGooglePlayAccessToken();
 
-      verificationResult = await this.iapVerification.verifyGooglePlayPurchase(
+      verificationResult = await this.iapVerification.verifyGooglePlaySubscription(
         dto.packageName,
         dto.productId,
         dto.purchaseToken,
@@ -181,21 +190,26 @@ export class SubscriptionService {
       }
     }
 
-    // Extraire le montant et la date d'achat depuis les données de vérification
+    // Extraire les dates depuis les données de vérification
+    const now = new Date();
     const purchaseDate = verificationResult.data.purchaseDate
       ? new Date(parseInt(verificationResult.data.purchaseDate))
-      : new Date();
+      : verificationResult.data.startTimeMillis
+        ? new Date(parseInt(verificationResult.data.startTimeMillis))
+        : now;
 
-    const amount = plan.price; // Utiliser le prix du plan
+    const endDate = verificationResult.data.expiryTimeMillis
+      ? new Date(parseInt(verificationResult.data.expiryTimeMillis))
+      : new Date(now.getTime() + plan.duration * 24 * 60 * 60 * 1000);
 
-    // Créer l'abonnement et la transaction dans une transaction Prisma
-    const now = new Date();
+    const amount = plan.price;
+
     const subscription = await this.prisma.subscription.create({
       data: {
         userId,
         planId: dto.planId,
         startDate: now,
-        endDate: new Date(now.getTime() + plan.duration * 24 * 60 * 60 * 1000),
+        endDate,
         isActive: true,
       },
     });
@@ -228,18 +242,18 @@ export class SubscriptionService {
     return subscription;
   }
 
-  /**
-   * TODO: Implémenter l'authentification OAuth2 pour Google Play
-   * Pour obtenir un accessToken Google, tu dois :
-   * 1. Créer un Service Account dans Google Cloud Console
-   * 2. Télécharger le fichier JSON des credentials
-   * 3. Utiliser la bibliothèque google-auth-library pour générer un token
-   */
   private async getGooglePlayAccessToken(): Promise<string> {
-    // Pour l'instant, on retourne une chaîne vide
-    // Tu devras implémenter ceci avec google-auth-library
-    this.logger.warn('⚠️ Google Play Access Token non implémenté - utilise GOOGLE_PLAY_ACCESS_TOKEN dans .env');
-    return '';
+    const { google } = require('googleapis');
+    const key = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_KEY!);
+
+    const auth = new google.auth.GoogleAuth({
+      credentials: key,
+      scopes: ['https://www.googleapis.com/auth/androidpublisher'],
+    });
+
+    const client = await auth.getClient();
+    const tokenResponse = await client.getAccessToken();
+    return tokenResponse.token;
   }
 
 }
