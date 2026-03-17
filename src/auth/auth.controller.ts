@@ -1,4 +1,5 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { CreateAuthDto } from './dto/create-auth.dto';
 import { OAuthLoginDto } from './dto/oauth.dto';
@@ -7,6 +8,7 @@ import { IsPublic } from 'src/common/decorators/is-public.decorator';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { JwtRefreshGuard } from 'src/common/guards/jwt-refresh.guard';
 
+@UseGuards(ThrottlerGuard)
 @Controller('auth')
 export class AuthController {
   constructor(private authService: AuthService) { }
@@ -50,6 +52,7 @@ export class AuthController {
    * Demande de réinitialisation de mot de passe
    * Envoie un code à 6 chiffres par email
    */
+  @Throttle({ default: { ttl: 600000, limit: 3 } })
   @IsPublic()
   @Post('forgot-password')
   forgotPassword(@Body() dto: ForgotPasswordDto) {

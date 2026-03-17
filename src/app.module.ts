@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { StoryModule } from './story/story.module';
@@ -24,7 +25,10 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { R2Module } from './r2/r2.module';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), R2Module, StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule, OpenAIModule, GroupModule, UserModule, CharacterModule, ChallengeModule, ReportModule],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }]),
+    R2Module, StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule, OpenAIModule, GroupModule, UserModule, CharacterModule, ChallengeModule, ReportModule],
   controllers: [AppController],
   providers: [
     AppService,

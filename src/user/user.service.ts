@@ -129,19 +129,24 @@ export class UserService {
         where: { userId },
       });
 
-      // 13. Supprimer les subscriptions
+      // 13. Supprimer les personnages
+      await tx.character.deleteMany({
+        where: { userId },
+      });
+
+      // 14. Supprimer les subscriptions
       await tx.subscription.deleteMany({
         where: { userId },
       });
 
-      // 14. Supprimer le profil si existant
+      // 15. Supprimer le profil si existant
       if (user.profilId) {
         await tx.profil.delete({
           where: { id: user.profilId },
         });
       }
 
-      // 15. Supprimer l'utilisateur
+      // 16. Supprimer l'utilisateur
       await tx.user.delete({
         where: { id: userId },
       });
