@@ -109,7 +109,7 @@ export class AuthService {
     return tokens;
   }
 
-  async issueTokens(userId: number, email: string, profilId: number) {
+  async issueTokens(userId: number, email: string, profilId: number | null) {
     const payload = { sub: userId, email, profilId };
     const [accessToken, refreshToken] = await Promise.all([
       this.jwt.signAsync(payload, {
@@ -192,22 +192,14 @@ export class AuthService {
       throw new BadRequestException('Provider OAuth non supporté');
     }
 
-    // Chercher l'utilisateur par OAuth ID ou email
-    let user = await this.findOrCreateOAuthUser(
+    const { user, isNewUser } = await this.findOrCreateOAuthUser(
       dto.provider,
       oauthUser.id,
       oauthUser.email,
-      dto.name || oauthUser.name || 'Utilisateur',
     );
 
-    if (!user.profil || user.profil.id === null) {
-      throw new BadRequestException({
-        code: 'MISSING_PROFILE',
-        message: 'Profil manquant pour cet utilisateur',
-      });
-    }
-
-    return this.issueTokens(user.id, user.email, user.profil.id);
+    const tokens = await this.issueTokens(user.id, user.email, user.profilId);
+    return { ...tokens, isNewUser };
   }
 
   /**
@@ -243,60 +235,35 @@ export class AuthService {
     provider: OAuthProvider,
     oauthId: string,
     email: string,
-    name: string,
-  ) {
-    // 1. Chercher par OAuth ID
+  ): Promise<{ user: any; isNewUser: boolean }> {
     const oauthField = provider === OAuthProvider.GOOGLE ? 'googleId' : '';
 
+    // 1. Chercher par OAuth ID
     let user = await this.prisma.user.findFirst({
       where: { [oauthField]: oauthId },
-      include: { profil: true },
     });
 
     if (user) {
-      return user;
+      return { user, isNewUser: false };
     }
 
-    // 2. Chercher par email (utilisateur existant qui se connecte avec OAuth pour la première fois)
-    user = await this.prisma.user.findUnique({
-      where: { email },
-      include: { profil: true },
-    });
+    // 2. Chercher par email (compte existant qui se connecte avec OAuth pour la première fois)
+    user = await this.prisma.user.findUnique({ where: { email } });
 
     if (user) {
-      // Lier le compte OAuth à l'utilisateur existant
       user = await this.prisma.user.update({
         where: { id: user.id },
         data: { [oauthField]: oauthId },
-        include: { profil: true },
       });
-      return user;
+      return { user, isNewUser: false };
     }
 
-    // 3. Créer un nouvel utilisateur
-    // Générer un nom unique pour le profil
-    let profileName = name;
-    let counter = 1;
-    while (await this.prisma.profil.findUnique({ where: { name: profileName } })) {
-      profileName = `${name}${counter}`;
-      counter++;
-    }
-
+    // 3. Nouvel utilisateur — créer sans profil
     user = await this.prisma.user.create({
-      data: {
-        email,
-        [oauthField]: oauthId,
-        profil: {
-          create: {
-            name: profileName,
-            imageUrl: null,
-          },
-        },
-      },
-      include: { profil: true },
+      data: { email, [oauthField]: oauthId },
     });
 
-    return user;
+    return { user, isNewUser: true };
   }
 
   // ==========================================
