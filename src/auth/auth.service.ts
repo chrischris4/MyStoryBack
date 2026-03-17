@@ -258,9 +258,17 @@ export class AuthService {
       return { user, isNewUser: false };
     }
 
-    // 3. Nouvel utilisateur — créer sans profil
+    // 3. Nouvel utilisateur — créer avec un profil temporaire unique
+    const tempName = `fluner_${Date.now()}`;
     user = await this.prisma.user.create({
-      data: { email, [oauthField]: oauthId },
+      data: {
+        email,
+        [oauthField]: oauthId,
+        profil: {
+          create: { name: tempName, imageUrl: null },
+        },
+      },
+      include: { profil: true },
     });
 
     return { user, isNewUser: true };
