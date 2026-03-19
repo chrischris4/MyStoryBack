@@ -27,8 +27,8 @@ export class ProductController {
     @CurrentUser() user: any,
     @Body() dto: VerifyPurchaseDto
   ): Promise<{ success: boolean; coinsAdded: number }> {
-    if (!user || !user.id) throw new UnauthorizedException('Utilisateur non connecté');
+    if (!user || !user.userId) throw new UnauthorizedException('Utilisateur non connecté');
 
-    return this.productService.verifyAndPurchaseProduct(user.id, dto);
+    return this.productService.verifyAndPurchaseProduct(user.userId, dto);
   }
 }

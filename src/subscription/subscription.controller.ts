@@ -18,10 +18,10 @@ export class SubscriptionController {
     @CurrentUser() user: any,
     @Body() dto: CreateSubscriptionDto
   ): Promise<Subscription> {
-    if (!user || !user.id) throw new UnauthorizedException('Utilisateur non connecté');
+    if (!user || !user.userId) throw new UnauthorizedException('Utilisateur non connecté');
 
     const { planId } = dto;
-    return this.subscriptionService.subscribe(user.id, planId);
+    return this.subscriptionService.subscribe(user.userId, planId);
   }
 
   /**
@@ -32,10 +32,10 @@ export class SubscriptionController {
     @CurrentUser() user: any,
     @Body() dto: CancelSubscriptionDto
   ): Promise<Subscription> {
-    if (!user || !user.id) throw new UnauthorizedException('Utilisateur non connecté');
+    if (!user || !user.userId) throw new UnauthorizedException('Utilisateur non connecté');
 
     const { subscriptionId } = dto;
-    return this.subscriptionService.cancelSubscription(user.id, subscriptionId);
+    return this.subscriptionService.cancelSubscription(user.userId, subscriptionId);
   }
 
   /**
@@ -43,7 +43,7 @@ export class SubscriptionController {
    */
   @Get()
   async getSubscriptions(@CurrentUser() user: any): Promise<Subscription[]> {
-    if (!user || !user.id) throw new UnauthorizedException('Utilisateur non connecté');
+    if (!user || !user.userId) throw new UnauthorizedException('Utilisateur non connecté');
 
     return this.subscriptionService.getUserSubscriptions(user.id);
   }
@@ -57,8 +57,8 @@ export class SubscriptionController {
     @CurrentUser() user: any,
     @Body() dto: VerifyPurchaseDto
   ): Promise<Subscription> {
-    if (!user || !user.id) throw new UnauthorizedException('Utilisateur non connecté');
+    if (!user || !user.userId) throw new UnauthorizedException('Utilisateur non connecté');
 
-    return this.subscriptionService.verifyAndCreateSubscription(user.id, dto);
+    return this.subscriptionService.verifyAndCreateSubscription(user.userId, dto);
   }
 }
