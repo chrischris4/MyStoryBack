@@ -43,7 +43,7 @@ export class AuthService {
         password: hash,
         profil: {
           create: {
-            name: dto.name || 'New user',
+            name: dto.name || `fluner_${Date.now()}`,
             imageUrl: null,
           },
         },
