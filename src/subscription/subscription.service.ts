@@ -204,6 +204,32 @@ export class SubscriptionService {
 
     const amount = plan.price;
 
+    const coinsPerPlan: Record<string, number> = {
+      ADVENTURER: 10,
+      EXPLORER: 0,
+      LEGEND: 20,
+    };
+
+    // Récupérer l'abonnement actif précédent
+    const previousSub = await this.prisma.subscription.findFirst({
+      where: { userId, isActive: true },
+      include: { plan: true },
+    });
+
+    const previousCoins = previousSub
+      ? (coinsPerPlan[previousSub.plan.name.toUpperCase()] ?? 0)
+      : 0;
+    const newCoins = coinsPerPlan[plan.name.toUpperCase()] ?? 0;
+    const coinsToCredit = Math.max(0, newCoins - previousCoins);
+
+    // Désactiver l'ancien abonnement si existant
+    if (previousSub) {
+      await this.prisma.subscription.update({
+        where: { id: previousSub.id },
+        data: { isActive: false },
+      });
+    }
+
     const subscription = await this.prisma.subscription.create({
       data: {
         userId,
@@ -213,6 +239,15 @@ export class SubscriptionService {
         isActive: true,
       },
     });
+
+    // Créditer la différence de coins si upgrade
+    if (coinsToCredit > 0) {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { storyCoin: { increment: coinsToCredit } },
+      });
+      this.logger.log(`💰 ${coinsToCredit} coins crédités pour user ${userId} (changement de plan)`);
+    }
 
     // Créer la transaction
     await this.transactionService.createTransaction({
