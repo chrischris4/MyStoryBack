@@ -39,6 +39,63 @@ export class SubscriptionService {
     });
   }
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+  async syncGooglePlaySubscriptions() {
+    this.logger.log('🔄 Synchronisation des abonnements Google Play...');
+
+    const activeSubs = await this.prisma.subscription.findMany({
+      where: { isActive: true },
+      include: {
+        plan: true,
+        transactions: {
+          where: { platform: 'android', purchaseToken: { not: null } },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+      },
+    });
+
+    const googleAccessToken = await this.getGooglePlayAccessToken();
+    const packageName = process.env.GOOGLE_PACKAGE_NAME!;
+
+    for (const sub of activeSubs) {
+      const transaction = sub.transactions[0];
+      if (!transaction?.purchaseToken) continue;
+
+      try {
+        const result = await this.iapVerification.verifyGooglePlaySubscription(
+          packageName,
+          transaction.storeProductId,
+          transaction.purchaseToken,
+          googleAccessToken,
+        );
+
+        if (!result.isValid) {
+          // Abonnement expiré ou révoqué
+          await this.prisma.subscription.update({
+            where: { id: sub.id },
+            data: { isActive: false },
+          });
+          await this.prisma.user.update({
+            where: { id: sub.userId },
+            data: { subscriptionPlan: 'FREE' },
+          });
+          this.logger.log(`❌ Abonnement ${sub.id} désactivé (expiré sur Google Play)`);
+        } else {
+          // Mettre à jour la endDate avec la vraie date d'expiration Google Play
+          const newEndDate = new Date(parseInt(result.data.expiryTimeMillis));
+          await this.prisma.subscription.update({
+            where: { id: sub.id },
+            data: { endDate: newEndDate },
+          });
+          this.logger.log(`✅ Abonnement ${sub.id} synchronisé jusqu'au ${newEndDate.toISOString()}`);
+        }
+      } catch (error) {
+        this.logger.error(`❌ Erreur sync abonnement ${sub.id}: ${error.message}`);
+      }
+    }
+  }
+
+  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
   async addMonthlyStoryCoins() {
     const today = new Date();
 
