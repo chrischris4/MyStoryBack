@@ -5,6 +5,7 @@ import { CancelSubscriptionDto } from './dto/cancel-subscription.dto';
 import { VerifyPurchaseDto } from './dto/verify-purchase.dto';
 import { Subscription } from '../../generated/prisma';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { IsPublic } from 'src/common/decorators/is-public.decorator';
 
 @Controller('subscription')
 export class SubscriptionController {
@@ -60,5 +61,15 @@ export class SubscriptionController {
     if (!user || !user.userId) throw new UnauthorizedException('Utilisateur non connecté');
 
     return this.subscriptionService.verifyAndCreateSubscription(user.userId, dto);
+  }
+
+  /**
+   * Webhook Google Play (Pub/Sub Real-time Developer Notifications)
+   * URL à configurer dans Google Cloud Console → Pub/Sub → Push endpoint
+   */
+  @IsPublic()
+  @Post('google-webhook')
+  async googleWebhook(@Body() body: any): Promise<void> {
+    await this.subscriptionService.handleGoogleWebhook(body);
   }
 }

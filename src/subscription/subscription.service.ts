@@ -277,6 +277,69 @@ export class SubscriptionService {
     return subscription;
   }
 
+  async handleGoogleWebhook(body: any): Promise<void> {
+    try {
+      const messageData = body?.message?.data;
+      if (!messageData) return;
+
+      const decoded = JSON.parse(Buffer.from(messageData, 'base64').toString('utf-8'));
+      const notification = decoded.subscriptionNotification;
+      if (!notification) return;
+
+      const { notificationType, purchaseToken } = notification;
+
+      // Retrouver la transaction via le purchaseToken
+      const transaction = await this.prisma.transaction.findFirst({
+        where: { purchaseToken },
+        include: { subscription: { include: { plan: true } } },
+      });
+
+      if (!transaction?.subscription) {
+        this.logger.warn(`⚠️ Webhook Google: aucun abonnement trouvé pour purchaseToken ${purchaseToken}`);
+        return;
+      }
+
+      const subscription = transaction.subscription;
+
+      // Types: 2=RENEWED, 3=CANCELED, 12=REVOKED, 13=EXPIRED
+      switch (notificationType) {
+        case 2: // SUBSCRIPTION_RENEWED
+          await this.prisma.subscription.update({
+            where: { id: subscription.id },
+            data: {
+              isActive: true,
+              endDate: new Date(Date.now() + subscription.plan.duration * 24 * 60 * 60 * 1000),
+              startDate: new Date(),
+            },
+          });
+          this.logger.log(`✅ Abonnement renouvelé pour subscription ${subscription.id}`);
+          break;
+
+        case 3: // SUBSCRIPTION_CANCELED (annulé mais actif jusqu'à endDate)
+          this.logger.log(`ℹ️ Abonnement annulé (actif jusqu'au ${subscription.endDate}) pour subscription ${subscription.id}`);
+          break;
+
+        case 12: // SUBSCRIPTION_REVOKED
+        case 13: // SUBSCRIPTION_EXPIRED
+          await this.prisma.subscription.update({
+            where: { id: subscription.id },
+            data: { isActive: false },
+          });
+          await this.prisma.user.update({
+            where: { id: subscription.userId },
+            data: { subscriptionPlan: 'FREE' },
+          });
+          this.logger.log(`❌ Abonnement expiré/révoqué pour subscription ${subscription.id}`);
+          break;
+
+        default:
+          this.logger.log(`ℹ️ Webhook Google type ${notificationType} ignoré`);
+      }
+    } catch (error) {
+      this.logger.error('❌ Erreur traitement webhook Google:', error.message);
+    }
+  }
+
   private async getGooglePlayAccessToken(): Promise<string> {
     const { google } = require('googleapis');
     const key = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_KEY!);
