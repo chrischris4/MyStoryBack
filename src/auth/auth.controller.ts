@@ -19,6 +19,7 @@ export class AuthController {
     return this.authService.register(dto);
   }
 
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
   @IsPublic()
   @Post('login')
   login(@Body() dto: CreateAuthDto) {

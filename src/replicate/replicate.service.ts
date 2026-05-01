@@ -534,8 +534,8 @@ Retourne UNIQUEMENT un JSON :
     const animalPostureRule = hasAnimalCharacter ? ', real animal, not anthropomorphic' : '';
 
     const allCharactersForImage = secondCharacter
-      ? `exactly two characters close together in the center: first character is ${mainImageDesc}, second character is ${secondImageDesc}${animalPostureRule}`
-      : `single character only in the foreground, ${mainImageDesc}${animalPostureRule}`;
+      ? `EXACTLY TWO characters, no more, no duplicates: char-A is ${mainImageDesc}, char-B is ${secondImageDesc}${animalPostureRule}, each appears ONCE`
+      : `ONE single character only, ${mainImageDesc}${animalPostureRule}, no duplicate, no extra figure`;
 
     // 🎯 Règles de composition pour les prompts image
     // Les personnages principaux (fournis par l'user) sont au premier plan
@@ -566,7 +566,7 @@ These are the MAIN characters (visual focus). The story MAY include other second
 <critical_rules>
 1. LANGUAGE: Text in ${language}, under ${ageInstructions.maxChars} chars. ${ageInstructions.vocabulary}. ${ageInstructions.sentenceStructure}.
 
-2. VISUAL CONSISTENCY: Focus the sceneDescription ONLY on the ACTION, ENVIRONMENT, COMPOSITION, and LIGHTING. ⚠️ NEVER include character names in sceneDescription — character visuals are injected separately. Use generic references like "the character", "they", "the two characters" instead. FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED — their age NEVER changes throughout the story.${secondCharacter ? ` EXACTLY TWO characters in each scene. Each appears ONCE — never duplicate a character. Refer to them as "the first character" and "the second character".` : ''}
+2. VISUAL CONSISTENCY: Focus the sceneDescription ONLY on the ACTION, ENVIRONMENT, COMPOSITION, and LIGHTING. ⚠️ NEVER include character names in sceneDescription — character visuals are injected separately. FULL BODY visible, NEVER cropped. CHARACTER AGE IS FIXED — their age NEVER changes throughout the story.${secondCharacter ? ` EXACTLY TWO characters in each scene. Each character appears EXACTLY ONCE — NEVER duplicate a character. Refer to them as "char-A" (${mainCharacter.name}) and "char-B" (${secondCharacter.name}). NEVER use "first character" or "second character".` : ' Refer to the character as "the character".'}
 
 3. SCENE MATCHES TEXT: sceneDescription illustrates ONLY what's in "text". Main characters appear ONCE per scene. If the story theme introduces secondary characters (e.g. a hermit, a fairy, a shopkeeper), they CAN appear in the sceneDescription when relevant to the scene. Describe secondary characters briefly (age, clothing, key feature) so the image AI can render them. Main characters remain the visual FOCUS.
 
@@ -866,7 +866,7 @@ RULES:
       const cameraDirection = isLastPage
         ? 'characters facing the viewer, looking at camera'
         : 'characters in action, not looking at camera';
-      const imagePrompt = `${styleInstructions.imageStyle}, full body wide shot, ${allCharactersForImage}, ${cleanedScene}, ${cameraDirection}, ${compositionRules}, ${styleInstructions.imageStyle}`;
+      const imagePrompt = `${styleInstructions.imageStyle}, full body wide shot, ${allCharactersForImage}, ${cleanedScene}, ${cameraDirection}, ${compositionRules}, NO duplicate characters, NO extra figures, STRICT character count`;
 
       // 🔍 LOG: Prompt image complet envoyé à Replicate
       console.log(`\n🔍 ===== PAGE ${page.pageNumber} — PROMPT IMAGE =====`);
