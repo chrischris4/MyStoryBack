@@ -1,99 +1,238 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# MyStory — Backend API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+NestJS REST API for the MyStory mobile application — an AI-powered children's storybook generator.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## Overview
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+MyStory allows users to create personalized illustrated children's stories using AI. Users define custom characters, choose a visual style and age group, then the backend generates the full story (text + images) asynchronously.
 
-## Project setup
+---
 
-```bash
-$ npm install
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Framework | NestJS 11 |
+| Database | PostgreSQL via Prisma ORM |
+| Image Generation | Replicate (Flux Dev) |
+| Text Generation | OpenAI GPT-4o-mini |
+| File Storage | Cloudflare R2 |
+| Authentication | JWT (access + refresh tokens), Google OAuth |
+| Payments | Stripe, Apple IAP, Google Play Billing |
+| Push Notifications | Firebase FCM |
+| Email | Resend |
+| Deployment | Railway |
+
+---
+
+## Features
+
+- **Story generation** — AI-generated text and illustrated pages, fire-and-forget with status polling
+- **Custom characters** — Human or animal characters with detailed visual descriptions
+- **Visual styles** — Classique (cartoon), Watercolor, Manga, Undefined
+- **Age groups** — Toddler (2-3), Preschool (4-5), Early School (6-7), School (8+)
+- **StoryCoins** — Virtual currency for story creation, refunded on generation failure
+- **Subscriptions** — FREE / EXPLORER / ADVENTURER / LEGEND plans (iOS + Android IAP)
+- **Groups** — Share stories with family/friends groups, invite system
+- **Challenges** — Unlock badges and earn coins by sharing stories
+- **Story discovery** — Public feed with favorites
+- **Reports** — Flag inappropriate content
+- **Auth** — Email/password + Google OAuth, forgot password with 6-digit code
+
+---
+
+## Project Structure
+
+```
+src/
+├── auth/           # JWT auth, OAuth, forgot password
+├── user/           # User management, profile
+├── profil/         # User profiles
+├── story/          # Story CRUD, generation orchestration
+├── replicate/      # AI generation (text + images)
+├── openai/         # OpenAI GPT wrapper
+├── character/      # Custom characters
+├── page/           # Story pages
+├── subscription/   # IAP subscriptions (iOS + Android)
+├── product/        # Consumable products (coin packs)
+├── transaction/    # Purchase history
+├── group/          # Groups and invitations
+├── challenge/      # Achievement system
+├── favorite-story/ # Favorites
+├── notification/   # Push notifications (FCM)
+├── email/          # Transactional emails (Resend)
+├── report/         # Content reports
+├── r2/             # Cloudflare R2 file storage
+├── prisma/         # Prisma service
+└── common/         # Guards, decorators, interceptors
 ```
 
-## Compile and run the project
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 20+
+- PostgreSQL database
+- Accounts: Replicate, OpenAI, Cloudflare R2, Firebase, Resend
+
+### Installation
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm install
 ```
 
-## Run tests
+### Environment Variables
+
+Create a `.env` file at the root:
+
+```env
+# Database
+DATABASE_URL=postgresql://user:password@host:5432/dbname
+
+# JWT
+JWT_ACCESS_SECRET=your_access_secret
+JWT_REFRESH_SECRET=your_refresh_secret
+
+# OpenAI
+OPENAI_API_KEY=your_openai_key
+
+# Replicate
+REPLICATE_API_TOKEN=your_replicate_token
+
+# Cloudflare R2
+R2_ACCOUNT_ID=your_account_id
+R2_ACCESS_KEY_ID=your_access_key
+R2_SECRET_ACCESS_KEY=your_secret_key
+R2_BUCKET_NAME=your_bucket_name
+R2_PUBLIC_URL=https://your-r2-public-url
+
+# Firebase
+FIREBASE_SERVICE_ACCOUNT_KEY={"type":"service_account",...}
+
+# Resend
+RESEND_API_KEY=your_resend_key
+RESEND_FROM_EMAIL=noreply@yourdomain.com
+
+# Google OAuth & Play
+GOOGLE_CLIENT_ID=your_client_id
+GOOGLE_SERVICE_ACCOUNT_KEY={"type":"service_account",...}
+GOOGLE_PACKAGE_NAME=com.yourapp
+
+# Apple IAP
+APPLE_SHARED_SECRET=your_shared_secret
+
+# Redis
+REDIS_URL=redis://localhost:6379
+```
+
+### Run
 
 ```bash
-# unit tests
-$ npm run test
+# Development
+npm run start:dev
 
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+# Production build
+npm run build
+npm run start:prod
 ```
+
+---
+
+## API Endpoints
+
+### Auth
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/auth/register` | Register with email/password |
+| POST | `/auth/login` | Login |
+| POST | `/auth/refresh` | Refresh access token |
+| POST | `/auth/logout` | Logout |
+| POST | `/auth/oauth` | Google OAuth login |
+| POST | `/auth/forgot-password` | Send reset code by email |
+| POST | `/auth/verify-reset-code` | Verify reset code |
+| POST | `/auth/reset-password` | Reset password |
+
+### Stories
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/story` | Create a story (async generation) |
+| GET | `/story/:id/status` | Poll generation status |
+| GET | `/story/:id` | Get story with pages |
+| DELETE | `/story/:id` | Delete story |
+| POST | `/story/:id/share` | Share story publicly |
+| GET | `/story/shared` | Public story feed |
+
+### Characters
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/character` | Create a character |
+| GET | `/character` | List user's characters |
+| PATCH | `/character/:id` | Update a character |
+| DELETE | `/character/:id` | Delete a character |
+
+### Subscriptions
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/subscription/verify-purchase` | Verify IAP and activate subscription |
+| GET | `/subscription` | Get user subscriptions |
+| POST | `/subscription/cancel` | Cancel subscription |
+| POST | `/subscription/google-webhook` | Google Play RTDN webhook (public) |
+
+---
+
+## Story Generation Flow
+
+```
+POST /story
+    ↓
+Validate user has StoryCoins
+    ↓
+Deduct 1 StoryCoin
+    ↓
+Return { storyId, status: "PENDING" } immediately
+    ↓ (background)
+Generate story text with GPT-4o-mini
+    ↓
+Generate page images in parallel (3 concurrent) with Flux Dev
+    ↓
+Upload images to Cloudflare R2
+    ↓
+Save pages to database
+    ↓
+status: "COMPLETED"  (or "FAILED" → StoryCoin refunded)
+```
+
+The client polls `GET /story/:id/status` until `COMPLETED`.
+
+---
+
+## Subscription Plans
+
+| Plan | StoryCoins/month | Features |
+|---|---|---|
+| FREE | 0 | Basic access |
+| EXPLORER | 0 | Extended access |
+| ADVENTURER | +10 | Monthly coin credit |
+| LEGEND | +20 | Monthly coin credit |
+
+Coin credits are processed daily via cron. Google Play subscriptions are synced daily and via Pub/Sub RTDN webhooks.
+
+---
 
 ## Deployment
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Deployed on **Railway** with automatic builds on push.
 
 ```bash
-$ npm install -g mau
-$ mau deploy
+# Build command
+prisma generate && nest build
+
+# Start command
+nest start
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+The Prisma client is generated to `../generated/prisma` (custom output path).
