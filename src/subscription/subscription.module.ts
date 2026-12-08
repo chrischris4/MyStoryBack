@@ -4,10 +4,10 @@ import { SubscriptionController } from './subscription.controller';
 import { IAPVerificationService } from './iap-verification.service';
 import { PrismaModule } from 'src/prisma/prisma.module';
 import { TransactionModule } from 'src/transaction/transaction.module';
-// import { NotificationService } from 'src/notification/notification.service';
+import { NotificationModule } from 'src/notification/notification.module';
 
 @Module({
-  imports: [PrismaModule, TransactionModule],
+  imports: [PrismaModule, TransactionModule, NotificationModule],
   controllers: [SubscriptionController],
   providers: [SubscriptionService, IAPVerificationService],
   exports: [IAPVerificationService], // Exporter pour que ProductModule puisse l'utiliser

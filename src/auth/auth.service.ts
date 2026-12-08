@@ -174,7 +174,7 @@ export class AuthService {
   async logout(userId: number) {
     await this.prisma.user.update({
       where: { id: userId },
-      data: { refreshToken: null },
+      data: { refreshToken: null, pushToken: null },
     });
   }
 

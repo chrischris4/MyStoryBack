@@ -13,7 +13,9 @@ import { FavoriteStoryModule } from './favorite-story/favorite-story.module';
 import { SubscriptionModule } from './subscription/subscription.module';
 import { TransactionModule } from './transaction/transaction.module';
 import { ProductModule } from './product/product.module';
-// import { NotificationModule } from './notification/notification.module';
+import { NotificationModule } from './notification/notification.module';
+import { ScheduleModule } from '@nestjs/schedule';
+// import { VoiceModule } from './voice/voice.module'; // 🔇 voix désactivées
 import { ReplicateModule } from './replicate/replicate.module';
 import { OpenAIModule } from './openai/openai.module';
 import { GroupModule } from './group/group.module';
@@ -28,7 +30,8 @@ import { R2Module } from './r2/r2.module';
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }]),
-    R2Module, StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule, OpenAIModule, GroupModule, UserModule, CharacterModule, ChallengeModule, ReportModule],
+    ScheduleModule.forRoot(),
+    R2Module, StoryModule, AuthModule, PageModule, PrismaModule, ProfilModule, FavoriteStoryModule, SubscriptionModule, TransactionModule, ProductModule, ReplicateModule, OpenAIModule, GroupModule, UserModule, CharacterModule, ChallengeModule, ReportModule, NotificationModule /* , VoiceModule */],
   controllers: [AppController],
   providers: [
     AppService,

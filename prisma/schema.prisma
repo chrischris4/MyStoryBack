@@ -17,7 +17,9 @@ model Notification {
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model User {
@@ -41,6 +43,8 @@ model User {
   stories             Story[]
   favoriteStories     FavoriteStory[]
   pushToken           String?
+  notificationsEnabled Boolean          @default(true)
+  language            String            @default("fr")
   // Relations pour les groupes
   ownedGroups         Group[]           @relation("GroupOwner") // Groupes créés par l'utilisateur
   groupMemberships    GroupMember[] // Groupes dont l'utilisateur est membre
@@ -51,7 +55,59 @@ model User {
   unlockedChallenges  UserChallenge[] // Challenges débloqués
   reports             Report[] // Signalements envoyés
   sharedStories       Int              @default(0) // Nombre d'histoires partagées (pour les challenges)
+  // voices              Voice[] // Voix clonées de l'utilisateur
 }
+
+// 🔇 VOIX DÉSACTIVÉES (à réactiver plus tard)
+// //////////////////////
+// // Voix (narration)
+// //////////////////////
+
+// enum VoiceKind {
+//   PRESET // Voix de la bibliothèque Flun (ajoutée par l'admin)
+//   CLONED // Voix clonée par un utilisateur (privée)
+// }
+
+// enum VoiceCategory {
+//   NARRATOR
+//   CHILD
+//   WOMAN
+//   MAN
+//   ELDER
+//   CREATURE
+// }
+
+// model Voice {
+//   id          Int           @id @default(autoincrement())
+//   name        String
+//   fishModelId String        @unique // _id du modèle Fish Audio (reference_id)
+//   kind        VoiceKind
+//   category    VoiceCategory @default(NARRATOR)
+//   language    String        @default("fr")
+//   previewUrl  String?
+//   isActive    Boolean       @default(true)
+//   userId      Int? // null pour les voix PRESET
+//   user        User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+//   consentAt   DateTime? // Consentement explicite pour une voix clonée
+//   characters  Character[]
+//   createdAt   DateTime      @default(now())
+
+//   @@index([userId])
+//   @@index([kind, category])
+// }
+
+// model PageAudio {
+//   id        Int      @id @default(autoincrement())
+//   pageId    Int
+//   page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+//   hash      String // Empreinte texte + voix (change si le texte ou une voix change)
+//   key       String // Clé R2
+//   url       String
+//   voiceIds  Int[]    @default([]) // Voix utilisées (pour purger si une voix clonée est supprimée)
+//   createdAt DateTime @default(now())
+
+//   @@unique([pageId, hash])
+// }
 
 //////////////////////
 // Système de Challenges
@@ -110,6 +166,8 @@ model Character {
   clothing    String?
   animalType String?
   furColor   String?
+  // voiceId   Int?
+  // voice     Voice?   @relation(fields: [voiceId], references: [id], onDelete: SetNull)
   userId    Int
   user      User     @relation(fields: [userId], references: [id])
   stories   StoryCharacter[] // Relation many-to-many via table de liaison
@@ -275,6 +333,8 @@ model Page {
   imageUrl  String
   pageIndex Int
   text      String
+  // segments  Json? // Découpage narrateur / dialogues pour la lecture audio
+  // audios    PageAudio[]
   storyId   Int
   story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
@@ -324,6 +384,7 @@ model Subscription {
   startDate    DateTime
   endDate      DateTime
   isActive     Boolean       @default(true)
+  lastCoinAddedAt DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   transactions Transaction[] // Historique des transactions liées à cet abonnement

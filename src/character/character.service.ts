@@ -1,16 +1,26 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
+// import { VoiceService } from 'src/voice/voice.service'; // 🔇 voix désactivées
 import { CreateCharacterDto } from './dto/create-character.dto';
 import { UpdateCharacterDto } from './dto/update-character.dto';
 
 @Injectable()
 export class CharacterService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    // private voiceService: VoiceService, // 🔇 voix désactivées
+  ) {}
+
+  // 🔇 voix désactivées
+  // private async checkVoice(voiceId: number | null | undefined, userId: number) {
+  //   if (voiceId) await this.voiceService.findUsable(voiceId, userId);
+  // }
 
   /**
    * Créer un nouveau personnage
    */
   async create(userId: number, dto: CreateCharacterDto) {
+    // await this.checkVoice(dto.voiceId, userId); // 🔇 voix désactivées
     return this.prisma.character.create({
       data: {
         ...dto,
@@ -29,6 +39,7 @@ export class CharacterService {
         _count: {
           select: { stories: true },
         },
+        // voice: { select: { id: true, name: true, kind: true, category: true, previewUrl: true } }, // 🔇 voix désactivées
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -83,6 +94,8 @@ export class CharacterService {
     if (character.userId !== userId) {
       throw new ForbiddenException('Vous n\'avez pas accès à ce personnage');
     }
+
+    // await this.checkVoice(dto.voiceId, userId); // 🔇 voix désactivées
 
     return this.prisma.character.update({
       where: { id: characterId },

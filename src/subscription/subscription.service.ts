@@ -6,7 +6,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { IAPVerificationService } from './iap-verification.service';
 import { TransactionService } from '../transaction/transaction.service';
 import { VerifyPurchaseDto, Platform } from './dto/verify-purchase.dto';
-// import { NotificationService } from 'src/notification/notification.service';
+import { NotificationService } from 'src/notification/notification.service';
 
 
 @Injectable()
@@ -17,7 +17,7 @@ export class SubscriptionService {
     private readonly prisma: PrismaService,
     private readonly iapVerification: IAPVerificationService,
     private readonly transactionService: TransactionService,
-    // private readonly notification: NotificationService,
+    private readonly notification: NotificationService,
 
   ) { }
 
@@ -113,7 +113,7 @@ export class SubscriptionService {
 
     for (const sub of activeSubs) {
       // Vérifier si 30 jours sont passés depuis le dernier ajout
-      const lastAdded = sub.startDate; // ou tu peux créer un champ lastCoinAdded
+      const lastAdded = sub.lastCoinAddedAt ?? sub.startDate;
       const daysPassed = Math.floor((today.getTime() - lastAdded.getTime()) / (1000 * 60 * 60 * 24));
       if (daysPassed >= 30) {
         const planName = sub.plan.name.toUpperCase();
@@ -125,20 +125,14 @@ export class SubscriptionService {
           });
         }
 
-          // if (sub.user.fcmToken) {
-          //   await this.notification.notifyUser(
-          //     sub.user.id,
-          //     'StoryCoin crédité 🎉',
-          //     'Vous avez reçu 10 StoryCoins pour votre abonnement actif.',
-          //     sub.user.fcmToken, // maintenant c'est bien un string
-          //   );
-          // }
-
-        // Mettre à jour startDate ou lastCoinAdded pour la prochaine période
         await this.prisma.subscription.update({
           where: { id: sub.id },
-          data: { startDate: today }, // ou lastCoinAdded = today
+          data: { lastCoinAddedAt: today },
         });
+
+        if (coinsToAdd > 0) {
+          await this.notification.notifyCoinsCredited(sub.user.id, coinsToAdd);
+        }
       }
     }
   }

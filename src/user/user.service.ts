@@ -1,9 +1,15 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { R2Service } from '../r2/r2.service';
+// import { VoiceService } from '../voice/voice.service'; // 🔇 voix désactivées
 
 @Injectable()
 export class UserService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private r2Service: R2Service,
+    // private voiceService: VoiceService, // 🔇 voix désactivées
+  ) {}
 
   /**
    * Récupère un utilisateur par son ID avec toutes ses relations
@@ -61,8 +67,12 @@ export class UserService {
       throw new NotFoundException(`Utilisateur avec l'ID ${userId} introuvable`);
     }
 
+    // Voix clonées : supprimées chez Fish Audio + audios générés avec (données biométriques)
+    // await this.voiceService.deleteAllForUser(userId); // 🔇 voix désactivées
+    const userStories = await this.prisma.story.findMany({ where: { userId }, select: { id: true } });
+
     // Utiliser une transaction pour garantir l'intégrité des données
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       // 1. Supprimer les favoris
       await tx.favoriteStory.deleteMany({
         where: { userId },
@@ -153,5 +163,8 @@ export class UserService {
 
       return { message: `Utilisateur ${userId} et toutes ses données ont été supprimés` };
     });
+
+    await Promise.all(userStories.map((s) => this.r2Service.deletePrefix(`story_${s.id}/`)));
+    return result;
   }
 }

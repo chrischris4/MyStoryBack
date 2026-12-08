@@ -59,4 +59,9 @@ export class UpdateCharacterDto {
   @IsString()
   @MaxLength(50)
   furColor?: string;
+
+  // 🔇 voix désactivées
+  // @IsOptional()
+  // @IsInt()
+  // voiceId?: number | null;
 }

@@ -145,6 +145,22 @@ RESPECTE TOUJOURS la limite de 100 caractères pour le texte, mais sois GÉNÉRE
     }
   }
 
+  async generateJson(systemPrompt: string, userPrompt: string, maxTokens: number = 4000): Promise<any> {
+    const completion = await this.openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      max_tokens: maxTokens,
+      temperature: 0.2,
+      response_format: { type: 'json_object' },
+    });
+    const json = completion.choices[0]?.message?.content?.trim();
+    if (!json) throw new Error('Aucun JSON généré par OpenAI');
+    return JSON.parse(json);
+  }
+
   /**
    * Génère du JSON structuré avec validation stricte
    * Force OpenAI à retourner du JSON valide avec TOUTES les pages demandées

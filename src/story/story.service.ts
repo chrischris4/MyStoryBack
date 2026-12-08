@@ -2,6 +2,8 @@ import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nest
 import { PrismaService } from '../prisma/prisma.service';
 import { Story, StoryStyles, AgeGroup, StoryStatus } from '../../generated/prisma';
 import { ReplicateService } from 'src/replicate/replicate.service';
+import { NotificationService } from 'src/notification/notification.service';
+import { R2Service } from 'src/r2/r2.service';
 
 @Injectable()
 export class StoryService {
@@ -10,6 +12,8 @@ export class StoryService {
   constructor(
     private prisma: PrismaService,
     private replicateService: ReplicateService,
+    private notificationService: NotificationService,
+    private r2Service: R2Service,
   ) { }
 
   async createStory(
@@ -189,6 +193,7 @@ export class StoryService {
         }
 
         this.logger.log(`✅ Story #${storyId} terminée avec succès`);
+        await this.notificationService.notifyStoryReady(userId, title, storyId);
         return; // Succès, on sort de la boucle
 
       } catch (error) {
@@ -218,6 +223,7 @@ export class StoryService {
           });
 
           this.logger.log(`💰 Remboursement 1 storyCoin pour user #${userId} (story #${storyId} échouée)`);
+          await this.notificationService.notifyStoryFailed(userId, title, storyId);
         }
       }
     }
@@ -386,6 +392,8 @@ export class StoryService {
     const deletedStory = await this.prisma.story.delete({
       where: { id: storyId },
     });
+
+    this.r2Service.deletePrefix(`story_${storyId}/`);
 
     return deletedStory;
   }
