@@ -20,8 +20,10 @@ MyStory allows users to create personalized illustrated children's stories using
 | Text Generation | OpenAI GPT-4o-mini |
 | File Storage | Cloudflare R2 |
 | Authentication | JWT (access + refresh tokens), Google OAuth |
-| Payments | Stripe, Apple IAP, Google Play Billing |
-| Push Notifications | Firebase FCM |
+| Payments | Apple IAP, Google Play Billing |
+| Push Notifications | Expo Push API |
+| Voice narration | Fish Audio TTS |
+| Scheduling | @nestjs/schedule (cron jobs) |
 | Email | Resend |
 | Deployment | Railway |
 
@@ -39,6 +41,8 @@ MyStory allows users to create personalized illustrated children's stories using
 - **Challenges** — Unlock badges and earn coins by sharing stories
 - **Story discovery** — Public feed with favorites
 - **Reports** — Flag inappropriate content
+- **Notifications** — Push + in-app notification center (story ready/failed, invitations, coins credited), FR/EN, per-user settings
+- **Voice narration** — Narrator-only or multi-voice (one voice per character) read-aloud, dialogue split by LLM, audio cached on R2
 - **Auth** — Email/password + Google OAuth, forgot password with 6-digit code
 
 ---
@@ -61,7 +65,7 @@ src/
 ├── group/          # Groups and invitations
 ├── challenge/      # Achievement system
 ├── favorite-story/ # Favorites
-├── notification/   # Push notifications (FCM)
+├── notification/   # Push notifications (Expo), in-app notification center
 ├── email/          # Transactional emails (Resend)
 ├── report/         # Content reports
 ├── r2/             # Cloudflare R2 file storage
@@ -77,7 +81,7 @@ src/
 
 - Node.js 20+
 - PostgreSQL database
-- Accounts: Replicate, OpenAI, Cloudflare R2, Firebase, Resend
+- Accounts: Replicate, OpenAI, Cloudflare R2, Resend, Fish Audio (optional)
 
 ### Installation
 
@@ -110,8 +114,9 @@ R2_SECRET_ACCESS_KEY=your_secret_key
 R2_BUCKET_NAME=your_bucket_name
 R2_PUBLIC_URL=https://your-r2-public-url
 
-# Firebase
-FIREBASE_SERVICE_ACCOUNT_KEY={"type":"service_account",...}
+# Fish Audio (voice narration)
+FISH_AUDIO_API_KEY=your_fish_audio_key
+AUDIO_KEY_SECRET=random_secret
 
 # Resend
 RESEND_API_KEY=your_resend_key
